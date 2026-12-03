@@ -2,12 +2,17 @@ import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } fr
 import { cx } from "../utilities";
 
 /**
- * Tableau de données. Défile horizontalement sur petit écran sans élargir la page.
+ * Tableau de données. Défile horizontalement sur petit écran sans élargir la page ; la zone de
+ * défilement est focalisable au clavier (flèches) et nommée par la légende du tableau.
  * Chiffres alignés grâce aux chiffres tabulaires.
  */
 export function Table({ caption, children }: { caption?: string; children: ReactNode }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div
+      {...(caption ? { role: "region", "aria-label": caption } : {})}
+      tabIndex={0}
+      className="w-full overflow-x-auto focus-visible:outline-offset-[-2px]"
+    >
       <table className="w-full border-collapse text-left text-sm tabular">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {children}

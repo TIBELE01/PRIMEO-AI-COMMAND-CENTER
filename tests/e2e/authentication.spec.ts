@@ -24,7 +24,7 @@ test.describe("authentification", () => {
     await page.goto("/signup");
     await page.getByLabel("Nom complet").fill("Personne non invitée");
     await page.getByLabel("Adresse e-mail").fill(`intrus-${Date.now()}@exemple.invalid`);
-    await page.getByLabel("Mot de passe", { exact: true }).fill("MotDePasseTest2026");
+    await page.getByLabel(/^Mot de passe/).fill("MotDePasseTest2026");
     await page.getByLabel("Confirmation du mot de passe").fill("MotDePasseTest2026");
     await page.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
@@ -36,7 +36,7 @@ test.describe("authentification", () => {
     await page.goto("/signup");
     await page.getByLabel("Nom complet").fill("Test");
     await page.getByLabel("Adresse e-mail").fill("pas-une-adresse");
-    await page.getByLabel("Mot de passe", { exact: true }).fill("court");
+    await page.getByLabel(/^Mot de passe/).fill("court");
     await page.getByLabel("Confirmation du mot de passe").fill("autre");
     await page.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(page.getByText("Adresse e-mail invalide.")).toBeVisible();
@@ -81,9 +81,22 @@ test("l'API répond sur sa route de santé et protège ses routes privées", asy
   expect(me.status()).toBe(401);
 });
 
-test("la page de référence du design system est réservée aux personnes connectées", async ({
-  page,
-}) => {
-  await page.goto("/design-system");
-  await expect(page).toHaveURL(/\/login\?next=%2Fdesign-system/);
-});
+// Toutes les pages de l'espace privé exigent une connexion et conservent la destination demandée.
+for (const path of [
+  "/missions",
+  "/approvals",
+  "/communications",
+  "/directors",
+  "/performance",
+  "/reports",
+  "/activity",
+  "/settings",
+  "/design-system",
+  "/une-page-qui-n-existe-pas",
+]) {
+  test(`${path} est réservée aux personnes connectées`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(path)}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connexion");
+  });
+}

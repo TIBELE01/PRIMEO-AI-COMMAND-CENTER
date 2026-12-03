@@ -58,19 +58,43 @@ peut être forcé avec `data-theme="dark"` ou `data-theme="light"` sur `<html>`.
 
 ## Composants (`@primeo/ui`)
 
-| Composant                                                                                      | Variantes / points clés                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `Button`, `buttonClasses()`                                                                    | `primary`, `secondary`, `ghost`, `danger` ; tailles `sm`, `md`, `lg` ; état `loading` ; `buttonClasses()` pour styler un lien |
-| `TextField`                                                                                    | Libellé, aide et erreur reliés au champ (`aria-describedby`, `aria-invalid`)                                                  |
-| `Card`, `CardHeader`, `CardBody`, `CardFooter`                                                 | Surtitre, titre, description, actions                                                                                         |
-| `Modal`                                                                                        | Élément natif `<dialog>` : focus piégé, Échap, clic extérieur, titre et description annoncés                                  |
-| `Badge`, `StatusDot`                                                                           | Tonalités `neutral`, `brand`, `accent`, `success`, `warning`, `danger` ; pastille optionnelle                                 |
-| `Table` (+ `TableHead`, `TableBody`, `TableRow`, `TableHeaderCell`, `TableCell`, `TableEmpty`) | Défilement horizontal sur mobile, alignement à droite des nombres, état vide                                                  |
-| `Alert`                                                                                        | `info`, `success`, `warning`, `danger` ; rôle `alert` pour les erreurs                                                        |
-| `Spinner`                                                                                      | Indicateur de chargement                                                                                                      |
+41 composants (sous-composants compris) et 27 icônes, documentés **avec un exemple vivant** sur la page
+`/design-system` (espace privé) et, pour les propriétés, dans
+[`packages/ui/README.md`](../packages/ui/README.md).
 
-Règles : aucun composant ne contient de logique métier ni d'appel réseau ; tous sont utilisables
-au clavier et lisibles par les lecteurs d'écran.
+| Famille              | Composants                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Actions              | `Button` (+ `buttonClasses`), `Badge`, `StatusDot`, `DropdownMenu` (+ `MenuItem`, `MenuLink`, `MenuLabel`, `MenuSeparator`), `Avatar`, `Spinner` |
+| Formulaires          | `TextField`, `Select`, `Textarea`, `Checkbox`, `Switch`, `Field` (enveloppe commune)                                                             |
+| Navigation           | `Tabs`, `Breadcrumb`, `Pagination`                                                                                                               |
+| Retours et états     | `Alert`, `ToastProvider` + `useToast`, `ProgressBar`, `Skeleton`, `EmptyState`                                                                   |
+| Données              | `Table` (+ 6 sous-composants), `StatCard`                                                                                                        |
+| Surfaces et fenêtres | `Card` (+ en-tête, corps, pied), `PageHeader`, `Modal`, `Drawer`                                                                                 |
+
+### Principes communs
+
+- **Accessibles** : les motifs WAI-ARIA sont respectés (onglets, menu, modale, interrupteur, barre de
+  progression) ; libellé, aide et erreur sont reliés à chaque champ ; tout est utilisable au clavier ;
+  `Modal` et `Drawer` reposent sur l'élément natif `<dialog>` (focus piégé, Échap).
+- **Responsives** : tailles de touche d'au moins 36–44 px, tableaux et onglets qui défilent
+  horizontalement sans élargir la page, pagination compacte sur mobile, aucune largeur fixe.
+- **Cohérents** : aucune couleur brute, uniquement les rôles sémantiques ; mêmes rayons, ombres et
+  transitions ; même vocabulaire de tonalités (`neutral`, `brand`, `accent`, `success`, `warning`, `danger`).
+- **Sans logique métier** : aucun appel réseau, aucune dépendance au framework (le lien du routeur
+  s'injecte par la propriété `linkComponent`).
+
+### Comment l'accessibilité est vérifiée
+
+| Contrôle                       | Où                                       | Ce qu'il garantit                                                                         |
+| ------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Tests de composants + axe-core | `tests/unit/ui/`                         | Rôles, attributs ARIA, navigation au clavier, absence de violation axe sur chaque famille |
+| Ratios de contraste WCAG AA    | `tests/unit/ui/contrast.test.ts`         | 14 paires texte / fond des jetons, en clair et en sombre (≥ 4,5 : 1)                      |
+| Navigateur réel + axe-core     | vérification manuelle à chaque évolution | Contrastes calculés par le navigateur, focus, absence de débordement horizontal mobile    |
+
+Les vérifications dans un navigateur réel ont déjà permis de corriger : un nom accessible de bouton
+qui ne reprenait pas le texte visible, des titres de niveau 1 manquants sur les pages 404 et erreur, un
+débordement horizontal sur mobile, des identifiants dupliqués dans la navigation et une zone de
+défilement de tableau inaccessible au clavier.
 
 ## Identité dans l'application
 
