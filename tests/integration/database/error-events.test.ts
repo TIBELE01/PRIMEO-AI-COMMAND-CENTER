@@ -124,4 +124,12 @@ describe.skipIf(!TEST_DATABASE_URL)("Journal des erreurs — garanties de la bas
       expect(rows).toEqual([{ user_id: null }]);
     });
   });
+
+  it("les utilisateurs connectés n'ont que le droit de lecture sur la table", async () => {
+    const { rows } = await db.client.query<{ privilege_type: string }>(
+      `select privilege_type from information_schema.table_privileges
+       where table_name = 'error_events' and grantee = 'authenticated'`,
+    );
+    expect(rows.map((row) => row.privilege_type)).toEqual(["SELECT"]);
+  });
 });

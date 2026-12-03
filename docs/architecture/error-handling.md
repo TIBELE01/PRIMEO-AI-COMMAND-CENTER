@@ -33,7 +33,7 @@ Table `error_events` (migration `…001600_error_events.sql`) : insertion par `s
 
 ## Limites assumées
 
-- Le stockage en base et la notification des dirigeants exigent `SUPABASE_SECRET_KEY` (API / workers) **et** la migration 1600 appliquée. Sans elles, seul le journal structuré est actif ; l'API et les workers le signalent au démarrage.
+- Le stockage en base et la notification des dirigeants exigent `SUPABASE_SECRET_KEY` (API / workers) (migrations 1600 et 1700 déjà appliquées sur le projet Supabase). Sans elles, seul le journal structuré est actif ; l'API et les workers le signalent au démarrage.
 - Les erreurs du **serveur Next** (rendu) sont journalisées en JSON mais pas encore stockées en base.
 - Les rapports du navigateur ne sont pas rattachés à un utilisateur (point public) ; `source` est imposée par le serveur.
 - Pas de service tiers (Sentry…) : le rapporteur accepte un puits supplémentaire si besoin.

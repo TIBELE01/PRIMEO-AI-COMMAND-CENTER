@@ -35,7 +35,7 @@ Deux niveaux, volontairement distincts :
 
 - **Sondage, pas de temps réel** (Supabase Realtime pourra le remplacer sans changer l'interface).
 - Écriture de notifications depuis les agents : nécessite `SUPABASE_SECRET_KEY` côté backend.
-- Migration `…001500_notifications_center.sql` à appliquer sur la base distante.
+- Migration `…001500_notifications_center.sql` appliquée sur le projet Supabase « Primeo AI Command Center » (vérifiée : colonnes, politiques, droits, déclencheur).
 
 ## Tests
 
