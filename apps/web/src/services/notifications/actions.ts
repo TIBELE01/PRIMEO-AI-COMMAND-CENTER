@@ -14,7 +14,13 @@ export async function pollNotificationsAction(): Promise<ActionResult<PollResult
     const list = await fetchNotifications({ filter: "unread", limit: 5 });
     return {
       unreadCount: list.unreadCount,
-      latest: list.items.map(({ id, severity, title, body }) => ({ id, severity, title, body })),
+      latest: list.items.map(({ id, type, severity, title, body }) => ({
+        id,
+        type,
+        severity,
+        title,
+        body,
+      })),
     };
   });
 }

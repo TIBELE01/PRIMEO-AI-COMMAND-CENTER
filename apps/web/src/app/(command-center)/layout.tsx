@@ -32,6 +32,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   return (
     <CommandCenterLayout
       unreadCount={unreadCount}
+      preferences={current.preferences}
       user={{
         fullName: current.profile.full_name,
         email: current.profile.email,

@@ -198,10 +198,11 @@ export const MODULES = [
     href: "/settings",
     label: "Paramètres",
     eyebrow: "Administration",
-    description: "Organisation, agents, intégrations et accès des utilisateurs.",
+    description:
+      "Votre profil, vos préférences d'affichage et de notification, et la sécurité de votre compte.",
     icon: "settings",
     group: "administration",
-    status: "soon",
+    status: "available",
     capabilities: [
       "Directions et agents de l'organisation",
       "Connexion des services externes (Zoho, n8n, ElevenLabs…)",

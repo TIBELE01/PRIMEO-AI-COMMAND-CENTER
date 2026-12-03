@@ -92,6 +92,9 @@ for (const path of [
   "/reports",
   "/activity",
   "/settings",
+  "/settings/display",
+  "/settings/notifications",
+  "/settings/security",
   "/design-system",
   "/une-page-qui-n-existe-pas",
 ]) {

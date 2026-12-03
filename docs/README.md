@@ -15,6 +15,8 @@ Design system et charte graphique : [`design-system.md`](./design-system.md).
 Squelette de l'application (navigation, états) : [`architecture/application-shell.md`](./architecture/application-shell.md).
 Notifications (toasts + centre persistant) : [`architecture/notifications.md`](./architecture/notifications.md).
 Gestion des erreurs et rapport centralisé : [`architecture/error-handling.md`](./architecture/error-handling.md).
+API internes (routes typées, erreurs uniformes, OpenAPI) : [`api/README.md`](./api/README.md).
+Profil, préférences et sécurité du compte : [`architecture/settings.md`](./architecture/settings.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).
 Nouvelle décision d'architecture : copier `architecture/decisions/0000-modele.md` sous le numéro suivant.

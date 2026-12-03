@@ -1,4 +1,4 @@
-import type { NotificationList } from "@primeo/shared";
+import type { NotificationList, NotificationType } from "@primeo/shared";
 
 export type { ActionResult } from "@/services/api/action-result";
 import type { ActionResult } from "@/services/api/action-result";
@@ -23,6 +23,7 @@ export interface NotificationActions {
 export type PollResult = Pick<NotificationList, "unreadCount"> & {
   latest: Array<{
     id: string;
+    type: NotificationType;
     severity: "info" | "warning" | "critical";
     title: string;
     body: string | null;

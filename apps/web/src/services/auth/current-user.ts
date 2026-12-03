@@ -1,12 +1,13 @@
 import "server-only";
 
 import type { Tables } from "@primeo/integrations/supabase";
+import { parsePreferences } from "@primeo/shared";
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/services/supabase/server";
 
 export type UserProfile = Pick<
   Tables<"users">,
-  "id" | "email" | "full_name" | "role" | "is_active" | "mfa_required"
+  "id" | "email" | "full_name" | "role" | "is_active" | "mfa_required" | "preferences"
 >;
 
 /**
@@ -25,7 +26,7 @@ export const getCurrentUser = cache(async () => {
 
   const { data: profile } = await supabase
     .from("users")
-    .select("id, email, full_name, role, is_active, mfa_required")
+    .select("id, email, full_name, role, is_active, mfa_required, preferences")
     .eq("id", userId)
     .maybeSingle();
 
@@ -36,6 +37,7 @@ export const getCurrentUser = cache(async () => {
   return {
     status: "authorized" as const,
     profile: profile satisfies UserProfile,
+    preferences: parsePreferences(profile.preferences),
     assuranceLevel: claimsData?.claims.aal === "aal2" ? ("aal2" as const) : ("aal1" as const),
   };
 });

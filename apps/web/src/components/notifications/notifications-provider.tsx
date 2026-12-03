@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { NotificationType } from "@primeo/shared";
 import type { ActionResult, PollResult } from "@/services/notifications/types";
 
 /** Intervalle de sondage par défaut. */
@@ -59,17 +60,24 @@ export function NotificationsProvider({
   initialUnreadCount,
   poll,
   intervalMs = POLL_INTERVAL_MS,
+  toastPreferences,
   children,
 }: {
   initialUnreadCount: number | null;
   poll: () => Promise<ActionResult<PollResult>>;
   intervalMs?: number;
+  /** Types de notification dont la bulle est désactivée (false). Les alertes critiques s'affichent toujours. */
+  toastPreferences?: Partial<Record<NotificationType, boolean>>;
   children: ReactNode;
 }) {
   const { toast } = useToast();
   const [unreadCount, setCount] = useState<number | null>(initialUnreadCount);
   const known = useRef<Set<string> | null>(null);
   const failures = useRef(0);
+  const preferences = useRef(toastPreferences);
+  useEffect(() => {
+    preferences.current = toastPreferences;
+  }, [toastPreferences]);
 
   const setUnreadCount = useCallback((count: number) => setCount(Math.max(0, count)), []);
   const adjustUnreadCount = useCallback(
@@ -103,6 +111,9 @@ export function NotificationsProvider({
     for (const item of [...latest].reverse()) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
+      // Le choix de ne pas voir une bulle ne masque jamais une alerte critique ; la notification
+      // reste, dans tous les cas, enregistrée dans le centre.
+      if (item.severity !== "critical" && preferences.current?.[item.type] === false) continue;
       const description = truncate(item.body);
       toast({
         title: item.title,

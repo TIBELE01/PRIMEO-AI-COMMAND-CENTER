@@ -21,8 +21,10 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
 }
 
 /** Date complète, pour l'infobulle ou le texte alternatif. */
-export function formatFullDate(iso: string): string {
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short" }).format(
-    new Date(iso),
-  );
+export function formatFullDate(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "full",
+    timeStyle: "short",
+    ...(timeZone ? { timeZone } : {}),
+  }).format(new Date(iso));
 }

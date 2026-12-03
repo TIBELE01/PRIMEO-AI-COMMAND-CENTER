@@ -49,6 +49,22 @@ export const resetPasswordSchema = z
     error: "Les mots de passe ne correspondent pas.",
   });
 
+/** Changement de mot de passe depuis les paramètres : l'ancien est exigé, le nouveau doit différer. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { error: "Saisissez votre mot de passe actuel." }),
+    password,
+    passwordConfirmation: z.string(),
+  })
+  .refine((values) => values.password === values.passwordConfirmation, {
+    path: ["passwordConfirmation"],
+    error: "Les mots de passe ne correspondent pas.",
+  })
+  .refine((values) => values.password !== values.currentPassword, {
+    path: ["password"],
+    error: "Le nouveau mot de passe doit différer de l'actuel.",
+  });
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

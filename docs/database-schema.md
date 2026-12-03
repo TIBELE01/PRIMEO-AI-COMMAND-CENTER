@@ -692,25 +692,26 @@ Migration : `20261127001100_row_level_security.sql`
 
 ## 15. Migrations, données initiales et tests
 
-| Fichier                                                | Contenu                                                                                          |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `20261127000100_extensions_and_foundations.sql`        | Extensions (`pgcrypto`, `vector`), schéma `private`, domaine, types énumérés, fonctions communes |
-| `20261127000200_identity_and_organization.sql`         | `users`, `departments`, `agents`                                                                 |
-| `20261127000300_integrations_and_secrets.sql`          | `integrations`, `integration_secrets`                                                            |
-| `20261127000400_governance.sql`                        | `capabilities`, `agent_permissions`                                                              |
-| `20261127000500_missions_and_jobs.sql`                 | `missions`, `mission_assignments`, `mission_events`, `mission_schedules`, `jobs`                 |
-| `20261127000600_approvals.sql`                         | `approval_requests`                                                                              |
-| `20261127000700_communication.sql`                     | `conversations`, `conversation_participants`, `messages`                                         |
-| `20261127000800_performance_reports_notifications.sql` | `objectives`, `kpis`, `kpi_measurements`, `reports`, `notifications`                             |
-| `20261127000900_memory_and_ai_usage.sql`               | `agent_memories`, `ai_usage`                                                                     |
-| `20261127001000_activity_logs.sql`                     | `activity_logs`, chaînage et vérification                                                        |
-| `20261127001700_error_events_privileges.sql`           | `error_events` : lecture seule pour `authenticated` (retrait de REFERENCES / TRIGGER)            |
-| `20261127001600_error_events.sql`                      | `error_events` : journal centralisé des erreurs (écriture backend, lecture dirigeants, immuable) |
-| `20261127001500_notifications_center.sql`              | Clé de dédoublonnage, contraintes, index paginé, marquage « lu » par l'utilisateur               |
-| `20261127001100_row_level_security.sql`                | RLS, politiques, droits                                                                          |
-| `20261127001200_user_invitations.sql`                  | `user_invitations`, inscription sur invitation                                                   |
-| `20261127001300_foreign_key_indexes.sql`               | Index des clés étrangères restantes (conseiller Supabase)                                        |
-| `20261127001400_deepseek_provider.sql`                 | DeepSeek ajouté aux fournisseurs de modèles                                                      |
+| Fichier                                                | Contenu                                                                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261127000100_extensions_and_foundations.sql`        | Extensions (`pgcrypto`, `vector`), schéma `private`, domaine, types énumérés, fonctions communes                                             |
+| `20261127000200_identity_and_organization.sql`         | `users`, `departments`, `agents`                                                                                                             |
+| `20261127000300_integrations_and_secrets.sql`          | `integrations`, `integration_secrets`                                                                                                        |
+| `20261127000400_governance.sql`                        | `capabilities`, `agent_permissions`                                                                                                          |
+| `20261127000500_missions_and_jobs.sql`                 | `missions`, `mission_assignments`, `mission_events`, `mission_schedules`, `jobs`                                                             |
+| `20261127000600_approvals.sql`                         | `approval_requests`                                                                                                                          |
+| `20261127000700_communication.sql`                     | `conversations`, `conversation_participants`, `messages`                                                                                     |
+| `20261127000800_performance_reports_notifications.sql` | `objectives`, `kpis`, `kpi_measurements`, `reports`, `notifications`                                                                         |
+| `20261127000900_memory_and_ai_usage.sql`               | `agent_memories`, `ai_usage`                                                                                                                 |
+| `20261127001000_activity_logs.sql`                     | `activity_logs`, chaînage et vérification                                                                                                    |
+| `20261127001700_error_events_privileges.sql`           | `error_events` : lecture seule pour `authenticated` (retrait de REFERENCES / TRIGGER)                                                        |
+| `20261127001800_profile_and_sessions.sql`              | Profil (`phone`, `job_title`, `preferences`), droits de colonne + RLS `users_update_own`, fonctions `list_my_sessions` / `revoke_my_session` |
+| `20261127001600_error_events.sql`                      | `error_events` : journal centralisé des erreurs (écriture backend, lecture dirigeants, immuable)                                             |
+| `20261127001500_notifications_center.sql`              | Clé de dédoublonnage, contraintes, index paginé, marquage « lu » par l'utilisateur                                                           |
+| `20261127001100_row_level_security.sql`                | RLS, politiques, droits                                                                                                                      |
+| `20261127001200_user_invitations.sql`                  | `user_invitations`, inscription sur invitation                                                                                               |
+| `20261127001300_foreign_key_indexes.sql`               | Index des clés étrangères restantes (conseiller Supabase)                                                                                    |
+| `20261127001400_deepseek_provider.sql`                 | DeepSeek ajouté aux fournisseurs de modèles                                                                                                  |
 
 **Données initiales** — `database/seeds/001_departments.sql` crée les 7 directions de Primeo
 (idempotent). Aucun agent n'est créé à ce stade : leurs définitions seront établies avec vous.

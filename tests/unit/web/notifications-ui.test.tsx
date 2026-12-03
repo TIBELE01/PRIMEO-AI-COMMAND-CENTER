@@ -75,9 +75,16 @@ describe("NotificationsProvider : compteur et sondage", () => {
   });
 
   it("n'affiche pas de toast pour les notifications présentes au chargement, mais pour les nouvelles", async () => {
-    const existing = { id: "a", severity: "warning" as const, title: "Déjà là", body: null };
+    const existing = {
+      id: "a",
+      type: "alert" as const,
+      severity: "warning" as const,
+      title: "Déjà là",
+      body: null,
+    };
     const fresh = {
       id: "b",
+      type: "approval_required" as const,
       severity: "warning" as const,
       title: "Nouvelle validation",
       body: "À traiter",
@@ -107,6 +114,7 @@ describe("NotificationsProvider : compteur et sondage", () => {
   it("une alerte critique est annoncée comme alerte et reste affichée", async () => {
     const critical = {
       id: "c",
+      type: "alert" as const,
       severity: "critical" as const,
       title: "Panne détectée",
       body: null,

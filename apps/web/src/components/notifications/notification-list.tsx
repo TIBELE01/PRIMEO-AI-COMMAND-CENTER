@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { NotificationActions } from "@/services/notifications/types";
 import { formatFullDate, formatRelativeTime } from "@/utils/relative-time";
+import { usePreferences } from "@/components/preferences-provider";
 import { useNotificationsState } from "./notifications-provider";
 
 const SEVERITY: Record<
@@ -36,6 +37,7 @@ export function NotificationList({
 }: NotificationListProps) {
   const { unreadCount, setUnreadCount, adjustUnreadCount } = useNotificationsState();
   const { toast } = useToast();
+  const { timeZone } = usePreferences();
   const [items, setItems] = useState(initialItems);
   const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -177,7 +179,7 @@ export function NotificationList({
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
                     <time
                       dateTime={item.createdAt}
-                      title={formatFullDate(item.createdAt)}
+                      title={formatFullDate(item.createdAt, timeZone)}
                       suppressHydrationWarning
                     >
                       {formatRelativeTime(item.createdAt)}
