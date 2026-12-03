@@ -20,7 +20,13 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   }
 
   return (
-    <CommandCenterLayout user={{ fullName: current.profile.full_name, role: current.profile.role }}>
+    <CommandCenterLayout
+      user={{
+        fullName: current.profile.full_name,
+        email: current.profile.email,
+        role: current.profile.role,
+      }}
+    >
       {children}
     </CommandCenterLayout>
   );

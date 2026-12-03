@@ -1,60 +1,59 @@
+import { ToastProvider } from "@primeo/ui";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { signOutAction } from "@/services/auth/actions";
+import { MobileNav } from "@/components/shell/mobile-nav";
+import { SidebarNav } from "@/components/shell/sidebar-nav";
+import { TopbarBreadcrumb } from "@/components/shell/topbar-breadcrumb";
+import { UserMenu, type ShellUser } from "@/components/shell/user-menu";
 
-const ROLE_LABELS: Record<string, string> = {
-  executive: "Président-directeur général",
-  administrator: "Administrateur",
-  observer: "Observateur",
-};
-
-function initials(fullName: string): string {
-  return fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-/** Coquille de l'espace authentifié : barre de commandement bleu nuit, contenu sur fond clair. */
-export function CommandCenterLayout({
-  user,
-  children,
-}: {
-  user: { fullName: string; role: string };
-  children: ReactNode;
-}) {
+/**
+ * Coquille de l'espace authentifié.
+ *  - Grand écran : navigation latérale bleu nuit fixe + barre supérieure (fil d'Ariane, menu utilisateur).
+ *  - Mobile : barre supérieure avec bouton de menu ouvrant la navigation en tiroir.
+ * Le choix d'une navigation latérale s'impose : 9 destinations réparties en groupes, un nombre
+ * qui ne tient pas dans une barre horizontale et qui grandira avec les modules.
+ */
+export function CommandCenterLayout({ user, children }: { user: ShellUser; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b border-night-800 bg-night-900">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <BrandMark tone="inverse" />
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden min-w-0 flex-col items-end sm:flex">
-              <span className="truncate text-sm font-medium text-white">{user.fullName}</span>
-              <span className="truncate text-xs text-primary-200">
-                {ROLE_LABELS[user.role] ?? user.role}
-              </span>
-            </div>
-            <span
-              aria-hidden
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white ring-2 ring-night-700"
-            >
-              {initials(user.fullName)}
-            </span>
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="h-9 rounded-md border border-night-700 px-3 text-sm font-medium text-primary-100 transition hover:bg-night-800 hover:text-white"
-              >
-                Se déconnecter
-              </button>
-            </form>
+    <ToastProvider>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand"
+      >
+        Aller au contenu principal
+      </a>
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto border-r border-night-800 bg-night-900 py-6 lg:flex">
+          <div className="px-6">
+            <BrandMark tone="inverse" />
           </div>
+          <SidebarNav />
+        </aside>
+
+        <div className="flex min-h-dvh min-w-0 flex-col">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
+            <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <MobileNav />
+                <div className="lg:hidden">
+                  <BrandMark showProduct={false} />
+                </div>
+                <div className="hidden lg:block">
+                  <TopbarBreadcrumb />
+                </div>
+              </div>
+              <UserMenu user={user} />
+            </div>
+          </header>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10 lg:px-8"
+          >
+            <div className="mx-auto w-full max-w-6xl">{children}</div>
+          </main>
         </div>
-      </header>
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</div>
-    </div>
+      </div>
+    </ToastProvider>
   );
 }

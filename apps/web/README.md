@@ -23,6 +23,13 @@ Accès privé, réservé au PDG authentifié. Toutes les opérations passent par
 > Tant que ce nom est conservé, il ne doit contenir que des sous-dossiers de composants d'écran
 > **sans** fichier de route à la racine, ou être renommé (`views/`, `screens/`).
 
+## Squelette de l'application
+
+Navigation latérale (tiroir sur mobile), barre supérieure avec fil d'Ariane et menu utilisateur,
+une page vide par module, états de chargement, d'erreur et 404. Les modules sont déclarés une seule
+fois dans `src/config/modules.ts`. Détails et marche à suivre pour ajouter un module :
+[`docs/architecture/application-shell.md`](../../docs/architecture/application-shell.md).
+
 ## Authentification
 
 - `src/proxy.ts` : rafraîchit la session Supabase et protège les routes privées.

@@ -1,0 +1,224 @@
+import type { Metadata } from "next";
+
+/** Icônes disponibles dans le design system (voir @primeo/ui). Défini ici sans import React. */
+type ModuleIcon =
+  | "dashboard"
+  | "directors"
+  | "communications"
+  | "missions"
+  | "approvals"
+  | "performance"
+  | "reports"
+  | "activity"
+  | "settings"
+  | "palette";
+
+export type ModuleGroup = "pilotage" | "organisation" | "supervision" | "administration";
+
+export interface ModuleDefinition {
+  id: string;
+  /** Chemin de la page (« / » pour le tableau de bord). */
+  href: string;
+  /** Libellé court de la navigation. */
+  label: string;
+  /** Nom du module dans le cahier des charges (affiché en surtitre). */
+  eyebrow: string;
+  description: string;
+  icon: ModuleIcon;
+  group: ModuleGroup;
+  /** Ce que le module permettra, d'après le cahier des charges (Contexte.MD). */
+  capabilities: string[];
+}
+
+export const GROUP_LABELS: Record<ModuleGroup, string> = {
+  pilotage: "Pilotage",
+  organisation: "Organisation",
+  supervision: "Supervision",
+  administration: "Administration",
+};
+
+/**
+ * Les modules du centre de commandement, dans l'ordre d'affichage de la navigation.
+ * Source unique : navigation latérale, fil d'Ariane, titres de page et pages vides en dérivent.
+ */
+export const MODULES = [
+  {
+    id: "dashboard",
+    href: "/",
+    label: "Tableau de bord",
+    eyebrow: "Executive Dashboard",
+    description:
+      "La situation générale de Primeo, d'un coup d'œil : activité des directions, missions, validations en attente et alertes.",
+    icon: "dashboard",
+    group: "pilotage",
+    capabilities: [
+      "Situation générale de Primeo et activité des différentes directions",
+      "Missions en cours, terminées et en attente",
+      "Demandes de validation et alertes importantes",
+      "Rapports récents et indicateurs de performance",
+    ],
+  },
+  {
+    id: "missions",
+    href: "/missions",
+    label: "Missions",
+    eyebrow: "Mission Control",
+    description:
+      "Créez des missions, attribuez-les aux directeurs IA et suivez leur avancement jusqu'à la validation.",
+    icon: "missions",
+    group: "pilotage",
+    capabilities: [
+      "Création de missions, attribution aux agents, priorités et échéances",
+      "Suivi de la progression et transmission des résultats",
+      "Validation des travaux",
+      "Missions confiées à plusieurs directeurs simultanément",
+    ],
+  },
+  {
+    id: "approvals",
+    href: "/approvals",
+    label: "Validations",
+    eyebrow: "Approval Center",
+    description:
+      "Les décisions soumises par les agents qui attendent votre accord : approuver, refuser ou demander une modification.",
+    icon: "approvals",
+    group: "pilotage",
+    capabilities: [
+      "File des décisions de niveau 2 en attente de votre validation",
+      "Approuver, refuser ou demander une modification, avec commentaire",
+      "Historique des décisions et de leur exécution",
+    ],
+  },
+  {
+    id: "communications",
+    href: "/communications",
+    label: "Communication",
+    eyebrow: "Communication Center",
+    description:
+      "Dialoguez avec vos directeurs IA, individuellement ou en groupe, et organisez des réunions entre directions.",
+    icon: "communications",
+    group: "pilotage",
+    capabilities: [
+      "Conversations avec un directeur ou avec plusieurs simultanément",
+      "Réunions entre directions autour d'un sujet",
+      "Échanges d'informations autorisées entre agents",
+    ],
+  },
+  {
+    id: "directors",
+    href: "/directors",
+    label: "Directeurs IA",
+    eyebrow: "AI Directors",
+    description:
+      "Consultez et gérez l'équipe de direction IA : identité, rôle, objectifs, outils autorisés et historique.",
+    icon: "directors",
+    group: "organisation",
+    capabilities: [
+      "Fiche de chaque directeur : nom, fonction, personnalité, instructions",
+      "Objectifs, responsabilités et outils autorisés",
+      "Mémoire opérationnelle et historique d'activité",
+      "Ajout, modification et retrait de directions et d'agents",
+    ],
+  },
+  {
+    id: "performance",
+    href: "/performance",
+    label: "Performance",
+    eyebrow: "Performance Center",
+    description: "Objectifs et indicateurs mesurables, par agent et par direction.",
+    icon: "performance",
+    group: "organisation",
+    capabilities: [
+      "Objectifs et indicateurs de chaque direction",
+      "Performance individuelle et collective des agents",
+      "Suivi de la consommation et des coûts d'IA",
+    ],
+  },
+  {
+    id: "reports",
+    href: "/reports",
+    label: "Rapports",
+    eyebrow: "Reports Center",
+    description:
+      "Tous les rapports de l'entreprise au même endroit : quotidiens, hebdomadaires, mensuels et thématiques.",
+    icon: "reports",
+    group: "supervision",
+    capabilities: [
+      "Rapports quotidiens, hebdomadaires et mensuels",
+      "Rapports financiers, commerciaux, marketing et opérationnels",
+      "Archivage et recherche",
+    ],
+  },
+  {
+    id: "activity",
+    href: "/activity",
+    label: "Journal d'activité",
+    eyebrow: "Activity Logs",
+    description:
+      "La trace complète et infalsifiable de ce que font les agents : missions, données consultées, outils utilisés, décisions.",
+    icon: "activity",
+    group: "supervision",
+    capabilities: [
+      "Actions réalisées par chaque agent, avec leur résultat",
+      "Données consultées et outils utilisés",
+      "Décisions proposées et opérations effectuées",
+      "Vérification de l'intégrité du journal",
+    ],
+  },
+  {
+    id: "settings",
+    href: "/settings",
+    label: "Paramètres",
+    eyebrow: "Administration",
+    description: "Organisation, agents, intégrations et accès des utilisateurs.",
+    icon: "settings",
+    group: "administration",
+    capabilities: [
+      "Directions et agents de l'organisation",
+      "Connexion des services externes (Zoho, n8n, ElevenLabs…)",
+      "Utilisateurs et invitations",
+    ],
+  },
+] as const satisfies readonly ModuleDefinition[];
+
+export type ModuleId = (typeof MODULES)[number]["id"];
+
+/** Pages hors modules, connues pour le fil d'Ariane. */
+const OTHER_PAGES = [{ href: "/design-system", label: "Design system" }] as const;
+
+export function getModule(id: ModuleId): ModuleDefinition {
+  const found = MODULES.find((module) => module.id === id);
+  if (!found) throw new Error(`Module inconnu : ${id}`);
+  return found;
+}
+
+/** Vrai si `pathname` est la page du module ou l'une de ses sous-pages. */
+export function isActivePath(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Libellé de la section courante pour le fil d'Ariane ; null si le chemin est inconnu (404). */
+export function sectionLabel(pathname: string): string | null {
+  const found = MODULES.find((item) => isActivePath(pathname, item.href));
+  if (found) return found.label;
+  return OTHER_PAGES.find((page) => isActivePath(pathname, page.href))?.label ?? null;
+}
+
+/** Modules regroupés pour la navigation, dans l'ordre de `GROUP_LABELS`. */
+export function modulesByGroup(): Array<{
+  group: ModuleGroup;
+  label: string;
+  modules: ModuleDefinition[];
+}> {
+  return (Object.keys(GROUP_LABELS) as ModuleGroup[]).map((group) => ({
+    group,
+    label: GROUP_LABELS[group],
+    modules: MODULES.filter((item) => item.group === group),
+  }));
+}
+
+/** Métadonnées de page d'un module (titre de l'onglet). */
+export function moduleMetadata(id: ModuleId): Metadata {
+  const definition = getModule(id);
+  return { title: definition.label, description: definition.description };
+}
