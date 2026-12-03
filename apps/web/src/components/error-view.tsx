@@ -3,6 +3,7 @@
 import { buttonClasses, Button, EmptyState } from "@primeo/ui";
 import Link from "next/link";
 import { useEffect } from "react";
+import { reportClientError } from "@/services/monitoring/report-client-error";
 
 /**
  * Affichage d'une erreur inattendue. Aucun détail technique n'est montré à l'utilisateur :
@@ -21,6 +22,7 @@ export function ErrorView({
 }) {
   useEffect(() => {
     console.error(error);
+    reportClientError(error, { kind: "error-boundary", digest: error.digest });
   }, [error]);
 
   return (

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { installProcessHandlers } from "@primeo/integrations/monitoring";
 import { loadEnvFile } from "@primeo/shared/node";
 import { EnvironmentValidationError } from "@primeo/security/secrets";
 import { buildApp } from "./app";
@@ -18,6 +19,12 @@ try {
 }
 
 const app = await buildApp(env);
+
+// Rien ne plante en silence : exception ou promesse rejetée non gérée → rapport puis arrêt propre.
+installProcessHandlers({
+  reporter: app.errorReporter,
+  logger: { fatal: (object, message) => app.log.fatal(object, message) },
+});
 
 async function shutdown(signal: string): Promise<void> {
   app.log.info(`Signal ${signal} reçu, arrêt de l'API…`);

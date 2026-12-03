@@ -23,6 +23,7 @@ const EXPECTED_TABLES = [
   "conversation_participants",
   "conversations",
   "departments",
+  "error_events",
   "integration_secrets",
   "integrations",
   "jobs",

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { AccessTokenVerifier } from "../modules/authentication/access-token";
+import { AppError } from "@primeo/shared";
+import { isTokenRejection, type AccessTokenVerifier } from "../modules/authentication/access-token";
 import type { UserProfile, UserProfileLoader } from "../modules/authentication/user-profile";
 
 export interface AuthenticatedUser extends UserProfile {
@@ -42,7 +43,13 @@ export function createAuthenticationGuard(dependencies: {
     let verified;
     try {
       verified = await dependencies.verifyAccessToken(token);
-    } catch {
+    } catch (error) {
+      if (!isTokenRejection(error)) {
+        // Panne de notre côté (ex. clés publiques injoignables) : rapportée, jamais présentée comme une session expirée.
+        throw new AppError("dependency_unavailable", "Vérification du jeton impossible.", {
+          cause: error,
+        });
+      }
       return reply
         .status(401)
         .send({ error: "unauthenticated", message: "Session invalide ou expirée." });

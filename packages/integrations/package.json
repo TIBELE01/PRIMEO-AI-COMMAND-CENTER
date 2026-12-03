@@ -6,7 +6,8 @@
   "description": "Connecteurs vers les services externes : Zoho, Supabase, MCP, e-mail, API tierces.",
   "exports": {
     ".": "./index.ts",
-    "./supabase": "./supabase/index.ts"
+    "./supabase": "./supabase/index.ts",
+    "./monitoring": "./monitoring/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

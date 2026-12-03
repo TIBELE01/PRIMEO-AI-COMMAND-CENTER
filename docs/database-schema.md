@@ -704,6 +704,7 @@ Migration : `20261127001100_row_level_security.sql`
 | `20261127000800_performance_reports_notifications.sql` | `objectives`, `kpis`, `kpi_measurements`, `reports`, `notifications`                             |
 | `20261127000900_memory_and_ai_usage.sql`               | `agent_memories`, `ai_usage`                                                                     |
 | `20261127001000_activity_logs.sql`                     | `activity_logs`, chaînage et vérification                                                        |
+| `20261127001600_error_events.sql`                      | `error_events` : journal centralisé des erreurs (écriture backend, lecture dirigeants, immuable) |
 | `20261127001500_notifications_center.sql`              | Clé de dédoublonnage, contraintes, index paginé, marquage « lu » par l'utilisateur               |
 | `20261127001100_row_level_security.sql`                | RLS, politiques, droits                                                                          |
 | `20261127001200_user_invitations.sql`                  | `user_invitations`, inscription sur invitation                                                   |

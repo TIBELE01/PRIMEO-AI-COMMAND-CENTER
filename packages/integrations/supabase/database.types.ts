@@ -709,6 +709,65 @@ export type Database = {
           },
         ]
       }
+      error_events: {
+        Row: {
+          code: string | null
+          context: Json
+          fingerprint: string
+          id: number
+          message: string
+          name: string
+          occurred_at: string
+          occurrences: number
+          request_id: string | null
+          route: string | null
+          severity: string
+          source: string
+          stack: string | null
+          user_id: string | null
+        }
+        Insert: {
+          code?: string | null
+          context?: Json
+          fingerprint: string
+          id?: never
+          message: string
+          name: string
+          occurred_at?: string
+          occurrences?: number
+          request_id?: string | null
+          route?: string | null
+          severity: string
+          source: string
+          stack?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          code?: string | null
+          context?: Json
+          fingerprint?: string
+          id?: never
+          message?: string
+          name?: string
+          occurred_at?: string
+          occurrences?: number
+          request_id?: string | null
+          route?: string | null
+          severity?: string
+          source?: string
+          stack?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "error_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_secrets: {
         Row: {
           auth_tag: string

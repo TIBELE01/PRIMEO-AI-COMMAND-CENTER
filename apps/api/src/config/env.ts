@@ -9,6 +9,8 @@ export interface ApiEnv {
   APP_URL: string;
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
+  /** Clé de service : active le stockage des erreurs et les notifications système. Optionnelle. */
+  SUPABASE_SECRET_KEY?: string;
 }
 
 /**
@@ -26,5 +28,6 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     // Variables obligatoires pour l'API : leur présence est garantie par loadEnvironment.
     SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL!,
     SUPABASE_PUBLISHABLE_KEY: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    ...(env.SUPABASE_SECRET_KEY ? { SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY } : {}),
   };
 }

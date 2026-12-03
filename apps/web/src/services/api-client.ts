@@ -44,7 +44,11 @@ export async function fetchCurrentUserFromApi(accessToken: string): Promise<Curr
     }
     const parsed = currentUserSchema.safeParse(await response.json());
     return parsed.success ? parsed.data : null;
-  } catch {
+  } catch (error) {
+    console.warn(
+      "[api] profil utilisateur indisponible :",
+      error instanceof Error ? error.message : error,
+    );
     return null;
   }
 }

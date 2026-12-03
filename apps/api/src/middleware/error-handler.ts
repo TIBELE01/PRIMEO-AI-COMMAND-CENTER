@@ -1,33 +1,34 @@
-import { redactSecrets } from "@primeo/security/secrets";
-import type { FastifyError, FastifyInstance } from "fastify";
+import type { ErrorReporter } from "@primeo/integrations/monitoring";
+import { normalizeError, toErrorResponse } from "@primeo/shared";
+import type { FastifyInstance } from "fastify";
 
 /**
- * Réponses d'erreur homogènes. Les erreurs internes (5xx) ne divulguent jamais leur détail
- * au client : il est uniquement journalisé côté serveur.
+ * Gestion centralisée des erreurs de l'API.
+ *  - Toute erreur est ramenée à une `AppError` ; le client ne reçoit que son code, un message
+ *    français sûr et l'identifiant de requête (`requestId`, aussi en en-tête `x-request-id`).
+ *  - Les défauts du système (5xx) sont rapportés (journal, base, notification si fatale) ;
+ *    les erreurs d'usage (4xx) ne le sont pas.
+ *  - Le détail technique ne sort jamais de l'API.
  */
-export function registerErrorHandling(app: FastifyInstance): void {
+export function registerErrorHandling(app: FastifyInstance, reporter: ErrorReporter): void {
   app.setNotFoundHandler((request, reply) => {
     void reply.status(404).send({
-      error: "not_found",
-      message: `Route introuvable : ${request.method} ${request.url}`,
+      ...toErrorResponse(normalizeError({ statusCode: 404 }), request.id),
+      message: `Route introuvable : ${request.method} ${request.url.split("?")[0]}`,
     });
   });
 
-  app.setErrorHandler((error: FastifyError, request, reply) => {
-    const statusCode = error.statusCode ?? 500;
-    if (statusCode >= 500) {
-      // Le message d'erreur peut contenir une clé ou un jeton : il est masqué avant journalisation.
-      request.log.error(
-        { error: { name: error.name, message: redactSecrets(error.message), code: error.code } },
-        "Erreur interne",
-      );
-      void reply
-        .status(500)
-        .send({ error: "internal_error", message: "Erreur interne du serveur." });
-      return;
+  app.setErrorHandler((error, request, reply) => {
+    const appError = normalizeError(error);
+    if (appError.isServerFault) {
+      reporter.report(error, {
+        requestId: request.id,
+        route: request.routeOptions.url ?? request.url.split("?")[0] ?? "",
+        context: { method: request.method },
+      });
+    } else {
+      request.log.info({ code: appError.code, status: appError.statusCode }, "Requête refusée");
     }
-    void reply
-      .status(statusCode)
-      .send({ error: error.code ?? "bad_request", message: error.message });
+    void reply.status(appError.statusCode).send(toErrorResponse(appError, request.id));
   });
 }

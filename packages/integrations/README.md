@@ -12,3 +12,5 @@ uniquement à travers les capacités de `@primeo/agent-system`, après contrôle
 | `external-apis/` | Autres API tierces                                                          |
 
 Aucune intégration n'est déclarée opérationnelle tant qu'elle n'est pas testée contre le vrai service.
+
+- `monitoring/` : rapport centralisé des erreurs (`ErrorReporter`, puits journal / base / notifications, gestionnaires de processus).

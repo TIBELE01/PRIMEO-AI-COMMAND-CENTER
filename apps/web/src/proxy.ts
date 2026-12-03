@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/services/supabase/session";
 
 /** Pages accessibles sans être connecté. */
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/"];
+// `/api/client-errors` reçoit aussi les erreurs survenues avant la connexion.
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/api/client-errors"];
 /** Pages réservées aux visiteurs non connectés (un utilisateur connecté est renvoyé à l'accueil). */
 const GUEST_ONLY_PATHS = ["/login", "/signup", "/forgot-password"];
 

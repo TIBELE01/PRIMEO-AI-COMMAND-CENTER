@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { APP_NAME } from "@primeo/shared";
+import { ErrorMonitor } from "@/components/error-monitor";
 import "@fontsource-variable/inter";
 import "@/styles/globals.css";
 
@@ -18,7 +19,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
-      <body className="bg-canvas text-ink antialiased">{children}</body>
+      <body className="bg-canvas text-ink antialiased">
+        <ErrorMonitor />
+        {children}
+      </body>
     </html>
   );
 }

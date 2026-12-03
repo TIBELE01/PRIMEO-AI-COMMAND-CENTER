@@ -7,6 +7,10 @@ import {
   loadEnvironment,
   type LoadedEnvironment,
 } from "@primeo/security/secrets";
+import {
+  createBackendErrorReporter,
+  installProcessHandlers,
+} from "@primeo/integrations/monitoring";
 import { pino } from "pino";
 
 loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));
@@ -25,9 +29,29 @@ try {
 
 const logger = pino({
   name: SERVICES.workers,
+  // Les en-têtes et clés ne sont jamais journalisés.
+  redact: {
+    paths: ["*.authorization", "*.cookie", "*.apiKey", "*.secret"],
+    censor: "[secret masqué]",
+  },
   level: env.LOG_LEVEL ?? "info",
   ...(env.NODE_ENV === "development" ? { transport: { target: "pino-pretty" } } : {}),
 });
+
+const { reporter, activeSinks } = createBackendErrorReporter({
+  source: "workers",
+  logger,
+  supabase: {
+    url: env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    secretKey: env.NEXT_PUBLIC_SUPABASE_URL ? env.SUPABASE_SECRET_KEY : undefined,
+  },
+});
+installProcessHandlers({ reporter, logger });
+if (!activeSinks.includes("supabase")) {
+  logger.warn(
+    "SUPABASE_SECRET_KEY absente : les erreurs sont journalisées mais pas stockées en base.",
+  );
+}
 
 logger.info({ configuration: describeEnvironment(env) }, "Configuration validée.");
 // Aucune tâche n'est encore enregistrée : la file de tâches, le planificateur et l'exécution
@@ -41,7 +65,7 @@ function shutdown(signal: string): void {
   logger.info(`Signal ${signal} reçu, arrêt des workers…`);
   clearInterval(keepAlive);
   logger.flush();
-  process.exit(0);
+  void reporter.flush().finally(() => process.exit(0));
 }
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));

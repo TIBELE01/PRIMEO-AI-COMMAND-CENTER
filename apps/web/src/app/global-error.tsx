@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/services/monitoring/report-client-error";
 
 /**
  * Dernier filet de sécurité : remplace tout le document quand le layout racine lui-même échoue.
@@ -16,6 +17,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportClientError(error, { kind: "error-boundary", digest: error.digest });
   }, [error]);
 
   return (
