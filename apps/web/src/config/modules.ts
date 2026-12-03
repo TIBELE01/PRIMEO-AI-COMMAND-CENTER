@@ -11,6 +11,7 @@ type ModuleIcon =
   | "reports"
   | "activity"
   | "settings"
+  | "bell"
   | "palette";
 
 export type ModuleGroup = "pilotage" | "organisation" | "supervision" | "administration";
@@ -26,6 +27,8 @@ export interface ModuleDefinition {
   description: string;
   icon: ModuleIcon;
   group: ModuleGroup;
+  /** `available` : fonctionnel ; `soon` : page vide annonçant le module. */
+  status: "available" | "soon";
   /** Ce que le module permettra, d'après le cahier des charges (Contexte.MD). */
   capabilities: string[];
 }
@@ -51,6 +54,7 @@ export const MODULES = [
       "La situation générale de Primeo, d'un coup d'œil : activité des directions, missions, validations en attente et alertes.",
     icon: "dashboard",
     group: "pilotage",
+    status: "available",
     capabilities: [
       "Situation générale de Primeo et activité des différentes directions",
       "Missions en cours, terminées et en attente",
@@ -67,6 +71,7 @@ export const MODULES = [
       "Créez des missions, attribuez-les aux directeurs IA et suivez leur avancement jusqu'à la validation.",
     icon: "missions",
     group: "pilotage",
+    status: "soon",
     capabilities: [
       "Création de missions, attribution aux agents, priorités et échéances",
       "Suivi de la progression et transmission des résultats",
@@ -83,6 +88,7 @@ export const MODULES = [
       "Les décisions soumises par les agents qui attendent votre accord : approuver, refuser ou demander une modification.",
     icon: "approvals",
     group: "pilotage",
+    status: "soon",
     capabilities: [
       "File des décisions de niveau 2 en attente de votre validation",
       "Approuver, refuser ou demander une modification, avec commentaire",
@@ -98,10 +104,28 @@ export const MODULES = [
       "Dialoguez avec vos directeurs IA, individuellement ou en groupe, et organisez des réunions entre directions.",
     icon: "communications",
     group: "pilotage",
+    status: "soon",
     capabilities: [
       "Conversations avec un directeur ou avec plusieurs simultanément",
       "Réunions entre directions autour d'un sujet",
       "Échanges d'informations autorisées entre agents",
+    ],
+  },
+  {
+    id: "notifications",
+    href: "/notifications",
+    label: "Notifications",
+    eyebrow: "Centre de notifications",
+    description:
+      "Les événements importants qui demandent votre attention : validations à traiter, alertes, rapports publiés.",
+    icon: "bell",
+    group: "pilotage",
+    status: "available",
+    capabilities: [
+      "Notifications persistantes, conservées jusqu'à lecture",
+      "Indicateur de non-lues dans la navigation",
+      "Marquage lu / non lu, individuel ou en bloc",
+      "Alertes critiques signalées immédiatement",
     ],
   },
   {
@@ -113,6 +137,7 @@ export const MODULES = [
       "Consultez et gérez l'équipe de direction IA : identité, rôle, objectifs, outils autorisés et historique.",
     icon: "directors",
     group: "organisation",
+    status: "soon",
     capabilities: [
       "Fiche de chaque directeur : nom, fonction, personnalité, instructions",
       "Objectifs, responsabilités et outils autorisés",
@@ -128,6 +153,7 @@ export const MODULES = [
     description: "Objectifs et indicateurs mesurables, par agent et par direction.",
     icon: "performance",
     group: "organisation",
+    status: "soon",
     capabilities: [
       "Objectifs et indicateurs de chaque direction",
       "Performance individuelle et collective des agents",
@@ -143,6 +169,7 @@ export const MODULES = [
       "Tous les rapports de l'entreprise au même endroit : quotidiens, hebdomadaires, mensuels et thématiques.",
     icon: "reports",
     group: "supervision",
+    status: "soon",
     capabilities: [
       "Rapports quotidiens, hebdomadaires et mensuels",
       "Rapports financiers, commerciaux, marketing et opérationnels",
@@ -158,6 +185,7 @@ export const MODULES = [
       "La trace complète et infalsifiable de ce que font les agents : missions, données consultées, outils utilisés, décisions.",
     icon: "activity",
     group: "supervision",
+    status: "soon",
     capabilities: [
       "Actions réalisées par chaque agent, avec leur résultat",
       "Données consultées et outils utilisés",
@@ -173,6 +201,7 @@ export const MODULES = [
     description: "Organisation, agents, intégrations et accès des utilisateurs.",
     icon: "settings",
     group: "administration",
+    status: "soon",
     capabilities: [
       "Directions et agents de l'organisation",
       "Connexion des services externes (Zoho, n8n, ElevenLabs…)",

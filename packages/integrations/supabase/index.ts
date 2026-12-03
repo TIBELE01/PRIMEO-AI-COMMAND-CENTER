@@ -4,3 +4,16 @@ export { Constants } from "./database.types";
 export { createServiceClient, createUserClient, type TypedSupabaseClient } from "./clients";
 export { DatabaseError, NotFoundError } from "./errors";
 export { unwrap, unwrapOne } from "./query";
+export {
+  createExecutiveDirectory,
+  createNotificationReader,
+  createNotificationWriter,
+  decodeCursor,
+  encodeCursor,
+  InvalidCursorError,
+  type ExecutiveDirectory,
+  type NotificationPage,
+  type NotificationReader,
+  type NotificationRow,
+  type NotificationWriter,
+} from "./notifications";

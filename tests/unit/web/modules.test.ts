@@ -19,6 +19,7 @@ describe("configuration des modules", () => {
       "Mission Control",
       "Approval Center",
       "Communication Center",
+      "Centre de notifications",
       "AI Directors",
       "Performance Center",
       "Reports Center",
@@ -58,11 +59,15 @@ describe("configuration des modules", () => {
     expect(grouped.sort()).toEqual(MODULES.map((item) => item.id).sort());
   });
 
-  it("chaque page de module utilise la configuration (titre et contenu)", () => {
+  it("un module à venir utilise la page commune ; un module disponible a sa propre page", () => {
     for (const item of MODULES.filter((entry) => entry.id !== "dashboard")) {
       const source = readFileSync(resolve(APP, `${item.href.slice(1)}/page.tsx`), "utf8");
-      expect(source).toContain(`moduleMetadata("${item.id}")`);
-      expect(source).toContain(`<ModulePage id="${item.id}" />`);
+      expect(source, item.id).toContain(`moduleMetadata("${item.id}")`);
+      if (item.status === "soon") {
+        expect(source, item.id).toContain(`<ModulePage id="${item.id}" />`);
+      } else {
+        expect(source, item.id).not.toContain("<ModulePage");
+      }
     }
   });
 });

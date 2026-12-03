@@ -1,5 +1,10 @@
 import Fastify, { type FastifyInstance, type FastifyLoggerOptions } from "fastify";
 import type { ApiEnv } from "./config/env";
+import {
+  createNotificationReader,
+  createUserClient,
+  type NotificationReader,
+} from "@primeo/integrations/supabase";
 import { createAuthenticationGuard } from "./guards/authenticate";
 import {
   createAccessTokenVerifier,
@@ -13,6 +18,7 @@ import {
 import { registerErrorHandling } from "./middleware/error-handler";
 import { registerSecurity } from "./middleware/security";
 import { registerHealthRoutes } from "./modules/health/health.routes";
+import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 function loggerOptions(env: ApiEnv): FastifyLoggerOptions | false {
   if (env.NODE_ENV === "test") {
@@ -37,6 +43,8 @@ function loggerOptions(env: ApiEnv): FastifyLoggerOptions | false {
 export interface AppDependencies {
   verifyAccessToken: AccessTokenVerifier;
   loadUserProfile: UserProfileLoader;
+  /** Lecteur de notifications agissant au nom de l'utilisateur dont le jeton est fourni. */
+  createNotificationReader: (accessToken: string) => NotificationReader;
 }
 
 /**
@@ -59,6 +67,16 @@ export async function buildApp(
         supabaseUrl: env.SUPABASE_URL,
         publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
       }),
+    createNotificationReader:
+      overrides.createNotificationReader ??
+      ((accessToken) =>
+        createNotificationReader(
+          createUserClient({
+            url: env.SUPABASE_URL,
+            publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+            accessToken,
+          }),
+        )),
   };
   const requireAuthenticatedUser = createAuthenticationGuard(dependencies);
 
@@ -66,6 +84,7 @@ export async function buildApp(
   registerErrorHandling(app);
   registerHealthRoutes(app, env);
   registerAuthenticationRoutes(app, requireAuthenticatedUser);
+  registerNotificationRoutes(app, requireAuthenticatedUser, dependencies.createNotificationReader);
 
   return app;
 }

@@ -1,2 +1,2 @@
-// @primeo/orchestration — point d'entrée public du paquet. Aucune logique implémentée à ce stade.
-export {};
+// @primeo/orchestration — répartition des tâches, événements et workflows n8n.
+export * from "./event-manager/notification-publisher";

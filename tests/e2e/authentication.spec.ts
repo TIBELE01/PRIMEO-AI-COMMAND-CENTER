@@ -84,6 +84,7 @@ test("l'API répond sur sa route de santé et protège ses routes privées", asy
 // Toutes les pages de l'espace privé exigent une connexion et conservent la destination demandée.
 for (const path of [
   "/missions",
+  "/notifications",
   "/approvals",
   "/communications",
   "/directors",

@@ -82,7 +82,11 @@ export default async function HomePage() {
                   <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-soft text-brand-ink">
                     <Icon name={module.icon} className="h-5 w-5" />
                   </span>
-                  <Badge tone="neutral">À venir</Badge>
+                  {module.status === "available" ? (
+                    <Badge tone="success">Disponible</Badge>
+                  ) : (
+                    <Badge tone="neutral">À venir</Badge>
+                  )}
                 </span>
                 <span className="flex flex-col gap-1">
                   <span className="text-base font-semibold tracking-tight text-ink">

@@ -18,10 +18,15 @@ export function createUserClient(options: {
   url: string;
   publishableKey: string;
   accessToken: string;
+  /** Remplaçable pour les tests (aucun appel réseau). */
+  fetch?: typeof fetch;
 }): TypedSupabaseClient {
   return createClient<Database>(options.url, options.publishableKey, {
     auth: serverAuthOptions,
-    global: { headers: { Authorization: `Bearer ${options.accessToken}` } },
+    global: {
+      headers: { Authorization: `Bearer ${options.accessToken}` },
+      ...(options.fetch ? { fetch: options.fetch } : {}),
+    },
   });
 }
 
@@ -33,9 +38,14 @@ export function createUserClient(options: {
 export function createServiceClient(options: {
   url: string;
   secretKey: string;
+  /** Remplaçable pour les tests (aucun appel réseau). */
+  fetch?: typeof fetch;
 }): TypedSupabaseClient {
   if ("window" in globalThis) {
     throw new Error("Le client de service Supabase ne peut pas être utilisé dans un navigateur.");
   }
-  return createClient<Database>(options.url, options.secretKey, { auth: serverAuthOptions });
+  return createClient<Database>(options.url, options.secretKey, {
+    auth: serverAuthOptions,
+    ...(options.fetch ? { global: { fetch: options.fetch } } : {}),
+  });
 }

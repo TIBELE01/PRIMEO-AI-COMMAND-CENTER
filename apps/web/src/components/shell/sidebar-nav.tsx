@@ -4,6 +4,7 @@ import { cx, Icon } from "@primeo/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
+import { UnreadBadge } from "@/components/notifications/unread-badge";
 import { isActivePath, modulesByGroup } from "@/config/modules";
 
 /**
@@ -58,6 +59,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                       )}
                     />
                     {module.label}
+                    {module.id === "notifications" ? <UnreadBadge className="ml-auto" /> : null}
                   </Link>
                 </li>
               );

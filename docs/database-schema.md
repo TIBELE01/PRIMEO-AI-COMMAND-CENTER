@@ -573,19 +573,22 @@ Index : rapports publiés `published_at desc`, non lus, `(report_type, period_st
 
 ### `notifications`
 
-| Colonne                    | Type                | Contraintes                      | Description                             |
-| -------------------------- | ------------------- | -------------------------------- | --------------------------------------- |
-| `id`                       | `uuid`              | PK                               |                                         |
-| `user_id`                  | `uuid`              | FK → `users.id` (cascade)        | Destinataire                            |
-| `type`                     | `notification_type` | non nul                          |                                         |
-| `severity`                 | `severity`          | défaut `info`                    | Les alertes importantes sont `critical` |
-| `title`, `body`            | `text`              |                                  |                                         |
-| `link_path`                | `text`              | chemin interne (`/…`) uniquement | Lien vers l'écran concerné              |
-| `entity_type`, `entity_id` |                     |                                  | Objet concerné (mission, validation…)   |
-| `read_at`                  | `timestamptz`       |                                  |                                         |
-| `created_at`               | `timestamptz`       |                                  |                                         |
+| Colonne                    | Type                | Contraintes                      | Description                                 |
+| -------------------------- | ------------------- | -------------------------------- | ------------------------------------------- |
+| `id`                       | `uuid`              | PK                               |                                             |
+| `user_id`                  | `uuid`              | FK → `users.id` (cascade)        | Destinataire                                |
+| `type`                     | `notification_type` | non nul                          |                                             |
+| `severity`                 | `severity`          | défaut `info`                    | Les alertes importantes sont `critical`     |
+| `title`, `body`            | `text`              |                                  |                                             |
+| `link_path`                | `text`              | chemin interne (`/…`) uniquement | Lien vers l'écran concerné                  |
+| `entity_type`, `entity_id` |                     |                                  | Objet concerné (mission, validation…)       |
+| `read_at`                  | `timestamptz`       |                                  |                                             |
+| `dedupe_key`               | `text`              | unique avec `user_id`            | Évite d'envoyer deux fois le même événement |
+| `created_at`               | `timestamptz`       |                                  |                                             |
 
-Index : non lues `(user_id, created_at desc) where read_at is null`, `(user_id, created_at desc)`.
+Index : non lues `(user_id, created_at desc) where read_at is null`, liste paginée `(user_id, created_at desc, id desc)`, unicité `(user_id, dedupe_key)`.
+
+Migration `20261127001500_notifications_center.sql` : bornes de longueur, lien interne strict, et **seule exception à « le navigateur n'écrit jamais »** : un utilisateur peut modifier `read_at` de **ses** notifications (droit de colonne + politique + déclencheur `private.notifications_guard_update`, qui refuse toute autre modification, y compris pour le backend). La création reste réservée au backend.
 
 ## 12. Mémoire et consommation d'IA
 
@@ -676,7 +679,7 @@ Migration : `20261127001100_row_level_security.sql`
 | ------------------------ | ------------------------------------------------------------- |
 | `users`                  | Son propre compte ; tous les comptes pour un dirigeant        |
 | `user_invitations`       | Dirigeant actif uniquement                                    |
-| `notifications`          | Uniquement ses propres notifications                          |
+| `notifications`          | Lit ses propres notifications ; ne peut changer que `read_at` |
 | `integration_secrets`    | **Jamais** (droit retiré et aucune politique)                 |
 | Toutes les autres tables | Réservées à un dirigeant **actif** (`private.is_executive()`) |
 
@@ -701,6 +704,7 @@ Migration : `20261127001100_row_level_security.sql`
 | `20261127000800_performance_reports_notifications.sql` | `objectives`, `kpis`, `kpi_measurements`, `reports`, `notifications`                             |
 | `20261127000900_memory_and_ai_usage.sql`               | `agent_memories`, `ai_usage`                                                                     |
 | `20261127001000_activity_logs.sql`                     | `activity_logs`, chaînage et vérification                                                        |
+| `20261127001500_notifications_center.sql`              | Clé de dédoublonnage, contraintes, index paginé, marquage « lu » par l'utilisateur               |
 | `20261127001100_row_level_security.sql`                | RLS, politiques, droits                                                                          |
 | `20261127001200_user_invitations.sql`                  | `user_invitations`, inscription sur invitation                                                   |
 | `20261127001300_foreign_key_indexes.sql`               | Index des clés étrangères restantes (conseiller Supabase)                                        |

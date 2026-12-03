@@ -71,7 +71,7 @@ composants serveur. Aucun ne fait d'appel réseau ni ne contient de logique mét
 
 ### Icônes
 
-`Icon` (`name`, `label`) : 27 icônes (`iconNames`), tracé de 1,75 px, couleur du texte. Décorative
+`Icon` (`name`, `label`) : 28 icônes (`iconNames`), tracé de 1,75 px, couleur du texte. Décorative
 tant qu'aucun `label` n'est fourni.
 
 ## Organisation

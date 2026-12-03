@@ -122,6 +122,9 @@ importers:
       jose:
         specifier: 6.2.18
         version: 6.2.18
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       pino-pretty:
         specifier: 13.2.0
@@ -168,6 +171,9 @@ importers:
       server-only:
         specifier: 0.0.1
         version: 0.0.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@tailwindcss/postcss':
         specifier: 4.3.5

@@ -58,7 +58,7 @@ peut être forcé avec `data-theme="dark"` ou `data-theme="light"` sur `<html>`.
 
 ## Composants (`@primeo/ui`)
 
-41 composants (sous-composants compris) et 27 icônes, documentés **avec un exemple vivant** sur la page
+41 composants (sous-composants compris) et 28 icônes, documentés **avec un exemple vivant** sur la page
 `/design-system` (espace privé) et, pour les propriétés, dans
 [`packages/ui/README.md`](../packages/ui/README.md).
 
