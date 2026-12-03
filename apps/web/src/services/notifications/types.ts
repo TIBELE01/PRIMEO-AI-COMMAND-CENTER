@@ -1,7 +1,7 @@
 import type { NotificationList } from "@primeo/shared";
 
-/** Résultat d'une action serveur : jamais d'exception vers le navigateur. */
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; message: string };
+export type { ActionResult } from "@/services/api/action-result";
+import type { ActionResult } from "@/services/api/action-result";
 
 export interface MarkResult {
   updated: number;

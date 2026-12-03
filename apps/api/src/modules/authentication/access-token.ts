@@ -4,6 +4,8 @@ export interface VerifiedAccessToken {
   userId: string;
   /** Niveau d'authentification : aal2 = double authentification effectuée. */
   assuranceLevel: "aal1" | "aal2";
+  /** Session Supabase à laquelle appartient le jeton (claim `session_id`). */
+  sessionId: string | null;
 }
 
 /** Jeton mal formé ou incomplet : c'est le jeton qui est en cause, pas notre infrastructure. */
@@ -46,6 +48,10 @@ export function createAccessTokenVerifier(options: {
     if (typeof payload.sub !== "string" || payload.sub.length === 0) {
       throw new InvalidAccessTokenError("Jeton sans identifiant d'utilisateur.");
     }
-    return { userId: payload.sub, assuranceLevel: payload.aal === "aal2" ? "aal2" : "aal1" };
+    return {
+      userId: payload.sub,
+      assuranceLevel: payload.aal === "aal2" ? "aal2" : "aal1",
+      sessionId: typeof payload.session_id === "string" ? payload.session_id : null,
+    };
   };
 }

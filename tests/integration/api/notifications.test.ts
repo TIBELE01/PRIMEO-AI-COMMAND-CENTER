@@ -146,9 +146,12 @@ describe("API — notifications", () => {
     const response = await app.inject({ method: "GET", url, headers: await headers() });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({
-      error: "invalid_request",
+      error: "validation_error",
       message: expect.any(String),
-      details: expect.any(Array),
+      requestId: expect.any(String),
+      details: expect.arrayContaining([
+        expect.objectContaining({ field: expect.any(String), message: expect.any(String) }),
+      ]),
     });
   });
 
@@ -159,7 +162,10 @@ describe("API — notifications", () => {
       headers: await headers(),
     });
     expect(response.statusCode).toBe(400);
-    expect(response.json().error).toBe("invalid_cursor");
+    expect(response.json()).toMatchObject({
+      error: "validation_error",
+      details: [{ field: "cursor" }],
+    });
   });
 
   it("renvoie le nombre de non lues", async () => {

@@ -40,7 +40,15 @@ export const USER_MESSAGES: Record<ErrorCode, string> = {
   internal_error: "Une erreur inattendue est survenue. L'équipe technique en a été informée.",
 };
 
+/** Un champ refusé et la raison, renvoyés au client pour afficher l'erreur au bon endroit. */
+export interface FieldIssue {
+  field: string;
+  message: string;
+}
+
 export interface AppErrorOptions {
+  /** Champs invalides (erreurs de validation), exposés au client. */
+  details?: FieldIssue[];
   /** Message destiné à l'utilisateur ; à défaut, le message standard du code. */
   userMessage?: string;
   /** Contexte technique (journalisé, jamais envoyé au client). */
@@ -57,6 +65,7 @@ export class AppError extends Error {
   readonly statusCode: number;
   readonly userMessage: string;
   readonly context: Record<string, unknown>;
+  readonly details: FieldIssue[] | undefined;
 
   constructor(code: ErrorCode, message: string, options: AppErrorOptions = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
@@ -65,6 +74,7 @@ export class AppError extends Error {
     this.statusCode = STATUS_BY_CODE[code];
     this.userMessage = options.userMessage ?? USER_MESSAGES[code];
     this.context = options.context ?? {};
+    this.details = options.details;
   }
 
   /** Une erreur 5xx est un défaut du système : elle est rapportée. Une 4xx est une erreur d'usage. */
@@ -142,6 +152,7 @@ export interface ErrorResponseBody {
   error: ErrorCode | string;
   message: string;
   requestId?: string;
+  details?: FieldIssue[];
 }
 
 export function toErrorResponse(error: AppError, requestId?: string): ErrorResponseBody {
@@ -149,6 +160,7 @@ export function toErrorResponse(error: AppError, requestId?: string): ErrorRespo
     error: error.code,
     message: error.userMessage,
     ...(requestId ? { requestId } : {}),
+    ...(error.details ? { details: error.details } : {}),
   };
 }
 

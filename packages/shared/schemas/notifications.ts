@@ -99,3 +99,8 @@ export const notificationDraftSchema = z.object({
 });
 export type NotificationDraft = z.input<typeof notificationDraftSchema>;
 export type ValidNotificationDraft = z.output<typeof notificationDraftSchema>;
+
+/** Corps de `POST /notifications/mark-unread`. */
+export const markNotificationsUnreadSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(100),
+});

@@ -1,15 +1,23 @@
-import type { CurrentUser } from "@primeo/shared";
-import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
+import { currentUserSchema } from "@primeo/shared";
+import type { ApiModule } from "../../core/module";
+import { privateErrorResponses } from "../../core/responses";
 
 /** Routes du module d'authentification (la connexion elle-même est gérée par Supabase Auth). */
-export function registerAuthenticationRoutes(
-  app: FastifyInstance,
-  requireAuthenticatedUser: preHandlerAsyncHookHandler,
-): void {
+export const registerAuthenticationRoutes: ApiModule = (app, { requireUser }) => {
   app.get(
     "/me",
-    { preHandler: requireAuthenticatedUser },
-    async (request): Promise<CurrentUser> => {
+    {
+      onRequest: requireUser,
+      schema: {
+        tags: ["Authentification"],
+        summary: "Personne connectée",
+        description:
+          "Identité, rôle et état de la double authentification, lus sous les règles d'accès (RLS) de la personne.",
+        security: [{ bearerAuth: [] }],
+        response: { 200: currentUserSchema, ...privateErrorResponses() },
+      },
+    },
+    async (request) => {
       const user = request.currentUser!;
       return {
         id: user.id,
@@ -20,4 +28,4 @@ export function registerAuthenticationRoutes(
       };
     },
   );
-}
+};

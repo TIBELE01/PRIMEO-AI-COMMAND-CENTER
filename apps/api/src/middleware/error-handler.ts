@@ -1,5 +1,6 @@
 import type { ErrorReporter } from "@primeo/integrations/monitoring";
-import { normalizeError, toErrorResponse } from "@primeo/shared";
+import { AppError, normalizeError, toErrorResponse } from "@primeo/shared";
+import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 import type { FastifyInstance } from "fastify";
 
 /**
@@ -19,7 +20,15 @@ export function registerErrorHandling(app: FastifyInstance, reporter: ErrorRepor
   });
 
   app.setErrorHandler((error, request, reply) => {
-    const appError = normalizeError(error);
+    const appError = hasZodFastifySchemaValidationErrors(error)
+      ? new AppError("validation_error", "Requête invalide.", {
+          cause: error,
+          details: error.validation.map((issue) => ({
+            field: issue.instancePath.replace(/^\//, "").replaceAll("/", "."),
+            message: issue.message ?? "Valeur invalide.",
+          })),
+        })
+      : normalizeError(error);
     if (appError.isServerFault) {
       reporter.report(error, {
         requestId: request.id,

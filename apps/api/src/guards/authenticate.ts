@@ -1,11 +1,13 @@
-import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppError } from "@primeo/shared";
+import type { FastifyRequest } from "fastify";
 import { isTokenRejection, type AccessTokenVerifier } from "../modules/authentication/access-token";
 import type { UserProfile, UserProfileLoader } from "../modules/authentication/user-profile";
 
 export interface AuthenticatedUser extends UserProfile {
   accessToken: string;
   assuranceLevel: "aal1" | "aal2";
+  /** Identifiant de la session Supabase du jeton (absent des anciens jetons). */
+  sessionId: string | null;
 }
 
 declare module "fastify" {
@@ -24,20 +26,21 @@ function bearerToken(request: FastifyRequest): string | null {
 }
 
 /**
- * Garde des routes privées :
+ * Garde des routes privées. Les refus passent par le gestionnaire d'erreurs central :
  *  - 401 si le jeton est absent, invalide ou expiré ;
- *  - 403 si l'utilisateur n'a pas de profil applicatif actif.
+ *  - 403 si l'utilisateur n'a pas de profil applicatif actif ;
+ *  - 503 (rapporté) si la vérification elle-même est impossible.
  */
 export function createAuthenticationGuard(dependencies: {
   verifyAccessToken: AccessTokenVerifier;
   loadUserProfile: UserProfileLoader;
 }) {
-  return async function requireAuthenticatedUser(request: FastifyRequest, reply: FastifyReply) {
+  return async function requireAuthenticatedUser(request: FastifyRequest) {
     const token = bearerToken(request);
     if (!token) {
-      return reply
-        .status(401)
-        .send({ error: "unauthenticated", message: "Authentification requise." });
+      throw new AppError("unauthorized", "Jeton absent.", {
+        userMessage: "Authentification requise.",
+      });
     }
 
     let verified;
@@ -50,20 +53,24 @@ export function createAuthenticationGuard(dependencies: {
           cause: error,
         });
       }
-      return reply
-        .status(401)
-        .send({ error: "unauthenticated", message: "Session invalide ou expirée." });
+      throw new AppError("unauthorized", "Jeton refusé.", {
+        userMessage: "Session invalide ou expirée.",
+        cause: error,
+      });
     }
 
     const profile = await dependencies.loadUserProfile(token, verified.userId);
     if (!profile || !profile.isActive) {
-      return reply.status(403).send({ error: "forbidden", message: "Accès non autorisé." });
+      throw new AppError("forbidden", "Profil absent ou inactif.", {
+        userMessage: "Accès non autorisé.",
+      });
     }
 
     request.currentUser = {
       ...profile,
       accessToken: token,
       assuranceLevel: verified.assuranceLevel,
+      sessionId: verified.sessionId,
     };
   };
 }

@@ -17,3 +17,4 @@ export {
   type NotificationRow,
   type NotificationWriter,
 } from "./notifications";
+export { createProfileStore, type ProfileStore } from "./profile";

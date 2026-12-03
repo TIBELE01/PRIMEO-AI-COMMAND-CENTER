@@ -1,0 +1,32 @@
+import type { onRequestAsyncHookHandler } from "fastify";
+import type { TypedApp } from "./typed-app";
+
+/**
+ * Ce que le socle fournit à chaque module de l'API. Un module futur (missions, validations,
+ * rapports…) n'a besoin de rien d'autre : il déclare ses routes avec leurs schémas et reçoit ici
+ * l'authentification et ses dépendances déjà prêtes.
+ */
+export interface ModuleContext {
+  /**
+   * À placer en `onRequest` de toute route privée : exige un utilisateur connecté et actif.
+   * `onRequest` (et non `preHandler`) : l'authentification passe AVANT la validation du corps,
+   * pour qu'une personne non connectée reçoive 401 et jamais le détail d'un schéma.
+   */
+  requireUser: onRequestAsyncHookHandler;
+}
+
+export type ApiModule<Dependencies = void> = (
+  app: TypedApp,
+  context: ModuleContext,
+  dependencies: Dependencies,
+) => void;
+
+/** Tags OpenAPI : un par module, dans l'ordre d'affichage de la documentation. */
+export const API_TAGS = [
+  { name: "Système", description: "Santé de l'API et supervision." },
+  { name: "Authentification", description: "Identité de la personne connectée." },
+  { name: "Notifications", description: "Centre de notifications du PDG." },
+  { name: "Profil", description: "Profil, préférences d'affichage et de notification." },
+  { name: "Sécurité", description: "Sessions actives du compte." },
+  { name: "Supervision", description: "Remontée des erreurs du navigateur." },
+] as const;

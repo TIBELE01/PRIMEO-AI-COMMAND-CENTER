@@ -28,6 +28,27 @@ create table if not exists auth.users (
   raw_user_meta_data  jsonb not null default '{}'::jsonb
 );
 
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'aal_level' and typnamespace = 'auth'::regnamespace) then
+    create type auth.aal_level as enum ('aal1', 'aal2', 'aal3');
+  end if;
+end;
+$$;
+
+-- Sessions de connexion (colonnes utilisées par les fonctions de gestion des sessions).
+create table if not exists auth.sessions (
+  id            uuid primary key,
+  user_id       uuid not null references auth.users (id) on delete cascade,
+  created_at    timestamptz,
+  updated_at    timestamptz,
+  aal           auth.aal_level,
+  not_after     timestamptz,
+  refreshed_at  timestamp,
+  user_agent    text,
+  ip            inet
+);
+
 create or replace function auth.uid()
 returns uuid
 language sql

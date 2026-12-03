@@ -13,7 +13,14 @@ if (existsSync(".env")) {
 export default defineConfig({
   // Les composants de apps/web déclarent `jsx: preserve` (Next les compile) : on force ici la
   // transformation automatique de React pour pouvoir les tester depuis /tests.
-  resolve: { alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+      "server-only": fileURLToPath(
+        new URL("./tests/unit/web/server-only-stub.ts", import.meta.url),
+      ),
+    },
+  },
   oxc: { jsx: { runtime: "automatic" } },
   test: {
     include: ["tests/{unit,integration,agents}/**/*.test.{ts,tsx}"],

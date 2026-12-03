@@ -1614,6 +1614,9 @@ export type Database = {
       }
       users: {
         Row: {
+          job_title: string | null
+          phone: string | null
+          preferences: Json
           created_at: string
           email: string
           full_name: string
@@ -1625,6 +1628,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          job_title?: string | null
+          phone?: string | null
+          preferences?: Json
           created_at?: string
           email: string
           full_name: string
@@ -1636,6 +1642,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          job_title?: string | null
+          phone?: string | null
+          preferences?: Json
           created_at?: string
           email?: string
           full_name?: string
@@ -1653,7 +1662,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      list_my_sessions: {
+        Args: never
+        Returns: {
+          aal: string
+          created_at: string
+          id: string
+          ip: string
+          last_seen_at: string
+          user_agent: string
+        }[]
+      }
+      revoke_my_session: { Args: { target: string }; Returns: boolean }
     }
     Enums: {
       activity_outcome: "success" | "denied" | "failed" | "pending_approval"

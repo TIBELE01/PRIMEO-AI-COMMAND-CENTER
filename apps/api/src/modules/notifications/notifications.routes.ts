@@ -1,89 +1,120 @@
 import { InvalidCursorError, type NotificationReader } from "@primeo/integrations/supabase";
 import {
+  AppError,
   listNotificationsQuerySchema,
+  markNotificationsResultSchema,
   markNotificationsSchema,
-  type NotificationList,
+  markNotificationsUnreadSchema,
+  notificationListSchema,
+  unreadCountSchema,
 } from "@primeo/shared";
-import type { FastifyInstance, FastifyReply, preHandlerAsyncHookHandler } from "fastify";
-import { z } from "zod";
+import type { ApiModule } from "../../core/module";
+import { privateErrorResponses } from "../../core/responses";
 
 /** Fabrique d'un lecteur agissant AU NOM de l'utilisateur (RLS : il ne voit que ses notifications). */
 export type NotificationReaderFactory = (accessToken: string) => NotificationReader;
-
-function invalidRequest(reply: FastifyReply, issues: z.core.$ZodIssue[]) {
-  return reply.status(400).send({
-    error: "invalid_request",
-    message: "Requête invalide.",
-    details: issues.map((issue) => ({ field: issue.path.join("."), message: issue.message })),
-  });
-}
-
-const markUnreadSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) });
 
 /**
  * Notifications de l'utilisateur connecté. Les notifications sont créées par le backend
  * (NotificationPublisher) ; ici, lecture et marquage lu / non lu uniquement.
  */
-export function registerNotificationRoutes(
-  app: FastifyInstance,
-  requireAuthenticatedUser: preHandlerAsyncHookHandler,
-  createReader: NotificationReaderFactory,
-): void {
-  const options = { preHandler: requireAuthenticatedUser };
+export const registerNotificationRoutes: ApiModule<{ createReader: NotificationReaderFactory }> = (
+  app,
+  { requireUser },
+  { createReader },
+) => {
+  const common = { onRequest: requireUser, security: [{ bearerAuth: [] }] };
 
-  app.get("/notifications", options, async (request, reply) => {
-    const query = listNotificationsQuerySchema.safeParse(request.query);
-    if (!query.success) {
-      return invalidRequest(reply, query.error.issues);
-    }
-    const reader = createReader(request.currentUser!.accessToken);
-    try {
-      const [page, unreadCount] = await Promise.all([
-        reader.list({
-          unreadOnly: query.data.filter === "unread",
-          limit: query.data.limit,
-          cursor: query.data.cursor,
-        }),
-        reader.countUnread(),
-      ]);
-      const body: NotificationList = {
-        items: page.items,
-        nextCursor: page.nextCursor,
-        unreadCount,
-      };
-      return body;
-    } catch (error) {
-      if (error instanceof InvalidCursorError) {
-        return reply.status(400).send({ error: "invalid_cursor", message: error.message });
+  app.get(
+    "/notifications",
+    {
+      onRequest: common.onRequest,
+      schema: {
+        tags: ["Notifications"],
+        summary: "Lister mes notifications",
+        description:
+          "Plus récentes d'abord, pagination par curseur opaque (`nextCursor`). Inclut le nombre total de non lues.",
+        security: common.security,
+        querystring: listNotificationsQuerySchema,
+        response: { 200: notificationListSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) => {
+      const { filter, limit, cursor } = request.query;
+      const reader = createReader(request.currentUser!.accessToken);
+      try {
+        const [page, unreadCount] = await Promise.all([
+          reader.list({ unreadOnly: filter === "unread", limit, cursor }),
+          reader.countUnread(),
+        ]);
+        return { items: page.items, nextCursor: page.nextCursor, unreadCount };
+      } catch (error) {
+        if (error instanceof InvalidCursorError) {
+          throw new AppError("validation_error", error.message, {
+            userMessage: "Le curseur de pagination est invalide.",
+            details: [{ field: "cursor", message: "Curseur invalide." }],
+          });
+        }
+        throw error;
       }
-      throw error;
-    }
-  });
+    },
+  );
 
-  app.get("/notifications/unread-count", options, async (request) => {
-    const unreadCount = await createReader(request.currentUser!.accessToken).countUnread();
-    return { unreadCount };
-  });
+  app.get(
+    "/notifications/unread-count",
+    {
+      onRequest: common.onRequest,
+      schema: {
+        tags: ["Notifications"],
+        summary: "Nombre de notifications non lues",
+        security: common.security,
+        response: { 200: unreadCountSchema, ...privateErrorResponses() },
+      },
+    },
+    async (request) => ({
+      unreadCount: await createReader(request.currentUser!.accessToken).countUnread(),
+    }),
+  );
 
-  app.post("/notifications/mark-read", options, async (request, reply) => {
-    const body = markNotificationsSchema.safeParse(request.body ?? {});
-    if (!body.success) {
-      return invalidRequest(reply, body.error.issues);
-    }
-    const reader = createReader(request.currentUser!.accessToken);
-    const updated = body.data.all
-      ? await reader.markAllRead()
-      : await reader.markRead(body.data.ids ?? [], true);
-    return { updated, unreadCount: await reader.countUnread() };
-  });
+  app.post(
+    "/notifications/mark-read",
+    {
+      onRequest: common.onRequest,
+      schema: {
+        tags: ["Notifications"],
+        summary: "Marquer comme lues",
+        description: "Soit une liste d'identifiants (`ids`, 100 au plus), soit `all: true`.",
+        security: common.security,
+        body: markNotificationsSchema,
+        response: { 200: markNotificationsResultSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) => {
+      const body = request.body;
+      const reader = createReader(request.currentUser!.accessToken);
+      const updated = body.all
+        ? await reader.markAllRead()
+        : await reader.markRead(body.ids ?? [], true);
+      return { updated, unreadCount: await reader.countUnread() };
+    },
+  );
 
-  app.post("/notifications/mark-unread", options, async (request, reply) => {
-    const body = markUnreadSchema.safeParse(request.body ?? {});
-    if (!body.success) {
-      return invalidRequest(reply, body.error.issues);
-    }
-    const reader = createReader(request.currentUser!.accessToken);
-    const updated = await reader.markRead(body.data.ids, false);
-    return { updated, unreadCount: await reader.countUnread() };
-  });
-}
+  app.post(
+    "/notifications/mark-unread",
+    {
+      onRequest: common.onRequest,
+      schema: {
+        tags: ["Notifications"],
+        summary: "Marquer comme non lues",
+        security: common.security,
+        body: markNotificationsUnreadSchema,
+        response: { 200: markNotificationsResultSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) => {
+      const reader = createReader(request.currentUser!.accessToken);
+      const updated = await reader.markRead(request.body.ids, false);
+      return { updated, unreadCount: await reader.countUnread() };
+    },
+  );
+};
