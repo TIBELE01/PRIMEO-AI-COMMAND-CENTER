@@ -65,7 +65,7 @@ export function createProfileStore(client: TypedSupabaseClient, userId: string):
       const row = unwrap(
         await client
           .from("users")
-          .update({ preferences: preferences as unknown as Json })
+          .update({ preferences: preferences as unknown as NonNullable<Json> })
           .eq("id", userId)
           .select("preferences")
           .maybeSingle(),

@@ -1,6 +1,3 @@
-// Fichier GÉNÉRÉ à partir du schéma Supabase — ne pas modifier à la main.
-// Régénérer après chaque migration (voir packages/integrations/supabase/README.md).
-
 export type Json =
   | string
   | number
@@ -26,7 +23,7 @@ export type Database = {
           approval_request_id: string | null
           authorization_level: number | null
           capability_id: string | null
-          details: Json
+          details: NonNullable<Json>
           entity_id: string | null
           entity_type: string | null
           id: number
@@ -38,6 +35,7 @@ export type Database = {
           request_id: string | null
           row_hash: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_agent_id?: string | null
@@ -46,7 +44,7 @@ export type Database = {
           approval_request_id?: string | null
           authorization_level?: number | null
           capability_id?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string | null
           id?: never
@@ -66,7 +64,7 @@ export type Database = {
           approval_request_id?: string | null
           authorization_level?: number | null
           capability_id?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string | null
           id?: never
@@ -125,13 +123,14 @@ export type Database = {
           expires_at: string | null
           id: string
           importance: number
-          metadata: Json
+          metadata: NonNullable<Json>
           mission_id: string | null
           scope: Database["public"]["Enums"]["memory_scope"]
           source: string | null
           updated_at: string
           visibility: Database["public"]["Enums"]["memory_visibility"]
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           content: string
@@ -140,7 +139,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           importance?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           mission_id?: string | null
           scope: Database["public"]["Enums"]["memory_scope"]
           source?: string | null
@@ -155,7 +154,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           importance?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           mission_id?: string | null
           scope?: Database["public"]["Enums"]["memory_scope"]
           source?: string | null
@@ -184,7 +183,7 @@ export type Database = {
           agent_id: string
           authorization_level: number
           capability_id: string
-          constraints: Json
+          constraints: NonNullable<Json>
           created_at: string
           expires_at: string | null
           granted_at: string
@@ -194,11 +193,12 @@ export type Database = {
           revoked_by_user_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           authorization_level: number
           capability_id: string
-          constraints?: Json
+          constraints?: NonNullable<Json>
           created_at?: string
           expires_at?: string | null
           granted_at?: string
@@ -212,7 +212,7 @@ export type Database = {
           agent_id?: string
           authorization_level?: number
           capability_id?: string
-          constraints?: Json
+          constraints?: NonNullable<Json>
           created_at?: string
           expires_at?: string | null
           granted_at?: string
@@ -265,7 +265,7 @@ export type Database = {
           max_delegation_depth: number
           model_name: string
           model_provider: Database["public"]["Enums"]["ai_model_provider"]
-          model_settings: Json
+          model_settings: NonNullable<Json>
           monthly_budget_usd: number | null
           personality: string | null
           responsibilities: string[]
@@ -276,6 +276,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           config_version?: number
@@ -287,7 +288,7 @@ export type Database = {
           max_delegation_depth?: number
           model_name: string
           model_provider: Database["public"]["Enums"]["ai_model_provider"]
-          model_settings?: Json
+          model_settings?: NonNullable<Json>
           monthly_budget_usd?: number | null
           personality?: string | null
           responsibilities?: string[]
@@ -309,7 +310,7 @@ export type Database = {
           max_delegation_depth?: number
           model_name?: string
           model_provider?: Database["public"]["Enums"]["ai_model_provider"]
-          model_settings?: Json
+          model_settings?: NonNullable<Json>
           monthly_budget_usd?: number | null
           personality?: string | null
           responsibilities?: string[]
@@ -353,6 +354,7 @@ export type Database = {
           provider: Database["public"]["Enums"]["integration_provider"]
           succeeded: boolean
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           cost_usd?: number
@@ -400,6 +402,54 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          category: string
+          constraints: NonNullable<Json>
+          default_value: NonNullable<Json>
+          description: string
+          key: string
+          label: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+          value_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          constraints?: NonNullable<Json>
+          default_value: NonNullable<Json>
+          description: string
+          key: string
+          label: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+          value_type: string
+        }
+        Update: {
+          category?: string
+          constraints?: NonNullable<Json>
+          default_value?: NonNullable<Json>
+          description?: string
+          key?: string
+          label?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+          value_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       approval_requests: {
         Row: {
           authorization_level: number
@@ -413,7 +463,7 @@ export type Database = {
           id: string
           mission_id: string | null
           previous_request_id: string | null
-          proposed_action: Json
+          proposed_action: NonNullable<Json>
           proposed_action_hash: string
           rationale: string | null
           reference: string
@@ -423,6 +473,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           authorization_level: number
           capability_id?: string | null
@@ -435,7 +486,7 @@ export type Database = {
           id?: string
           mission_id?: string | null
           previous_request_id?: string | null
-          proposed_action: Json
+          proposed_action: NonNullable<Json>
           proposed_action_hash: string
           rationale?: string | null
           reference?: string
@@ -457,7 +508,7 @@ export type Database = {
           id?: string
           mission_id?: string | null
           previous_request_id?: string | null
-          proposed_action?: Json
+          proposed_action?: NonNullable<Json>
           proposed_action_hash?: string
           rationale?: string | null
           reference?: string
@@ -512,20 +563,21 @@ export type Database = {
           default_authorization_level: number
           description: string
           id: string
-          input_schema: Json
+          input_schema: NonNullable<Json>
           integration_id: string | null
           is_enabled: boolean
           name: string
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
           default_authorization_level: number
           description: string
           id?: string
-          input_schema?: Json
+          input_schema?: NonNullable<Json>
           integration_id?: string | null
           is_enabled?: boolean
           name: string
@@ -538,7 +590,7 @@ export type Database = {
           default_authorization_level?: number
           description?: string
           id?: string
-          input_schema?: Json
+          input_schema?: NonNullable<Json>
           integration_id?: string | null
           is_enabled?: boolean
           name?: string
@@ -564,6 +616,7 @@ export type Database = {
           left_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           conversation_id: string
@@ -617,6 +670,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by_agent_id?: string | null
@@ -677,6 +731,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -712,7 +767,7 @@ export type Database = {
       error_events: {
         Row: {
           code: string | null
-          context: Json
+          context: NonNullable<Json>
           fingerprint: string
           id: number
           message: string
@@ -726,9 +781,10 @@ export type Database = {
           stack: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
-          context?: Json
+          context?: NonNullable<Json>
           fingerprint: string
           id?: never
           message: string
@@ -744,7 +800,7 @@ export type Database = {
         }
         Update: {
           code?: string | null
-          context?: Json
+          context?: NonNullable<Json>
           fingerprint?: string
           id?: never
           message?: string
@@ -768,6 +824,100 @@ export type Database = {
           },
         ]
       }
+      file_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entity_id: string
+          entity_type: string
+          file_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entity_id: string
+          entity_type: string
+          file_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entity_id?: string
+          entity_type?: string
+          file_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "file_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "file_links_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      files: {
+        Row: {
+          category: Database["public"]["Enums"]["file_category"]
+          created_at: string
+          description: string | null
+          id: string
+          mime_type: string
+          original_name: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          updated_at: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: Database["public"]["Enums"]["file_category"]
+          created_at?: string
+          description?: string | null
+          id?: string
+          mime_type: string
+          original_name: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["file_category"]
+          created_at?: string
+          description?: string | null
+          id?: string
+          mime_type?: string
+          original_name?: string
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_secrets: {
         Row: {
           auth_tag: string
@@ -783,6 +933,7 @@ export type Database = {
           rotated_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_tag: string
           ciphertext: string
@@ -823,7 +974,7 @@ export type Database = {
       }
       integrations: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           id: string
           last_error: string | null
@@ -834,8 +985,9 @@ export type Database = {
           status: Database["public"]["Enums"]["integration_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           id?: string
           last_error?: string | null
@@ -847,7 +999,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           id?: string
           last_error?: string | null
@@ -873,7 +1025,7 @@ export type Database = {
           locked_by: string | null
           max_attempts: number
           mission_id: string | null
-          payload: Json
+          payload: NonNullable<Json>
           priority: number
           run_after: string
           schedule_id: string | null
@@ -881,6 +1033,7 @@ export type Database = {
           status: Database["public"]["Enums"]["job_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -893,7 +1046,7 @@ export type Database = {
           locked_by?: string | null
           max_attempts?: number
           mission_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           priority?: number
           run_after?: string
           schedule_id?: string | null
@@ -913,7 +1066,7 @@ export type Database = {
           locked_by?: string | null
           max_attempts?: number
           mission_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           priority?: number
           run_after?: string
           schedule_id?: string | null
@@ -944,17 +1097,18 @@ export type Database = {
           id: number
           kpi_id: string
           measured_at: string
-          metadata: Json
+          metadata: NonNullable<Json>
           recorded_by_agent_id: string | null
           source: Database["public"]["Enums"]["measurement_source"]
           value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
           kpi_id: string
           measured_at: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           recorded_by_agent_id?: string | null
           source: Database["public"]["Enums"]["measurement_source"]
           value: number
@@ -964,7 +1118,7 @@ export type Database = {
           id?: never
           kpi_id?: string
           measured_at?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           recorded_by_agent_id?: string | null
           source?: Database["public"]["Enums"]["measurement_source"]
           value?: number
@@ -1002,6 +1156,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           created_at?: string
@@ -1058,42 +1213,43 @@ export type Database = {
       }
       messages: {
         Row: {
-          attachments: Json
+          attachments: NonNullable<Json>
           content: string
           content_format: Database["public"]["Enums"]["content_format"]
           conversation_id: string
           created_at: string
           edited_at: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           reply_to_message_id: string | null
           sender_agent_id: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           content: string
           content_format?: Database["public"]["Enums"]["content_format"]
           conversation_id: string
           created_at?: string
           edited_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           reply_to_message_id?: string | null
           sender_agent_id?: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id?: string | null
         }
         Update: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           content?: string
           content_format?: Database["public"]["Enums"]["content_format"]
           conversation_id?: string
           created_at?: string
           edited_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           reply_to_message_id?: string | null
           sender_agent_id?: string | null
           sender_type?: Database["public"]["Enums"]["actor_type"]
@@ -1137,6 +1293,7 @@ export type Database = {
           mission_id: string
           role: Database["public"]["Enums"]["mission_role"]
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           assigned_at?: string
@@ -1180,6 +1337,7 @@ export type Database = {
           progress: number | null
           to_status: Database["public"]["Enums"]["mission_status"] | null
         }
+        ComputedFields: never
         Insert: {
           actor_agent_id?: string | null
           actor_type: Database["public"]["Enums"]["actor_type"]
@@ -1239,12 +1397,13 @@ export type Database = {
           id: string
           is_enabled: boolean
           last_run_at: string | null
-          mission_template: Json
+          mission_template: NonNullable<Json>
           name: string
           next_run_at: string | null
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           created_at?: string
@@ -1253,7 +1412,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           last_run_at?: string | null
-          mission_template: Json
+          mission_template: NonNullable<Json>
           name: string
           next_run_at?: string | null
           timezone?: string
@@ -1267,7 +1426,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           last_run_at?: string | null
-          mission_template?: Json
+          mission_template?: NonNullable<Json>
           name?: string
           next_run_at?: string | null
           timezone?: string
@@ -1310,6 +1469,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -1387,6 +1547,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1438,6 +1599,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           created_at?: string
@@ -1479,12 +1641,34 @@ export type Database = {
           },
         ]
       }
+      permissions: {
+        Row: {
+          category: string
+          code: string
+          created_at: string
+          description: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          code: string
+          created_at?: string
+          description: string
+        }
+        Update: {
+          category?: string
+          code?: string
+          created_at?: string
+          description?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           author_agent_id: string | null
           content: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           department_id: string | null
           id: string
           mission_id: string | null
@@ -1499,11 +1683,12 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_agent_id?: string | null
           content?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           department_id?: string | null
           id?: string
           mission_id?: string | null
@@ -1522,7 +1707,7 @@ export type Database = {
           author_agent_id?: string | null
           content?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           department_id?: string | null
           id?: string
           mission_id?: string | null
@@ -1561,6 +1746,33 @@ export type Database = {
           },
         ]
       }
+      role_permissions: {
+        Row: {
+          granted_at: string
+          permission: string
+          role: Database["public"]["Enums"]["user_role"]
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          permission: string
+          role: Database["public"]["Enums"]["user_role"]
+        }
+        Update: {
+          granted_at?: string
+          permission?: string
+          role?: Database["public"]["Enums"]["user_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_fkey"
+            columns: ["permission"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       user_invitations: {
         Row: {
           accepted_at: string | null
@@ -1573,6 +1785,7 @@ export type Database = {
           revoked_at: string | null
           role: Database["public"]["Enums"]["user_role"]
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_user_id?: string | null
@@ -1614,44 +1827,45 @@ export type Database = {
       }
       users: {
         Row: {
-          job_title: string | null
-          phone: string | null
-          preferences: Json
           created_at: string
           email: string
           full_name: string
           id: string
           is_active: boolean
+          job_title: string | null
           last_seen_at: string | null
           mfa_required: boolean
+          phone: string | null
+          preferences: NonNullable<Json>
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          job_title?: string | null
-          phone?: string | null
-          preferences?: Json
           created_at?: string
           email: string
           full_name: string
           id: string
           is_active?: boolean
+          job_title?: string | null
           last_seen_at?: string | null
           mfa_required?: boolean
+          phone?: string | null
+          preferences?: NonNullable<Json>
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
         Update: {
-          job_title?: string | null
-          phone?: string | null
-          preferences?: Json
           created_at?: string
           email?: string
           full_name?: string
           id?: string
           is_active?: boolean
+          job_title?: string | null
           last_seen_at?: string | null
           mfa_required?: boolean
+          phone?: string | null
+          preferences?: NonNullable<Json>
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -1662,8 +1876,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      invite_user: {
+        Args: {
+          p_email: string
+          p_role: Database["public"]["Enums"]["user_role"]
+        }
+        Returns: string
+      }
       list_my_sessions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           aal: string
           created_at: string
@@ -1673,7 +1894,46 @@ export type Database = {
           user_agent: string
         }[]
       }
+      my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
+      record_activity: {
+        Args: {
+          p_action: string
+          p_actor_user?: string
+          p_details?: Json
+          p_entity_id?: string
+          p_entity_type?: string
+          p_outcome?: Database["public"]["Enums"]["activity_outcome"]
+          p_request_id?: string
+        }
+        Returns: number
+      }
+      record_file_download: { Args: { p_id: string }; Returns: undefined }
+      reset_app_setting: { Args: { p_key: string }; Returns: undefined }
+      revoke_invitation: { Args: { p_id: string }; Returns: boolean }
       revoke_my_session: { Args: { target: string }; Returns: boolean }
+      set_app_setting: {
+        Args: { p_key: string; p_value: Json }
+        Returns: undefined
+      }
+      set_role_permission: {
+        Args: {
+          p_granted: boolean
+          p_permission: string
+          p_role: Database["public"]["Enums"]["user_role"]
+        }
+        Returns: undefined
+      }
+      set_user_active: {
+        Args: { p_active: boolean; p_user: string }
+        Returns: undefined
+      }
+      set_user_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_user: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       activity_outcome: "success" | "denied" | "failed" | "pending_approval"
@@ -1692,6 +1952,11 @@ export type Database = {
       content_format: "markdown" | "plain"
       conversation_kind: "direct" | "group" | "meeting" | "mission"
       conversation_status: "open" | "archived"
+      file_category:
+        | "report"
+        | "mission_attachment"
+        | "agent_document"
+        | "other"
       integration_provider:
         | "openai"
         | "anthropic"
@@ -1882,6 +2147,12 @@ export const Constants = {
       content_format: ["markdown", "plain"],
       conversation_kind: ["direct", "group", "meeting", "mission"],
       conversation_status: ["open", "archived"],
+      file_category: [
+        "report",
+        "mission_attachment",
+        "agent_document",
+        "other",
+      ],
       integration_provider: [
         "openai",
         "anthropic",

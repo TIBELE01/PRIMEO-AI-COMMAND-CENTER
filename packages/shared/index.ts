@@ -9,3 +9,4 @@ export * from "./schemas/notifications";
 export * from "./schemas/profile";
 export * from "./schemas/user";
 export * from "./utilities/safe-redirect";
+export * from "./schemas/permissions";
