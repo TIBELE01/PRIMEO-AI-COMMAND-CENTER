@@ -10,12 +10,16 @@ import Fastify, { type FastifyInstance, type FastifyLoggerOptions } from "fastif
 import type { ApiEnv } from "./config/env";
 import { createBackendErrorReporter, type ErrorReporter } from "@primeo/integrations/monitoring";
 import {
+  createAccessStore,
+  createAppSettingsStore,
+  createFileStore,
   createNotificationReader,
   createProfileStore,
   createUserClient,
   type NotificationReader,
 } from "@primeo/integrations/supabase";
 import { createAuthenticationGuard } from "./guards/authenticate";
+import { createPermissionGuard } from "./guards/permissions";
 import {
   createAccessTokenVerifier,
   type AccessTokenVerifier,
@@ -30,6 +34,12 @@ import { registerSecurity } from "./middleware/security";
 import { registerClientErrorRoutes } from "./modules/monitoring/client-errors.routes";
 import { registerHealthRoutes } from "./modules/health/health.routes";
 import { registerProfileRoutes, type ProfileStoreFactory } from "./modules/profile/profile.routes";
+import { registerAccessRoutes, type AccessStoreFactory } from "./modules/access/access.routes";
+import {
+  registerSettingsRoutes,
+  type AppSettingsStoreFactory,
+} from "./modules/settings/settings.routes";
+import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 declare module "fastify" {
@@ -65,6 +75,12 @@ export interface AppDependencies {
   createNotificationReader: (accessToken: string) => NotificationReader;
   /** Accès au profil et aux sessions de la personne connectée. */
   createProfileStore: ProfileStoreFactory;
+  /** Utilisateurs, invitations, rôles et permissions (au nom de la personne connectée). */
+  createAccessStore: AccessStoreFactory;
+  /** Configuration dynamique (au nom de la personne connectée). */
+  createAppSettingsStore: AppSettingsStoreFactory;
+  /** Fichiers et stockage (au nom de la personne connectée). */
+  createFileStore: FileStoreFactory;
   /** Rapport centralisé des erreurs (journal, base, notifications). */
   errorReporter: ErrorReporter;
 }
@@ -92,8 +108,22 @@ export async function buildApp(
   });
   app.decorateRequest("currentUser", null);
 
+  const userClient = (accessToken: string) =>
+    createUserClient({
+      url: env.SUPABASE_URL,
+      publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+      accessToken,
+    });
   const dependencies: Omit<AppDependencies, "errorReporter" | "createProfileStore"> &
     Pick<Partial<AppDependencies>, "createProfileStore"> = {
+    createAccessStore:
+      overrides.createAccessStore ?? ((accessToken) => createAccessStore(userClient(accessToken))),
+    createAppSettingsStore:
+      overrides.createAppSettingsStore ??
+      ((accessToken) => createAppSettingsStore(userClient(accessToken))),
+    createFileStore:
+      overrides.createFileStore ??
+      ((accessToken, userId) => createFileStore(userClient(accessToken), userId)),
     verifyAccessToken:
       overrides.verifyAccessToken ?? createAccessTokenVerifier({ supabaseUrl: env.SUPABASE_URL }),
     loadUserProfile:
@@ -152,7 +182,10 @@ export async function buildApp(
 
   // Chaque module reçoit le même contexte : l'ajout d'un module = une ligne ici.
   const typed = app.withTypeProvider<ZodTypeProvider>();
-  const context = { requireUser };
+  const requirePermission = createPermissionGuard((accessToken) =>
+    dependencies.createAccessStore(accessToken).myPermissions(),
+  );
+  const context = { requireUser, requirePermission };
   registerHealthRoutes(typed, context, { env });
   registerClientErrorRoutes(typed, context, { reporter: errorReporter });
   registerAuthenticationRoutes(typed, context);
@@ -160,6 +193,12 @@ export async function buildApp(
     createReader: dependencies.createNotificationReader,
   });
   registerProfileRoutes(typed, context, { createStore: dependencies.createProfileStore! });
+  registerAccessRoutes(typed, context, { createStore: dependencies.createAccessStore });
+  registerSettingsRoutes(typed, context, { createStore: dependencies.createAppSettingsStore });
+  registerFileRoutes(typed, context, {
+    createStore: dependencies.createFileStore,
+    createSettingsReader: dependencies.createAppSettingsStore,
+  });
   registerOpenApiRoute(typed, context);
 
   return app;

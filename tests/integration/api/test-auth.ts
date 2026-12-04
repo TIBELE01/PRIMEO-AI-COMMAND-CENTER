@@ -5,6 +5,8 @@ import type { UserProfile } from "../../../apps/api/src/modules/authentication/u
 export const TEST_SUPABASE_URL = "https://projet-test.supabase.co";
 export const EXECUTIVE_ID = "6f1c2a8e-3b7d-4c55-9a1e-2f0b8d4e7a10";
 
+export const OBSERVER_ID = "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+
 export const TEST_PROFILES: Record<string, UserProfile> = {
   [EXECUTIVE_ID]: {
     id: EXECUTIVE_ID,
@@ -13,6 +15,14 @@ export const TEST_PROFILES: Record<string, UserProfile> = {
     role: "executive",
     isActive: true,
     mfaRequired: true,
+  },
+  [OBSERVER_ID]: {
+    id: OBSERVER_ID,
+    email: "observateur@primeo.test",
+    fullName: "Observateur",
+    role: "observer",
+    isActive: true,
+    mfaRequired: false,
   },
 };
 

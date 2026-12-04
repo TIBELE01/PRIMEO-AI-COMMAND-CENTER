@@ -1,7 +1,9 @@
 import type { ErrorReporter } from "@primeo/integrations/monitoring";
+import { DatabaseError } from "@primeo/integrations/supabase";
 import { AppError, normalizeError, toErrorResponse } from "@primeo/shared";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 import type { FastifyInstance } from "fastify";
+import { fromDatabaseError } from "../core/database-errors";
 
 /**
  * Gestion centralisée des erreurs de l'API.
@@ -28,7 +30,9 @@ export function registerErrorHandling(app: FastifyInstance, reporter: ErrorRepor
             message: issue.message ?? "Valeur invalide.",
           })),
         })
-      : normalizeError(error);
+      : error instanceof DatabaseError
+        ? fromDatabaseError(error)
+        : normalizeError(error);
     if (appError.isServerFault) {
       reporter.report(error, {
         requestId: request.id,

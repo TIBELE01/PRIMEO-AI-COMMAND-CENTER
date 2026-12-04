@@ -16,6 +16,7 @@ interface LogRow {
   entity_type: string | null;
   entity_id: string | null;
   outcome: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON libre inspecté par les assertions
   details: Record<string, any>;
 }
 

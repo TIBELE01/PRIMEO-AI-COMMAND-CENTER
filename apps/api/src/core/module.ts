@@ -1,3 +1,4 @@
+import type { PermissionCode } from "@primeo/shared";
 import type { onRequestAsyncHookHandler } from "fastify";
 import type { TypedApp } from "./typed-app";
 
@@ -13,6 +14,12 @@ export interface ModuleContext {
    * pour qu'une personne non connectée reçoive 401 et jamais le détail d'un schéma.
    */
   requireUser: onRequestAsyncHookHandler;
+  /**
+   * À placer APRÈS `requireUser` : exige une permission (`onRequest: [requireUser, requirePermission("x")]`).
+   * Les permissions sont celles de la base (`my_permissions`), lues une fois par requête ; la base
+   * reste de toute façon la dernière barrière (RLS et fonctions).
+   */
+  requirePermission: (code: PermissionCode) => onRequestAsyncHookHandler;
 }
 
 export type ApiModule<Dependencies = void> = (
@@ -28,5 +35,8 @@ export const API_TAGS = [
   { name: "Notifications", description: "Centre de notifications du PDG." },
   { name: "Profil", description: "Profil, préférences d'affichage et de notification." },
   { name: "Sécurité", description: "Sessions actives du compte." },
+  { name: "Accès", description: "Utilisateurs, invitations, rôles et permissions." },
+  { name: "Configuration", description: "Réglages dynamiques : fonctionnalités, seuils, plages." },
+  { name: "Fichiers", description: "Dépôt, téléchargement et rattachement de fichiers." },
   { name: "Supervision", description: "Remontée des erreurs du navigateur." },
 ] as const;
