@@ -194,12 +194,28 @@ export const MODULES = [
     ],
   },
   {
+    id: "files",
+    href: "/files",
+    label: "Documents",
+    eyebrow: "Gestion des documents",
+    description:
+      "Les fichiers de Primeo : rapports, pièces jointes de missions et documents des agents, stockés de façon privée et rattachés aux éléments concernés.",
+    icon: "reports",
+    group: "administration",
+    status: "available",
+    capabilities: [
+      "Dépôt et téléchargement sécurisés de fichiers (25 Mo maximum)",
+      "Classement par catégorie et recherche par type de document",
+      "Rattachement aux rapports, missions, agents et validations",
+    ],
+  },
+  {
     id: "settings",
     href: "/settings",
     label: "Paramètres",
     eyebrow: "Administration",
     description:
-      "Votre profil, vos préférences d'affichage et de notification, et la sécurité de votre compte.",
+      "Votre profil et la sécurité de votre compte ; pour les personnes autorisées, les accès (utilisateurs, rôles) et la configuration de l'application.",
     icon: "settings",
     group: "administration",
     status: "available",

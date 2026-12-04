@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   // Les paquets internes sont consommés en TypeScript source.
   transpilePackages: ["@primeo/integrations", "@primeo/security", "@primeo/shared", "@primeo/ui"],
   poweredByHeader: false,
+  // Dépôt de fichiers : 25 Mo (limite de l'API) + marge d'encodage.
+  experimental: { serverActions: { bodySizeLimit: "27mb" } },
 };
 
 export default nextConfig;

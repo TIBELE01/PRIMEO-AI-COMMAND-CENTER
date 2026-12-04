@@ -24,6 +24,7 @@ describe("configuration des modules", () => {
       "Performance Center",
       "Reports Center",
       "Activity Logs",
+      "Gestion des documents",
       "Administration",
     ]);
   });

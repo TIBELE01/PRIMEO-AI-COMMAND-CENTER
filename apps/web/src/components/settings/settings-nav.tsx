@@ -1,22 +1,39 @@
 "use client";
 
+import type { PermissionCode } from "@primeo/shared";
 import { cx } from "@primeo/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export const SETTINGS_SECTIONS = [
+export interface SettingsSection {
+  href: string;
+  label: string;
+  /** Permission requise pour voir la section (absente : section personnelle, pour tous). */
+  permission?: PermissionCode;
+}
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { href: "/settings", label: "Profil" },
   { href: "/settings/display", label: "Affichage" },
   { href: "/settings/notifications", label: "Notifications" },
   { href: "/settings/security", label: "Sécurité" },
-] as const;
+  { href: "/settings/access", label: "Accès", permission: "users.read" },
+  { href: "/settings/configuration", label: "Configuration", permission: "settings.read" },
+];
+
+/** Sections visibles pour un jeu de permissions (la base applique de toute façon les droits). */
+export function visibleSections(permissions: readonly string[]): SettingsSection[] {
+  return SETTINGS_SECTIONS.filter(
+    (section) => !section.permission || permissions.includes(section.permission),
+  );
+}
 
 /** Sous-navigation des paramètres (la page courante est annoncée aux lecteurs d'écran). */
-export function SettingsNav() {
+export function SettingsNav({ sections = visibleSections([]) }: { sections?: SettingsSection[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Sections des paramètres" className="flex flex-wrap gap-2">
-      {SETTINGS_SECTIONS.map((item) => {
+      {sections.map((item) => {
         const active = pathname === item.href;
         return (
           <Link

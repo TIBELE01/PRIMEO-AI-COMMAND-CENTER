@@ -45,6 +45,8 @@ export interface CallOptions<S extends z.ZodType> {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   query?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
+  /** Envoi multipart (dépôt de fichier) : exclusif avec `body`. */
+  form?: FormData;
   timeoutMs?: number;
 }
 
@@ -81,7 +83,11 @@ export async function callApi<S extends z.ZodType>(
         Authorization: `Bearer ${token}`,
         ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
-      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+      ...(options.form
+        ? { body: options.form }
+        : options.body === undefined
+          ? {}
+          : { body: JSON.stringify(options.body) }),
       signal: AbortSignal.timeout(options.timeoutMs ?? 5_000),
     });
   } catch (error) {
