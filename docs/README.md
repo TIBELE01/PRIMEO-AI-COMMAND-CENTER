@@ -8,6 +8,10 @@
 | `governance/`   | Niveaux d'autorisation, circuit de validation, sécurité, secrets, traçabilité                 |
 | `deployment/`   | Environnements, procédures de déploiement, exploitation et reprise après incident             |
 
+**Socle — lire en premier** : [architecture](./architecture/overview.md) · [conventions de code](./conventions.md) ·
+[gestion des erreurs](./architecture/error-handling.md) · [démarrage local](./getting-started.md) ·
+[workflow de contribution](./contributing.md).
+
 Schéma de la base de données : [`database-schema.md`](./database-schema.md).
 Authentification et accès aux données : [`architecture/authentication.md`](./architecture/authentication.md).
 Moteur d'IA multi-fournisseurs : [`architecture/ai-engine.md`](./architecture/ai-engine.md).
@@ -17,6 +21,11 @@ Notifications (toasts + centre persistant) : [`architecture/notifications.md`](.
 Gestion des erreurs et rapport centralisé : [`architecture/error-handling.md`](./architecture/error-handling.md).
 API internes (routes typées, erreurs uniformes, OpenAPI) : [`api/README.md`](./api/README.md).
 Profil, préférences et sécurité du compte : [`architecture/settings.md`](./architecture/settings.md).
+
+Rôles et permissions des utilisateurs : [`architecture/access-control.md`](./architecture/access-control.md).
+Journal d'audit transversal : [`architecture/audit-trail.md`](./architecture/audit-trail.md).
+Configuration dynamique : [`architecture/configuration.md`](./architecture/configuration.md).
+Fichiers et stockage : [`architecture/files-storage.md`](./architecture/files-storage.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).
 Nouvelle décision d'architecture : copier `architecture/decisions/0000-modele.md` sous le numéro suivant.

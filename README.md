@@ -9,8 +9,11 @@ validations humaines, traçabilité complète).
 
 ## État du projet
 
-**Phase 0 — socle technique.** Le frontend, l'API et les workers démarrent et communiquent ;
-aucun module métier n'est encore implémenté.
+**Socle applicatif livré** : authentification, squelette de l'interface, notifications, gestion des
+erreurs, API typée (OpenAPI), profil et paramètres, journal d'audit, configuration dynamique,
+fichiers et stockage, rôles et permissions. Les modules métier (missions, validations, directeurs IA…)
+restent à construire sur ce socle. Documentation : [`docs/`](./docs/README.md)
+(commencer par [l'architecture](./docs/architecture/overview.md) et le [démarrage local](./docs/getting-started.md)).
 
 | Service  | Adresse locale               | Technologie                          |
 | -------- | ---------------------------- | ------------------------------------ |

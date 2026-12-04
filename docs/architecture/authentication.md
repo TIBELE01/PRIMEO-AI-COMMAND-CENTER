@@ -53,8 +53,10 @@ peuvent rien écrire en base (voir `docs/database-schema.md`, section 14).
 
 ## Inviter un utilisateur
 
-Tant que l'écran d'administration n'existe pas, une invitation se crée en SQL (éditeur SQL de
-Supabase), puis la personne crée son compte sur `/signup` avec cette adresse :
+Un collaborateur s'invite depuis **Paramètres → Accès** (rôle administrateur ou observateur ; voir
+[access-control.md](./access-control.md)). Le **premier dirigeant**, lui, n'a personne pour l'inviter :
+son invitation se crée en SQL (éditeur SQL de Supabase), puis la personne crée son compte sur `/signup`
+avec cette adresse :
 
 ```sql
 insert into public.user_invitations (email, role)
@@ -76,4 +78,3 @@ L'invitation expire après 14 jours et ne peut servir qu'une fois.
 - **Double authentification (TOTP)** : la colonne `users.mfa_required` et l'information `mfa`
   renvoyée par `GET /me` sont en place ; l'enrôlement et l'exigence du niveau `aal2` restent à
   implémenter.
-- Écran d'administration des invitations.

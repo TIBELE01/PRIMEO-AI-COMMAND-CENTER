@@ -712,6 +712,10 @@ Migration : `20261127001100_row_level_security.sql`
 | `20261127001200_user_invitations.sql`                  | `user_invitations`, inscription sur invitation                                                                                               |
 | `20261127001300_foreign_key_indexes.sql`               | Index des clés étrangères restantes (conseiller Supabase)                                                                                    |
 | `20261127001400_deepseek_provider.sql`                 | DeepSeek ajouté aux fournisseurs de modèles                                                                                                  |
+| `20261127001900_audit_trail.sql`                       | Journal d'audit transversal : déclencheur générique `private.audit_row_change`, `public.record_activity` (backend)                           |
+| `20261127002000_roles_and_permissions.sql`             | `permissions`, `role_permissions`, `has_permission`, `my_permissions`, fonctions de gestion des rôles et invitations                         |
+| `20261127002100_app_settings.sql`                      | `app_settings` (feature flags, seuils, plages horaires), validation par la base, `set_app_setting` / `reset_app_setting`                     |
+| `20261127002200_files_and_storage.sql`                 | `files`, `file_links`, bucket privé `files` et politiques `storage.objects`, `record_file_download`                                          |
 
 **Données initiales** — `database/seeds/001_departments.sql` crée les 7 directions de Primeo
 (idempotent). Aucun agent n'est créé à ce stade : leurs définitions seront établies avec vous.
@@ -730,6 +734,13 @@ TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres pnpm tes
 Sans `TEST_DATABASE_URL`, ces tests sont ignorés localement ; la CI les exécute toujours.
 Le fichier `tests/integration/database/supabase-shim.sql` reproduit le strict nécessaire de
 Supabase (rôles, `auth.uid()`) pour tester sur un PostgreSQL standard.
+
+**Socle applicatif (migrations 1900 à 2200)** — détail dans `docs/architecture/` :
+[audit-trail](./architecture/audit-trail.md), [access-control](./architecture/access-control.md),
+[configuration](./architecture/configuration.md), [files-storage](./architecture/files-storage.md).
+Ces migrations ajoutent aussi des lectures `authenticated` fondées sur les **permissions** (et non
+plus seulement « dirigeant ») pour `users`, `user_invitations`, `activity_logs`, `app_settings`,
+`files` et `file_links` ; les écritures passent par des fonctions qui vérifient la permission.
 
 ## 16. Décisions et points ouverts
 
