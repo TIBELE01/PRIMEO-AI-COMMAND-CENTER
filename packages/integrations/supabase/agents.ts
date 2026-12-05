@@ -1,7 +1,10 @@
 import {
+  ACTIVITY_PREFIXES,
   slugifyAgentName,
+  type ActivityPage,
+  type ActivityType,
   type Agent,
-  type AgentActivity,
+  type AgentBehavior,
   type AgentConversation,
   type AgentCreate,
   type AgentMission,
@@ -17,9 +20,18 @@ import {
   type ObjectiveUpdate,
 } from "@primeo/shared";
 import type { TypedSupabaseClient } from "./clients";
-import type { Database } from "./database.types";
+import type { Database, Json } from "./database.types";
 import { DatabaseError } from "./errors";
 import { unwrap } from "./query";
+
+export interface ActivityFilter {
+  type?: ActivityType | undefined;
+  outcome?: "success" | "failed" | "denied" | "pending_approval" | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  before?: number | undefined;
+  limit: number;
+}
 
 type AgentRow = Database["public"]["Tables"]["agents"]["Row"] & {
   departments: { name: string } | null;
@@ -57,11 +69,11 @@ export interface AgentStore {
 
   listMissions(agentId: string): Promise<AgentMission[]>;
   listConversations(agentId: string): Promise<AgentConversation[]>;
-  listActivity(agentId: string, limit: number): Promise<AgentActivity[]>;
+  listActivity(agentId: string, query: ActivityFilter): Promise<ActivityPage>;
 }
 
 const AGENT_COLUMNS =
-  "id, slug, kind, status, display_name, title, personality, system_instructions, responsibilities, department_id, supervisor_agent_id, model_provider, model_name, autonomy_level, max_delegation_depth, monthly_budget_usd, config_version, created_at, updated_at, departments(name)";
+  "id, slug, kind, status, display_name, title, personality, system_instructions, responsibilities, department_id, supervisor_agent_id, model_provider, model_name, autonomy_level, behavior, max_delegation_depth, monthly_budget_usd, config_version, created_at, updated_at, departments(name)";
 
 function required<T>(value: T): NonNullable<T> {
   if (value === null || value === undefined)
@@ -89,6 +101,7 @@ function toAgent(row: AgentRow): Agent {
     modelProvider: row.model_provider,
     modelName: row.model_name,
     autonomyLevel: level(row.autonomy_level),
+    behavior: (row.behavior ?? {}) as AgentBehavior,
     maxDelegationDepth: row.max_delegation_depth,
     monthlyBudgetUsd: row.monthly_budget_usd,
     configVersion: row.config_version,
@@ -233,6 +246,7 @@ export function createAgentStore(client: TypedSupabaseClient, userId: string): A
               model_provider: input.modelProvider,
               model_name: input.modelName,
               autonomy_level: input.autonomyLevel,
+              behavior: (input.behavior ?? {}) as NonNullable<Json>,
               max_delegation_depth: input.maxDelegationDepth,
               monthly_budget_usd: input.monthlyBudgetUsd ?? null,
             })
@@ -304,6 +318,7 @@ export function createAgentStore(client: TypedSupabaseClient, userId: string): A
       if (patch.modelProvider !== undefined) changes.model_provider = patch.modelProvider;
       if (patch.modelName !== undefined) changes.model_name = patch.modelName;
       if (patch.autonomyLevel !== undefined) changes.autonomy_level = patch.autonomyLevel;
+      if (patch.behavior !== undefined) changes.behavior = patch.behavior as NonNullable<Json>;
       if (patch.maxDelegationDepth !== undefined)
         changes.max_delegation_depth = patch.maxDelegationDepth;
       if (patch.monthlyBudgetUsd !== undefined) changes.monthly_budget_usd = patch.monthlyBudgetUsd;
@@ -540,23 +555,37 @@ export function createAgentStore(client: TypedSupabaseClient, userId: string): A
       }));
     },
 
-    async listActivity(agentId, limit) {
-      const rows = unwrap(
-        await client
-          .from("activity_logs")
-          .select("id, occurred_at, action, outcome, entity_type, entity_id")
-          .eq("actor_agent_id", agentId)
-          .order("id", { ascending: false })
-          .limit(limit),
-      );
-      return (rows ?? []).map((row) => ({
-        id: row.id,
-        occurredAt: iso(row.occurred_at),
-        action: row.action,
-        outcome: row.outcome,
-        entityType: row.entity_type,
-        entityId: row.entity_id,
-      }));
+    async listActivity(agentId, query) {
+      let request = client
+        .from("activity_logs")
+        .select("id, occurred_at, action, outcome, entity_type, entity_id")
+        .eq("actor_agent_id", agentId);
+      if (query.type === "other") {
+        for (const prefix of Object.values(ACTIVITY_PREFIXES)) {
+          request = request.not("action", "like", `${prefix}%`);
+        }
+      } else if (query.type) {
+        request = request.like("action", `${ACTIVITY_PREFIXES[query.type]}%`);
+      }
+      if (query.outcome) request = request.eq("outcome", query.outcome);
+      if (query.from) request = request.gte("occurred_at", query.from);
+      if (query.to) request = request.lte("occurred_at", query.to);
+      if (query.before) request = request.lt("id", query.before);
+      // Une ligne de plus que demandé : sa présence indique qu'il reste des pages.
+      const rows =
+        unwrap(await request.order("id", { ascending: false }).limit(query.limit + 1)) ?? [];
+      const page = rows.slice(0, query.limit);
+      return {
+        items: page.map((row) => ({
+          id: row.id,
+          occurredAt: iso(row.occurred_at),
+          action: row.action,
+          outcome: row.outcome,
+          entityType: row.entity_type,
+          entityId: row.entity_id,
+        })),
+        nextBefore: rows.length > query.limit ? (page[page.length - 1]?.id ?? null) : null,
+      };
     },
   };
   return store;

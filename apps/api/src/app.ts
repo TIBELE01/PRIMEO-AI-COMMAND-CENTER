@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createAIEngineFromEnvironment, type AIEngine } from "@primeo/ai-engine";
+import { createBuiltinToolRegistry, type ToolRegistry } from "@primeo/agent-system";
 import rateLimit from "@fastify/rate-limit";
 import {
   serializerCompiler,
@@ -14,7 +15,9 @@ import {
   createAccessStore,
   createAppSettingsStore,
   createAgentMemoryStore,
+  createAgentRuntimeStore,
   createAgentStore,
+  createAgentTemplateStore,
   createFileStore,
   createNotificationReader,
   createProfileStore,
@@ -46,6 +49,11 @@ import {
   registerAgentMemoryRoutes,
   type MemoryStoreFactory,
 } from "./modules/agents/agent-memory.routes";
+import {
+  registerAgentRuntimeRoutes,
+  type RuntimeStoreFactory,
+  type TemplateStoreFactory,
+} from "./modules/agents/agent-runtime.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
@@ -91,6 +99,10 @@ export interface AppDependencies {
   createFileStore: FileStoreFactory;
   createAgentStore: AgentStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
+  createAgentRuntimeStore: RuntimeStoreFactory;
+  createAgentTemplateStore: TemplateStoreFactory;
+  /** Registre des outils des agents (par défaut : les outils de base). */
+  toolRegistry: ToolRegistry;
   /** Moteur d'IA (résumé de la mémoire). Par défaut : construit depuis les clés de l'environnement. */
   aiEngine: AIEngine;
   /** Rapport centralisé des erreurs (journal, base, notifications). */
@@ -139,6 +151,13 @@ export async function buildApp(
     createAgentMemoryStore:
       overrides.createAgentMemoryStore ??
       ((accessToken) => createAgentMemoryStore(userClient(accessToken))),
+    createAgentRuntimeStore:
+      overrides.createAgentRuntimeStore ??
+      ((accessToken) => createAgentRuntimeStore(userClient(accessToken))),
+    createAgentTemplateStore:
+      overrides.createAgentTemplateStore ??
+      ((accessToken, userId) => createAgentTemplateStore(userClient(accessToken), userId)),
+    toolRegistry: overrides.toolRegistry ?? createBuiltinToolRegistry(),
     aiEngine: overrides.aiEngine ?? createAIEngineFromEnvironment(env),
     createFileStore:
       overrides.createFileStore ??
@@ -223,6 +242,14 @@ export async function buildApp(
     createStore: dependencies.createAgentStore,
     createMemoryStore: dependencies.createAgentMemoryStore,
     engine: dependencies.aiEngine,
+  });
+  registerAgentRuntimeRoutes(typed, context, {
+    createStore: dependencies.createAgentStore,
+    createMemoryStore: dependencies.createAgentMemoryStore,
+    createRuntimeStore: dependencies.createAgentRuntimeStore,
+    createTemplateStore: dependencies.createAgentTemplateStore,
+    engine: dependencies.aiEngine,
+    registry: dependencies.toolRegistry,
   });
   registerOpenApiRoute(typed, context);
 

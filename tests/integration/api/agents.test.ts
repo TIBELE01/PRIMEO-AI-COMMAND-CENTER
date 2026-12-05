@@ -201,8 +201,8 @@ function memoryStore(): AgentStore {
     async listConversations() {
       return [];
     },
-    async listActivity(_agentId, limit) {
-      return Array.from({ length: Math.min(limit, 2) }, (_, index) => ({
+    async listActivity(_agentId, query) {
+      const items = Array.from({ length: Math.min(query.limit, 2) }, (_, index) => ({
         id: index + 1,
         occurredAt: now(),
         action: "agent.test",
@@ -210,6 +210,7 @@ function memoryStore(): AgentStore {
         entityType: null,
         entityId: null,
       }));
+      return { items, nextBefore: null };
     },
   };
 }

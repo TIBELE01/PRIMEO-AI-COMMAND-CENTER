@@ -23,6 +23,11 @@ export const PERMISSION_DEFINITIONS = [
   { code: "audit.read", category: "Audit", label: "Consulter le journal d'audit" },
   { code: "agents.read", category: "Agents", label: "Consulter les agents IA" },
   { code: "agents.manage", category: "Agents", label: "Créer, modifier et retirer des agents IA" },
+  {
+    code: "agents.invoke",
+    category: "Agents",
+    label: "Faire travailler un agent IA (conversation, outils)",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

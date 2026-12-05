@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentBehaviorSchema } from "./agent-behavior";
 
 // ---------------------------------------------------------------------------
 // Vocabulaire
@@ -89,6 +90,7 @@ export const agentSchema = z
     modelProvider: modelProviderSchema,
     modelName: z.string(),
     autonomyLevel: autonomyLevelSchema,
+    behavior: agentBehaviorSchema.optional(),
     maxDelegationDepth: z.number().int(),
     monthlyBudgetUsd: z.number().nullable(),
     configVersion: z.number().int(),
@@ -144,6 +146,7 @@ export const agentCreateSchema = z
     modelProvider: modelProviderSchema.default("anthropic"),
     modelName: modelName.default("claude-sonnet-5-5"),
     autonomyLevel: autonomyLevelSchema.default(2),
+    behavior: agentBehaviorSchema.optional(),
     maxDelegationDepth: z.number().int().min(0).max(5).default(2),
     monthlyBudgetUsd: z.number().min(0).max(1_000_000).nullish(),
     status: z.enum(["draft", "active"]).default("active"),
@@ -164,6 +167,7 @@ export const agentUpdateSchema = z
     modelProvider: modelProviderSchema,
     modelName,
     autonomyLevel: autonomyLevelSchema,
+    behavior: agentBehaviorSchema,
     maxDelegationDepth: z.number().int().min(0).max(5),
     monthlyBudgetUsd: z.number().min(0).max(1_000_000).nullable(),
     status: agentStatusSchema,

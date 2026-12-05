@@ -1,8 +1,6 @@
 import type { AgentStore } from "@primeo/integrations/supabase";
 import {
   AppError,
-  agentActivityListSchema,
-  agentActivityQuerySchema,
   agentConversationListSchema,
   agentCreateSchema,
   agentMissionListSchema,
@@ -386,26 +384,6 @@ export const registerAgentRoutes: ApiModule<{ createStore: AgentStoreFactory }> 
       const store = storeOf(request.currentUser!);
       await ensureAgent(store, request.params.id);
       return { items: await store.listConversations(request.params.id) };
-    },
-  );
-
-  app.get(
-    "/agents/:id/activity",
-    {
-      onRequest: guard("agents.read"),
-      schema: {
-        tags,
-        summary: "Historique d'activité d'un agent",
-        security,
-        params: idParamsSchema,
-        querystring: agentActivityQuerySchema,
-        response: { 200: agentActivityListSchema, ...privateErrorResponses(400, 404) },
-      },
-    },
-    async (request) => {
-      const store = storeOf(request.currentUser!);
-      await ensureAgent(store, request.params.id);
-      return { items: await store.listActivity(request.params.id, request.query.limit) };
     },
   );
 };

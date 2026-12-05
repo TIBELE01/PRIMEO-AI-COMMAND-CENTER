@@ -1,2 +1,7 @@
 // @primeo/agent-system — point d'entrée public du paquet.
 export * from "./memory";
+export * from "./instructions";
+export * from "./invocation";
+export * from "./personalities";
+export * from "./definitions";
+export * from "./tools";

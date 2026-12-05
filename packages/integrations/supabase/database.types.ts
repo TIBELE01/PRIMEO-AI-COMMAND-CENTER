@@ -275,10 +275,53 @@ export type Database = {
           },
         ]
       }
+      agent_templates: {
+        Row: {
+          content: string
+          created_at: string
+          created_by_user_id: string
+          description: string | null
+          id: string
+          kind: Database["public"]["Enums"]["agent_template_kind"]
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          created_by_user_id: string
+          description?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["agent_template_kind"]
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by_user_id?: string
+          description?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["agent_template_kind"]
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_templates_created_by_user_id_fkey"
+            columns: ["created_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
           autonomy_level: number
           avatar_url: string | null
+          behavior: NonNullable<Json>
           config_version: number
           created_at: string
           department_id: string
@@ -303,6 +346,7 @@ export type Database = {
         Insert: {
           autonomy_level?: number
           avatar_url?: string | null
+          behavior?: NonNullable<Json>
           config_version?: number
           created_at?: string
           department_id: string
@@ -326,6 +370,7 @@ export type Database = {
         Update: {
           autonomy_level?: number
           avatar_url?: string | null
+          behavior?: NonNullable<Json>
           config_version?: number
           created_at?: string
           department_id?: string
@@ -1901,6 +1946,71 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agent_create_mission: {
+        Args: {
+          p_agent_id: string
+          p_description?: string
+          p_due_at?: string
+          p_priority?: Database["public"]["Enums"]["mission_priority"]
+          p_title: string
+        }
+        Returns: string
+      }
+      agent_record_event: {
+        Args: {
+          p_action: string
+          p_agent_id: string
+          p_capability?: string
+          p_details?: Json
+          p_entity_id?: string
+          p_entity_type?: string
+          p_mission_id?: string
+          p_outcome: Database["public"]["Enums"]["activity_outcome"]
+        }
+        Returns: number
+      }
+      agent_record_message: {
+        Args: {
+          p_agent_id: string
+          p_content: string
+          p_conversation_id: string
+          p_metadata?: Json
+          p_sender: string
+        }
+        Returns: string
+      }
+      agent_record_usage: {
+        Args: {
+          p_agent_id: string
+          p_cost_usd?: number
+          p_error_code?: string
+          p_input_tokens: number
+          p_latency_ms: number
+          p_mission_id: string
+          p_model: string
+          p_output_tokens: number
+          p_provider: string
+          p_succeeded: boolean
+        }
+        Returns: number
+      }
+      agent_request_approval: {
+        Args: {
+          p_agent_id: string
+          p_capability?: string
+          p_level?: number
+          p_mission_id?: string
+          p_proposed_action: Json
+          p_rationale: string
+          p_summary: string
+          p_title: string
+        }
+        Returns: string
+      }
+      agent_start_conversation: {
+        Args: { p_agent_id: string; p_mission_id?: string; p_title?: string }
+        Returns: string
+      }
       agents_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1978,6 +2088,7 @@ export type Database = {
       actor_type: "user" | "agent" | "system" | "integration"
       agent_kind: "director" | "specialist"
       agent_status: "draft" | "active" | "paused" | "retired"
+      agent_template_kind: "personality" | "instructions"
       ai_model_provider: "openai" | "anthropic" | "deepseek"
       approval_status:
         | "pending"
@@ -2173,6 +2284,7 @@ export const Constants = {
       actor_type: ["user", "agent", "system", "integration"],
       agent_kind: ["director", "specialist"],
       agent_status: ["draft", "active", "paused", "retired"],
+      agent_template_kind: ["personality", "instructions"],
       ai_model_provider: ["openai", "anthropic", "deepseek"],
       approval_status: [
         "pending",
