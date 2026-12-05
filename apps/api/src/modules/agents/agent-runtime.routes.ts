@@ -31,6 +31,7 @@ import {
 } from "@primeo/shared";
 import { z } from "zod";
 import { bootstrapPortsOf } from "./bootstrap-ports";
+import { createInvocationPorts } from "./runtime-ports";
 import type { ApiModule } from "../../core/module";
 import { privateErrorResponses } from "../../core/responses";
 import type { MemoryStoreFactory } from "./agent-memory.routes";
@@ -240,33 +241,21 @@ export const registerAgentRuntimeRoutes: ApiModule<{
       const store = createStore(user.accessToken, user.id);
       const memory: AgentMemoryStore = createMemoryStore(user.accessToken);
       const runtime = createRuntimeStore(user.accessToken);
-      return invokeAgent(
-        {
-          getAgent: (id) => store.get(id),
-          getGrants: (agentId) => runtime.getGrants(agentId),
-          listMemory: (agentId) => memory.listLive(agentId),
-          runtime,
-          engine,
-          registry,
-          services: {
-            queryDataset: (query) => runtime.queryDataset(query),
-            readFileText: (fileId, max) => runtime.readFileText(fileId, max),
-            createMission: (input) => runtime.createMission(input),
-            requestApproval: (input) => runtime.requestApproval(input),
-            saveMemory: async (agentId, input) => {
-              const entry = await memory.add(agentId, input);
-              return { id: entry.id };
-            },
-          },
-        },
+      const outcome = await invokeAgent(
+        createInvocationPorts({ store, memory, runtime, engine, registry }),
         {
           agentId: request.params.id,
           message: request.body.message,
           conversationId: request.body.conversationId,
           missionId: request.body.missionId,
+          attachmentIds: request.body.attachmentIds,
         },
         { signal: AbortSignal.timeout(120_000) },
       );
+      if (outcome.messageId === null || outcome.userMessageId === null) {
+        throw new AppError("internal_error", "Réponse vide.");
+      }
+      return { ...outcome, messageId: outcome.messageId, userMessageId: outcome.userMessageId };
     },
   );
 

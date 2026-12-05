@@ -16,6 +16,7 @@ import {
   createAppSettingsStore,
   createAgentMemoryStore,
   createAgentRuntimeStore,
+  createConversationStore,
   createAgentStore,
   createAgentTemplateStore,
   createFileStore,
@@ -54,6 +55,10 @@ import {
   type RuntimeStoreFactory,
   type TemplateStoreFactory,
 } from "./modules/agents/agent-runtime.routes";
+import {
+  registerCommunicationRoutes,
+  type ConversationStoreFactory,
+} from "./modules/communication/communication.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
@@ -100,6 +105,7 @@ export interface AppDependencies {
   createAgentStore: AgentStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
+  createConversationStore: ConversationStoreFactory;
   createAgentTemplateStore: TemplateStoreFactory;
   /** Registre des outils des agents (par défaut : les outils de base). */
   toolRegistry: ToolRegistry;
@@ -154,6 +160,9 @@ export async function buildApp(
     createAgentRuntimeStore:
       overrides.createAgentRuntimeStore ??
       ((accessToken) => createAgentRuntimeStore(userClient(accessToken))),
+    createConversationStore:
+      overrides.createConversationStore ??
+      ((accessToken) => createConversationStore(userClient(accessToken))),
     createAgentTemplateStore:
       overrides.createAgentTemplateStore ??
       ((accessToken, userId) => createAgentTemplateStore(userClient(accessToken), userId)),
@@ -248,6 +257,14 @@ export async function buildApp(
     createMemoryStore: dependencies.createAgentMemoryStore,
     createRuntimeStore: dependencies.createAgentRuntimeStore,
     createTemplateStore: dependencies.createAgentTemplateStore,
+    engine: dependencies.aiEngine,
+    registry: dependencies.toolRegistry,
+  });
+  registerCommunicationRoutes(typed, context, {
+    createStore: dependencies.createAgentStore,
+    createMemoryStore: dependencies.createAgentMemoryStore,
+    createRuntimeStore: dependencies.createAgentRuntimeStore,
+    createConversationStore: dependencies.createConversationStore,
     engine: dependencies.aiEngine,
     registry: dependencies.toolRegistry,
   });

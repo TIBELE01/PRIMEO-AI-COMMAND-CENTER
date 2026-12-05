@@ -63,6 +63,7 @@ describe("AgentChat", () => {
     finishReason: "stop",
     rounds: 1,
     usage: { inputTokens: 10, outputTokens: 5 },
+    durationMs: 1200,
     toolCalls: [{ tool: "database_query", status: "ok", summary: "3 missions" }],
     memoryEntriesUsed: 0,
     contextTokens: 100,

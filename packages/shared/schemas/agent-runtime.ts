@@ -96,6 +96,8 @@ export const invokeRequestSchema = z
     message: z.string().trim().min(1, "Le message est vide.").max(20000),
     conversationId: z.uuid().optional(),
     missionId: z.uuid().optional(),
+    /** Fichiers déjà déposés (module Fichiers) à joindre au message. */
+    attachmentIds: z.array(z.uuid()).max(5).optional(),
   })
   .meta({ id: "InvokeRequest" });
 export type InvokeRequest = z.infer<typeof invokeRequestSchema>;
@@ -117,6 +119,8 @@ export const invokeResultSchema = z
     finishReason: z.string(),
     rounds: z.number().int(),
     usage: z.object({ inputTokens: z.number().int(), outputTokens: z.number().int() }),
+    /** Durée totale de l'invocation (tous les appels au modèle et aux outils). */
+    durationMs: z.number().int().nonnegative(),
     toolCalls: z.array(toolCallReportSchema),
     memoryEntriesUsed: z.number().int(),
     contextTokens: z.number().int(),

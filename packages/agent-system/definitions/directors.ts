@@ -28,6 +28,7 @@ const COMMON_TOOLS = [
   { capability: "files.read" },
   { capability: "memory.save" },
   { capability: "decisions.propose" },
+  { capability: "agents.consult" },
   { capability: "tasks.create", level: 2 as const },
 ];
 

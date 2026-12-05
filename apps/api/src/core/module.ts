@@ -42,5 +42,10 @@ export const API_TAGS = [
     name: "Agents IA",
     description: "Directeurs et sous-agents : profil, objectifs, outils, activité.",
   },
+  {
+    name: "Communication",
+    description:
+      "Conversations avec les directeurs : streaming, historique, recherche, groupes, missions multi-directeurs.",
+  },
   { name: "Supervision", description: "Remontée des erreurs du navigateur." },
 ] as const;

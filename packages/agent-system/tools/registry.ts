@@ -45,14 +45,16 @@ export class ToolRegistry {
   }
 
   /** Outils que l'agent peut utiliser, d'après ses autorisations (moindre privilège). */
-  availableFor(grants: readonly ToolGrant[]): AgentTool[] {
+  availableFor(grants: readonly ToolGrant[], options: { room?: boolean } = {}): AgentTool[] {
     const granted = new Set(grants.map((grant) => grant.capability));
-    return this.list().filter((tool) => granted.has(tool.capability));
+    return this.list().filter(
+      (tool) => granted.has(tool.capability) && (tool.scope !== "room" || options.room === true),
+    );
   }
 
   /** Définitions exposées au modèle. */
-  definitionsFor(grants: readonly ToolGrant[]): ToolDefinition[] {
-    return this.availableFor(grants).map((tool) => ({
+  definitionsFor(grants: readonly ToolGrant[], options: { room?: boolean } = {}): ToolDefinition[] {
+    return this.availableFor(grants, options).map((tool) => ({
       name: tool.name,
       description: tool.description,
       inputSchema: toJSONSchema(tool.input) as Record<string, unknown>,

@@ -10,7 +10,15 @@ export interface ToolContext {
   /** Niveau d'autorisation accordé à l'agent pour CET outil (1 autonome · 2 validation · 3 humain). */
   authorizationLevel: AutonomyLevel;
   services: ToolServices;
+  /** Présent uniquement dans une salle partagée : permet de consulter un autre directeur. */
+  consult?: ConsultHandler;
 }
+
+/** Question posée à un autre directeur de la salle ; la réponse revient à l'agent demandeur. */
+export type ConsultHandler = (input: {
+  agent: string;
+  question: string;
+}) => Promise<{ agent: string; answer: string }>;
 
 /**
  * Accès au monde extérieur, injecté : les outils ne connaissent ni Supabase ni le réseau, ce qui
@@ -59,6 +67,8 @@ export interface AgentTool<I = unknown, O = unknown> {
   description: string;
   /** `write` : modifie des données — soumis à validation si l'autonomie de l'agent l'exige. */
   effect: "read" | "write";
+  /** `room` : outil proposé seulement dans une salle partagée (mission, groupe, réunion). */
+  scope?: "room";
   input: z.ZodType<I>;
   output: z.ZodType<O>;
   /**

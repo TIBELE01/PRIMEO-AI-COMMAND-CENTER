@@ -1,6 +1,7 @@
 import {
   QUERYABLE_DATASETS,
   type AgentTemplate,
+  type AttachmentRef,
   type AgentTemplateCreate,
   type DatasetName,
 } from "@primeo/shared";
@@ -26,9 +27,22 @@ export interface RuntimeMission {
 export interface RuntimeMessage {
   id: string;
   senderType: "user" | "agent" | "system" | "integration";
+  senderAgentId: string | null;
+  senderName: string | null;
   content: string;
   createdAt: string;
+  attachments: AttachmentRef[];
 }
+
+/** Pièce jointe chargée pour le modèle (structure identique à `LoadedAttachment` du moteur). */
+export type RuntimeAttachment =
+  | { kind: "text"; ref: AttachmentRef; text: string; truncated: boolean }
+  | {
+      kind: "binary";
+      ref: AttachmentRef;
+      attachment: { kind: "image" | "document"; mimeType: string; name: string; data: string };
+    }
+  | { kind: "unsupported"; ref: AttachmentRef };
 
 /**
  * Exécution des agents : conversations, messages, consommation d'IA, journal d'activité,
@@ -44,10 +58,21 @@ export interface AgentRuntimeStore {
   recordMessage(input: {
     conversationId: string;
     sender: "user" | "agent";
-    agentId: string;
+    agentId?: string | undefined;
     content: string;
     metadata?: Record<string, unknown>;
+    attachments?: AttachmentRef[];
+    replyTo?: string | undefined;
   }): Promise<string>;
+  loadAttachment(fileId: string): Promise<RuntimeAttachment | null>;
+  publishDeliverable(input: {
+    agentId: string;
+    missionId: string;
+    title: string;
+    summary: string;
+    content: string;
+  }): Promise<string>;
+  setGeneratedTitle(conversationId: string, title: string): Promise<boolean>;
   listMessages(conversationId: string, limit: number): Promise<RuntimeMessage[]>;
   getMission(id: string): Promise<RuntimeMission | null>;
   recordUsage(input: {
@@ -101,6 +126,29 @@ export interface AgentRuntimeStore {
 }
 
 const TEXT_MIME = /^(text\/|application\/(json|xml|x-ndjson|csv))/;
+const MAX_ATTACHMENT_BYTES = 8_000_000;
+const MAX_ATTACHMENT_CHARS = 20_000;
+
+function mimeKind(mimeType: string): "image" | "document" | null {
+  if (/^image\/(png|jpeg|gif|webp)$/.test(mimeType)) return "image";
+  if (mimeType === "application/pdf") return "document";
+  return null;
+}
+
+/** Relit les pièces jointes stockées en JSON en ignorant tout ce qui n'a pas la bonne forme. */
+export function parseAttachments(value: unknown): AttachmentRef[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): AttachmentRef[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const { fileId, name, mimeType, sizeBytes } = item as Record<string, unknown>;
+    return typeof fileId === "string" &&
+      typeof name === "string" &&
+      typeof mimeType === "string" &&
+      typeof sizeBytes === "number"
+      ? [{ fileId, name, mimeType, sizeBytes }]
+      : [];
+  });
+}
 const MAX_READABLE_BYTES = 2_000_000;
 const level = (value: number): Level => (value === 1 || value === 3 ? value : 2);
 
@@ -117,24 +165,101 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
       return id as string;
     },
 
-    async recordMessage({ conversationId, sender, agentId, content, metadata }) {
+    async recordMessage({
+      conversationId,
+      sender,
+      agentId,
+      content,
+      metadata,
+      attachments,
+      replyTo,
+    }) {
       const id = unwrap(
         await client.rpc("agent_record_message", {
           p_conversation_id: conversationId,
           p_sender: sender,
-          p_agent_id: agentId,
           p_content: content,
           p_metadata: (metadata ?? {}) as Json,
+          p_attachments: (attachments ?? []) as unknown as Json,
+          ...(agentId ? { p_agent_id: agentId } : {}),
+          ...(replyTo ? { p_reply_to: replyTo } : {}),
         }),
       );
       return id as string;
+    },
+
+    async loadAttachment(fileId) {
+      const row = unwrap(
+        await client
+          .from("files")
+          .select("id, original_name, mime_type, size_bytes, storage_path")
+          .eq("id", fileId)
+          .maybeSingle(),
+      );
+      if (!row) return null;
+      const ref: AttachmentRef = {
+        fileId: row.id,
+        name: row.original_name,
+        mimeType: row.mime_type,
+        sizeBytes: row.size_bytes,
+      };
+      if (row.size_bytes > MAX_ATTACHMENT_BYTES) return { kind: "unsupported", ref };
+      const binaryKind = mimeKind(row.mime_type);
+      if (!binaryKind && !TEXT_MIME.test(row.mime_type)) return { kind: "unsupported", ref };
+      const { data, error } = await client.storage.from("files").download(row.storage_path);
+      if (error || !data) return null;
+      if (binaryKind) {
+        const bytes = Buffer.from(await data.arrayBuffer());
+        return {
+          kind: "binary",
+          ref,
+          attachment: {
+            kind: binaryKind,
+            mimeType: row.mime_type,
+            name: row.original_name,
+            data: bytes.toString("base64"),
+          },
+        };
+      }
+      const text = await data.text();
+      return {
+        kind: "text",
+        ref,
+        text: text.slice(0, MAX_ATTACHMENT_CHARS),
+        truncated: text.length > MAX_ATTACHMENT_CHARS,
+      };
+    },
+
+    async publishDeliverable(input) {
+      const id = unwrap(
+        await client.rpc("agent_publish_deliverable", {
+          p_agent_id: input.agentId,
+          p_mission_id: input.missionId,
+          p_title: input.title,
+          p_summary: input.summary,
+          p_content: input.content,
+        }),
+      );
+      return id as string;
+    },
+
+    async setGeneratedTitle(conversationId, title) {
+      const applied = unwrap(
+        await client.rpc("conversation_set_generated_title", {
+          p_id: conversationId,
+          p_title: title,
+        }),
+      );
+      return applied === true;
     },
 
     async listMessages(conversationId, limit) {
       const rows = unwrap(
         await client
           .from("messages")
-          .select("id, sender_type, content, created_at")
+          .select(
+            "id, sender_type, sender_agent_id, content, created_at, attachments, agents:sender_agent_id(display_name)",
+          )
           .eq("conversation_id", conversationId)
           .order("created_at", { ascending: false })
           .limit(limit),
@@ -143,8 +268,11 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
         .map((row) => ({
           id: row.id,
           senderType: row.sender_type,
+          senderAgentId: row.sender_agent_id,
+          senderName: row.agents?.display_name ?? null,
           content: row.content,
           createdAt: new Date(row.created_at).toISOString(),
+          attachments: parseAttachments(row.attachments),
         }))
         .reverse();
     },

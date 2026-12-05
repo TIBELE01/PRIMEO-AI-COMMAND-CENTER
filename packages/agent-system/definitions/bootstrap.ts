@@ -61,7 +61,7 @@ export async function bootstrapDirectors(
     if (missing.length > 0) {
       report.failed.push({
         slug: blueprint.slug,
-        reason: `Capacités absentes : ${missing.map((tool) => tool.capability).join(", ")} (migration 2500 non appliquée ?).`,
+        reason: `Capacités absentes : ${missing.map((tool) => tool.capability).join(", ")} (migrations 2500 et 2600 appliquées ?).`,
       });
       continue;
     }

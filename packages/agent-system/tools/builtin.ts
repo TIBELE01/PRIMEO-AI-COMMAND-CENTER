@@ -181,11 +181,40 @@ const proposeDecision: AgentTool<
 };
 
 /** Registre des outils de base. Pour en ajouter un : l'écrire ci-dessus et l'enregistrer ici. */
+const consultAgent: AgentTool<
+  { agent: string; question: string },
+  { agent: string; answer: string }
+> = {
+  name: "consult_agent",
+  capability: "agents.consult",
+  title: "Consulter un directeur",
+  description:
+    "Pose une question à un autre directeur de cette salle (identifié par son slug) et renvoie sa réponse. " +
+    "À utiliser pour obtenir une information de son périmètre. Maximum 3 consultations par réponse ; " +
+    "le directeur consulté ne voit que ta question.",
+  effect: "read",
+  scope: "room",
+  input: z.object({
+    agent: z
+      .string()
+      .min(1)
+      .max(100)
+      .describe("Slug du directeur consulté (voir la liste des participants)."),
+    question: z.string().trim().min(1).max(2000).describe("Question précise et autonome."),
+  }),
+  output: z.object({ agent: z.string(), answer: z.string() }),
+  async execute(input, { consult }) {
+    if (!consult) throw new Error("La consultation n'est possible que dans une salle partagée.");
+    return consult(input);
+  },
+};
+
 export function createBuiltinToolRegistry(): ToolRegistry {
   return new ToolRegistry()
     .register(databaseQuery)
     .register(readFile)
     .register(createTask)
     .register(saveMemory)
-    .register(proposeDecision);
+    .register(proposeDecision)
+    .register(consultAgent);
 }

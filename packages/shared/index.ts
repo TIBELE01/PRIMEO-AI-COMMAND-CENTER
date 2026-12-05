@@ -16,3 +16,4 @@ export * from "./schemas/agent-behavior";
 export * from "./schemas/agents";
 export * from "./schemas/agent-runtime";
 export * from "./schemas/memory";
+export * from "./schemas/communication";

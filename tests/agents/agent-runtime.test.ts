@@ -46,6 +46,7 @@ describe("registre d'outils", () => {
   it("décrit chaque outil : nom, description, entrée, sortie, effet, capacité", () => {
     const described = registry.describe();
     expect(described.map((tool) => tool.name).sort()).toEqual([
+      "consult_agent",
       "create_task",
       "database_query",
       "propose_decision",
@@ -459,6 +460,7 @@ describe("amorçage des 7 directions", () => {
     "tasks.create",
     "memory.save",
     "decisions.propose",
+    "agents.consult",
   ];
   const departments = DEPARTMENTS.map((slug, i) => ({
     id: `10000000-0000-4000-8000-00000000000${i}`,
@@ -479,10 +481,11 @@ describe("amorçage des 7 directions", () => {
     );
     for (const slug of DEPARTMENTS) expect(seed).toContain(`'${slug}'`);
     expect(DIRECTOR_BLUEPRINTS.map((b) => b.departmentSlug)).toEqual(DEPARTMENTS);
-    const migration = readFileSync(
-      join(import.meta.dirname, "../../database/migrations/20261127002500_agent_runtime.sql"),
-      "utf8",
-    );
+    const migration = ["20261127002500_agent_runtime.sql", "20261127002600_conversations.sql"]
+      .map((file) =>
+        readFileSync(join(import.meta.dirname, "../../database/migrations", file), "utf8"),
+      )
+      .join("\n");
     for (const slug of CAPABILITIES) expect(migration).toContain(`'${slug}'`);
   });
 
@@ -526,7 +529,7 @@ describe("amorçage des 7 directions", () => {
         periodStart: "2027-04-01",
         periodEnd: "2027-06-30",
       });
-      expect(input.tools?.length).toBe(5);
+      expect(input.tools?.length).toBe(6);
     }
     const finance = created.find((c) => c.displayName === "Directeur financier IA")!;
     expect(finance.autonomyLevel).toBe(3);

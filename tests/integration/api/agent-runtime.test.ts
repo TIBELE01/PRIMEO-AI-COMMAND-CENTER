@@ -40,6 +40,7 @@ const CAPABILITY_SLUGS = [
   "tasks.create",
   "memory.save",
   "decisions.propose",
+  "agents.consult",
 ];
 
 describe("API — exécution des agents (invocation, outils, prompts, modèles, amorçage)", () => {

@@ -4,8 +4,8 @@ import {
   type GenerateRequest,
   type GenerateResult,
 } from "@primeo/ai-engine";
-import type { InvocationRuntime, ToolServices } from "@primeo/agent-system";
-import type { Agent } from "@primeo/shared";
+import type { InvocationRuntime, LoadedAttachment, ToolServices } from "@primeo/agent-system";
+import type { Agent, AttachmentRef } from "@primeo/shared";
 
 export const AGENT_ID = "11111111-1111-4111-8111-111111111111";
 export const MISSION_ID = "22222222-2222-4222-8222-222222222222";
@@ -51,6 +51,12 @@ export function scriptedEngine(steps: Step[]) {
       index += 1;
       const out = step(request);
       const text = out.text ?? "";
+      // Streaming : le texte est livré en deux fragments avant la réponse complète.
+      if (request.onTextDelta && text) {
+        const cut = Math.ceil(text.length / 2);
+        request.onTextDelta(text.slice(0, cut));
+        request.onTextDelta(text.slice(cut));
+      }
       return {
         provider: "anthropic",
         model: request.model,
@@ -80,18 +86,26 @@ export const toolCall = (name: string, args: Record<string, unknown>, id = `call
   rawArguments: JSON.stringify(args),
 });
 
-export function fakeRuntime() {
+export function fakeRuntime(
+  options: { agents?: Agent[]; files?: Record<string, LoadedAttachment> } = {},
+) {
   const messages: {
     id: string;
     conversationId: string;
     senderType: "user" | "agent";
+    senderAgentId: string | null;
     content: string;
     createdAt: string;
     metadata?: unknown;
+    replyTo?: string | undefined;
+    attachments: AttachmentRef[];
   }[] = [];
   const events: Parameters<InvocationRuntime["recordEvent"]>[0][] = [];
   const usage: Parameters<InvocationRuntime["recordUsage"]>[0][] = [];
   const conversations: { id: string; missionId: string | null }[] = [];
+  const titles: Record<string, string> = {};
+  const deliverables: Parameters<InvocationRuntime["publishDeliverable"]>[0][] = [];
+  const names = new Map((options.agents ?? []).map((agent) => [agent.id, agent.displayName]));
   let n = 0;
   const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
   const runtime: InvocationRuntime = {
@@ -100,20 +114,53 @@ export function fakeRuntime() {
       conversations.push({ id: conversationId, missionId });
       return conversationId;
     },
-    async recordMessage({ conversationId, sender, content, metadata }) {
+    async recordMessage({
+      conversationId,
+      sender,
+      agentId,
+      content,
+      metadata,
+      replyTo,
+      attachments,
+    }) {
       const messageId = id();
       messages.push({
         id: messageId,
         conversationId,
         senderType: sender,
+        senderAgentId: sender === "agent" ? (agentId ?? null) : null,
         content,
         createdAt: new Date(Date.UTC(2027, 0, 1) + n * 1000).toISOString(),
         metadata,
+        replyTo,
+        attachments: attachments ?? [],
       });
       return messageId;
     },
     async listMessages(conversationId, limit) {
-      return messages.filter((m) => m.conversationId === conversationId).slice(-limit);
+      return messages
+        .filter((m) => m.conversationId === conversationId)
+        .slice(-limit)
+        .map((m) => ({
+          id: m.id,
+          senderType: m.senderType,
+          senderAgentId: m.senderAgentId,
+          senderName: m.senderAgentId ? (names.get(m.senderAgentId) ?? null) : null,
+          content: m.content,
+          createdAt: m.createdAt,
+          attachments: m.attachments,
+        }));
+    },
+    async loadAttachment(fileId) {
+      return options.files?.[fileId] ?? null;
+    },
+    async publishDeliverable(input) {
+      deliverables.push(input);
+      return "77777777-7777-4777-8777-777777777777";
+    },
+    async setGeneratedTitle(conversationId, title) {
+      titles[conversationId] = title;
+      return true;
     },
     async getMission(missionId) {
       return missionId === MISSION_ID
@@ -136,7 +183,7 @@ export function fakeRuntime() {
       events.push(input);
     },
   };
-  return { runtime, messages, events, usage, conversations };
+  return { runtime, messages, events, usage, conversations, titles, deliverables };
 }
 
 export function fakeServices(overrides: Partial<ToolServices> = {}) {

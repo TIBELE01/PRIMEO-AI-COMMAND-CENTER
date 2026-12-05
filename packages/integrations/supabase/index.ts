@@ -35,3 +35,4 @@ export {
   type SummaryDraft,
 } from "./agent-memory";
 export * from "./agent-runtime";
+export { createConversationStore, type ConversationStore } from "./conversations";
