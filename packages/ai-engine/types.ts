@@ -33,9 +33,23 @@ export interface ProviderState {
   data: unknown;
 }
 
+/**
+ * Pièce jointe lisible par le modèle, envoyée avec un message utilisateur. Les fichiers texte sont
+ * simplement insérés dans le texte par l'appelant ; seuls les contenus binaires passent ici.
+ */
+export interface MessageAttachment {
+  kind: "image" | "document";
+  /** Type MIME (ex. "image/png", "application/pdf"). */
+  mimeType: string;
+  name: string;
+  /** Contenu encodé en base64. */
+  data: string;
+}
+
 export interface UserMessage {
   role: "user";
   content: string;
+  attachments?: MessageAttachment[];
 }
 
 export interface AssistantMessage {
@@ -70,6 +84,11 @@ export interface GenerateRequest {
   /** Ignorée par les modèles qui ne l'acceptent pas (un avertissement est renvoyé). */
   temperature?: number;
   signal?: AbortSignal;
+  /**
+   * Si fournie, la réponse est produite en streaming : chaque fragment de texte est transmis dès
+   * qu'il arrive. Le résultat final reste complet (même contrat que sans streaming).
+   */
+  onTextDelta?: (delta: string) => void;
 }
 
 export type FinishReason =

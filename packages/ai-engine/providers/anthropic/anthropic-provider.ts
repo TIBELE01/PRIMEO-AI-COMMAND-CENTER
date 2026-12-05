@@ -50,7 +50,30 @@ function toAnthropicMessages(messages: ChatMessage[], model: string): BetaMessag
 
   for (const message of messages) {
     if (message.role === "user") {
-      result.push({ role: "user", content: message.content });
+      const attachments = message.attachments ?? [];
+      if (attachments.length === 0) {
+        result.push({ role: "user", content: message.content });
+        continue;
+      }
+      const blocks: BetaContentBlockParam[] = attachments.map((file): BetaContentBlockParam =>
+        file.kind === "image"
+          ? {
+              type: "image",
+              source: {
+                type: "base64",
+                media_type: file.mimeType as
+                  "image/png" | "image/jpeg" | "image/webp" | "image/gif",
+                data: file.data,
+              },
+            }
+          : {
+              type: "document",
+              title: file.name,
+              source: { type: "base64", media_type: "application/pdf", data: file.data },
+            },
+      );
+      blocks.push({ type: "text", text: message.content });
+      result.push({ role: "user", content: blocks });
       continue;
     }
 
@@ -172,30 +195,34 @@ export class AnthropicProvider implements AIProvider {
 
     let response: Anthropic.Beta.BetaMessage;
     try {
-      response = await this.client.beta.messages.create(
-        {
-          model: request.model,
-          max_tokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
-          messages: toAnthropicMessages(request.messages, request.model),
-          ...(request.system ? { system: request.system } : {}),
-          ...(request.tools?.length
-            ? {
-                tools: request.tools.map((tool) => ({
-                  name: tool.name,
-                  description: tool.description,
-                  input_schema: { type: "object" as const, ...tool.inputSchema },
-                })),
-              }
-            : {}),
-          ...(request.reasoningEffort
-            ? { output_config: { effort: request.reasoningEffort } }
-            : {}),
-          ...(useServerFallback
-            ? { betas: [SERVER_FALLBACK_BETA], fallbacks: "default" as const }
-            : {}),
-        },
-        request.signal ? { signal: request.signal } : undefined,
-      );
+      const params = {
+        model: request.model,
+        max_tokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+        messages: toAnthropicMessages(request.messages, request.model),
+        ...(request.system ? { system: request.system } : {}),
+        ...(request.tools?.length
+          ? {
+              tools: request.tools.map((tool) => ({
+                name: tool.name,
+                description: tool.description,
+                input_schema: { type: "object" as const, ...tool.inputSchema },
+              })),
+            }
+          : {}),
+        ...(request.reasoningEffort ? { output_config: { effort: request.reasoningEffort } } : {}),
+        ...(useServerFallback
+          ? { betas: [SERVER_FALLBACK_BETA], fallbacks: "default" as const }
+          : {}),
+      };
+      const requestOptions = request.signal ? { signal: request.signal } : undefined;
+      if (request.onTextDelta) {
+        const onTextDelta = request.onTextDelta;
+        const stream = this.client.beta.messages.stream(params, requestOptions);
+        stream.on("text", (delta) => onTextDelta(delta));
+        response = await stream.finalMessage();
+      } else {
+        response = await this.client.beta.messages.create(params, requestOptions);
+      }
     } catch (error) {
       throw toProviderError(error);
     }

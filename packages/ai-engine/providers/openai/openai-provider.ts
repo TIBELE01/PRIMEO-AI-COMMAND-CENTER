@@ -13,6 +13,7 @@ export function createOpenAIProvider(options: {
     id: OPENAI_PROVIDER_ID,
     maxTokensParameter: "max_completion_tokens",
     supportsReasoningEffort: true,
+    supportsImages: true,
     ...options,
   });
 }
