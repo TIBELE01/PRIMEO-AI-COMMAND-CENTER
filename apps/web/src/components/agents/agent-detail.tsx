@@ -190,6 +190,7 @@ export function AgentDetail(props: AgentDetailProps) {
                       canInvoke={canInvoke}
                       active={agent.status === "active"}
                       invoke={actions.invoke}
+                      communicationHref={`/communications/new?agent=${agent.id}`}
                     />
                   ),
                 },

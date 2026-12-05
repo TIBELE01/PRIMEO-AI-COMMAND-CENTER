@@ -452,7 +452,8 @@ l'historique complet des versions est conservé.
 
 ## 9. Communication
 
-Migration : `20261127000700_communication.sql`
+Migrations : `20261127000700_communication.sql`, `20261127002600_conversations.sql` (titres, archivage, recherche,
+salles partagées, livrable commun, capacité `agents.consult`).
 
 ### `conversations`
 
@@ -461,13 +462,15 @@ Migration : `20261127000700_communication.sql`
 | `id`                                         | `uuid`                | PK                                                                |                                                                                                            |
 | `kind`                                       | `conversation_kind`   | non nul                                                           | `direct` (PDG ↔ un agent), `group` (plusieurs directeurs), `meeting` (réunion entre directions), `mission` |
 | `title`                                      | `text`                |                                                                   |                                                                                                            |
+| `title_source`                               | `text`                | `fallback` \| `generated` \| `manual`                             | Un titre `manual` n'est jamais écrasé par le titre automatique                                             |
+| `archived_at`                                | `timestamptz`         | non nul si et seulement si `status = 'archived'`                  | Archivage réversible                                                                                       |
 | `status`                                     | `conversation_status` | défaut `open`                                                     |                                                                                                            |
 | `mission_id`                                 | `uuid`                | FK → `missions.id` (set null) ; obligatoire si `kind = 'mission'` |                                                                                                            |
 | `created_by_user_id` / `created_by_agent_id` | `uuid`                | exactement un                                                     |                                                                                                            |
 | `last_message_at`                            | `timestamptz`         | mis à jour automatiquement                                        | Tri des conversations                                                                                      |
 | `created_at`, `updated_at`                   | `timestamptz`         |                                                                   |                                                                                                            |
 
-Index : `last_message_at desc`, `mission_id`.
+Index : `last_message_at desc`, `mission_id`, `(status, last_message_at desc)`.
 
 ### `conversation_participants`
 
@@ -495,6 +498,7 @@ Index : `agent_id`, `user_id`.
 | `metadata`                                           | `jsonb` (objet)   |                                   | Modèle utilisé, jetons, etc.                        |
 | `created_at`, `edited_at`                            | `timestamptz`     |                                   |                                                     |
 
+`search_tsv` (colonne générée `to_tsvector('french', content)`, index GIN) alimente `search_conversations`.
 Index : `(conversation_id, created_at)`, `sender_agent_id`.
 Déclencheur : met à jour `conversations.last_message_at` à chaque nouveau message.
 

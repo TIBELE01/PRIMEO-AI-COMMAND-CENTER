@@ -17,9 +17,14 @@ sa personnalité configurable, un historique filtrable et un amorçage des 7 dir
 L'invocation se fait **avec le jeton du PDG** : il n'y a pas de clé de service. Les écritures sur des tables non
 ouvertes passent par des fonctions SQL `SECURITY DEFINER` protégées par la permission `agents.invoke`
 (réservée au PDG) : `agent_start_conversation`, `agent_record_message`, `agent_record_usage`,
-`agent_record_event`, `agent_create_mission`, `agent_request_approval`.
+`agent_record_event`, `agent_create_mission`, `agent_request_approval` (et, depuis la migration 2600,
+`agent_start_room`, `agent_create_team_mission`, `agent_publish_deliverable`, `conversation_update`, etc.).
 
-Route : `POST /agents/:id/invoke` (`{ message, conversationId?, missionId? }`, délai 120 s).
+Route : `POST /agents/:id/invoke` (`{ message, conversationId?, missionId?, attachmentIds? }`, délai 120 s) ; sa
+variante en flux `POST /agents/:id/invoke/stream` (SSE) et les salles partagées (missions multi-directeurs, groupes,
+réunions, consultations) sont décrites dans [`agent-collaboration.md`](./agent-collaboration.md). Le résultat
+porte désormais la durée totale (`durationMs`) ; `invokeAgent(ports, request, options)` accepte `options.onEvent`
+(streaming) et `request.room` (salle partagée).
 
 ## 2. Registre d'outils (`packages/agent-system/tools`)
 

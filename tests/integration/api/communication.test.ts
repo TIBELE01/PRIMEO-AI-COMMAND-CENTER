@@ -8,7 +8,7 @@ import type {
 } from "@primeo/integrations/supabase";
 import type { Agent, ConversationSummary, StreamEvent } from "@primeo/shared";
 import { decodeJwt } from "jose";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../apps/api/src/app";
 import { parseApiEnv } from "../../../apps/api/src/config/env";
 import { fakeRuntime, makeAgent } from "../../agents/runtime-fakes";
@@ -473,6 +473,53 @@ describe("API — communication (streaming, historique, salles, missions)", () =
       payload: { message: "Seul", agentIds: [FINANCE.id] },
     });
     expect(invalid.statusCode).toBe(400);
+  });
+
+  it("socket réel : le premier fragment arrive avant la fin, et « Arrêter » annule l'appel au modèle", async () => {
+    const original = provider.generate;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let sawAbort = false;
+    provider.generate = async (request) => {
+      if ((request.system ?? "").includes("génères des titres")) return original(request);
+      request.onTextDelta?.("Début de réponse");
+      request.signal?.addEventListener("abort", () => {
+        sawAbort = true;
+        release();
+      });
+      await gate;
+      if (request.signal?.aborted) throw new Error("annulé");
+      return original(request);
+    };
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const address = app.server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    const controller = new AbortController();
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/agents/${FINANCE.id}/invoke/stream`, {
+        method: "POST",
+        headers: { ...(await pdg()), "content-type": "application/json" },
+        body: JSON.stringify({ message: "Réponds lentement" }),
+        signal: controller.signal,
+      });
+      expect(response.headers.get("content-type")).toContain("text/event-stream");
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let received = "";
+      while (!received.includes("Début de réponse")) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        received += decoder.decode(value);
+      }
+      // Le texte est déjà arrivé alors que le modèle n'a pas fini : c'est du vrai streaming.
+      expect(received).toContain("Début de réponse");
+      expect(sawAbort).toBe(false);
+      controller.abort();
+      await vi.waitFor(() => expect(sawAbort).toBe(true), { timeout: 3000 });
+    } finally {
+      provider.generate = original;
+      release();
+    }
   });
 
   it("une erreur du moteur arrive comme événement `error`, sans couper les autres directeurs", async () => {

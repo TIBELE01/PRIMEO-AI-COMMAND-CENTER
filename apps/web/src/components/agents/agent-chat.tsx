@@ -37,11 +37,14 @@ export function AgentChat({
   canInvoke,
   active,
   invoke,
+  communicationHref,
 }: {
   agentName: string;
   canInvoke: boolean;
   active: boolean;
   invoke: InvokeAction;
+  /** Lien vers le Centre de communication (réponses en direct, historique, pièces jointes). */
+  communicationHref?: string;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
@@ -159,6 +162,15 @@ export function AgentChat({
             </Button>
           </div>
         </form>
+        {communicationHref ? (
+          <p className="text-xs text-muted">
+            Pour des réponses en direct, un historique complet et des pièces jointes,{" "}
+            <a href={communicationHref} className="font-medium text-brand underline">
+              ouvrez la conversation dans le Centre de communication
+            </a>
+            .
+          </p>
+        ) : null}
       </CardBody>
     </Card>
   );

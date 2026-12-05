@@ -104,7 +104,7 @@ export const MODULES = [
       "Dialoguez avec vos directeurs IA, individuellement ou en groupe, et organisez des réunions entre directions.",
     icon: "communications",
     group: "pilotage",
-    status: "soon",
+    status: "available",
     capabilities: [
       "Conversations avec un directeur ou avec plusieurs simultanément",
       "Réunions entre directions autour d'un sujet",

@@ -62,6 +62,13 @@ const result = await engine.generate({
 - `result.attempts` trace chaque tentative ; `engine.onUsage(...)` reçoit chaque appel réussi
   (prévu pour alimenter la table `ai_usage` et le contrôle des budgets).
 
+## Streaming et pièces jointes
+
+`GenerateRequest.onTextDelta(texte)` reçoit la réponse au fil de l'eau (Anthropic : `messages.stream` ; OpenAI et
+DeepSeek : `stream: true`) ; le `GenerateResult` final est identique à un appel non streamé. Les messages
+utilisateur acceptent `attachments` (images, PDF) pour les fournisseurs qui les lisent (Anthropic, OpenAI) ;
+DeepSeek les ignore. Voir [`agent-collaboration.md`](./agent-collaboration.md).
+
 ## Ajouter un fournisseur
 
 1. **API compatible OpenAI** (Mistral, Groq…) : une fabrique de quelques lignes sur le modèle de

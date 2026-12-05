@@ -29,6 +29,7 @@ Fichiers et stockage : [`architecture/files-storage.md`](./architecture/files-st
 Agents IA (modèle, API, interface) : [`architecture/agents.md`](./architecture/agents.md).
 Mémoire opérationnelle et résumé périodique : [`architecture/agent-memory.md`](./architecture/agent-memory.md).
 Invocation, outils, personnalités, historique d'activité et amorçage : [`architecture/agent-invocation.md`](./architecture/agent-invocation.md).
+Communication en direct, conversations, missions multi-directeurs, collaboration inter-agents et groupes : [`architecture/agent-collaboration.md`](./architecture/agent-collaboration.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).
 Nouvelle décision d'architecture : copier `architecture/decisions/0000-modele.md` sous le numéro suivant.
