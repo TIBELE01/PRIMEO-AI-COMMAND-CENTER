@@ -729,6 +729,7 @@ export type Database = {
       }
       conversations: {
         Row: {
+          archived_at: string | null
           created_at: string
           created_by_agent_id: string | null
           created_by_user_id: string | null
@@ -738,10 +739,12 @@ export type Database = {
           mission_id: string | null
           status: Database["public"]["Enums"]["conversation_status"]
           title: string | null
+          title_source: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
@@ -751,9 +754,11 @@ export type Database = {
           mission_id?: string | null
           status?: Database["public"]["Enums"]["conversation_status"]
           title?: string | null
+          title_source?: string
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
@@ -763,6 +768,7 @@ export type Database = {
           mission_id?: string | null
           status?: Database["public"]["Enums"]["conversation_status"]
           title?: string | null
+          title_source?: string
           updated_at?: string
         }
         Relationships: [
@@ -1292,6 +1298,7 @@ export type Database = {
           id: string
           metadata: NonNullable<Json>
           reply_to_message_id: string | null
+          search_tsv: unknown
           sender_agent_id: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id: string | null
@@ -1307,6 +1314,7 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           reply_to_message_id?: string | null
+          search_tsv?: never
           sender_agent_id?: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id?: string | null
@@ -1321,6 +1329,7 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           reply_to_message_id?: string | null
+          search_tsv?: never
           sender_agent_id?: string | null
           sender_type?: Database["public"]["Enums"]["actor_type"]
           sender_user_id?: string | null
@@ -1956,6 +1965,30 @@ export type Database = {
         }
         Returns: string
       }
+      agent_create_team_mission: {
+        Args: {
+          p_agent_ids: string[]
+          p_description?: string
+          p_lead_agent_id: string
+          p_priority?: Database["public"]["Enums"]["mission_priority"]
+          p_title: string
+        }
+        Returns: {
+          conversation_id: string
+          mission_id: string
+          reference: string
+        }[]
+      }
+      agent_publish_deliverable: {
+        Args: {
+          p_agent_id: string
+          p_content: string
+          p_mission_id: string
+          p_summary: string
+          p_title: string
+        }
+        Returns: string
+      }
       agent_record_event: {
         Args: {
           p_action: string
@@ -1971,10 +2004,12 @@ export type Database = {
       }
       agent_record_message: {
         Args: {
-          p_agent_id: string
-          p_content: string
+          p_agent_id?: string
+          p_attachments?: Json
+          p_content?: string
           p_conversation_id: string
           p_metadata?: Json
+          p_reply_to?: string
           p_sender: string
         }
         Returns: string
@@ -2011,6 +2046,15 @@ export type Database = {
         Args: { p_agent_id: string; p_mission_id?: string; p_title?: string }
         Returns: string
       }
+      agent_start_room: {
+        Args: {
+          p_agent_ids: string[]
+          p_kind: string
+          p_mission_id?: string
+          p_title: string
+        }
+        Returns: string
+      }
       agents_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2023,6 +2067,18 @@ export type Database = {
           memory_entries: number
           objectives_active: number
         }[]
+      }
+      conversation_set_generated_title: {
+        Args: { p_id: string; p_title: string }
+        Returns: boolean
+      }
+      conversation_set_participants: {
+        Args: { p_agent_ids: string[]; p_id: string }
+        Returns: undefined
+      }
+      conversation_update: {
+        Args: { p_id: string; p_status?: string; p_title?: string }
+        Returns: undefined
       }
       invite_user: {
         Args: {
@@ -2059,6 +2115,25 @@ export type Database = {
       reset_app_setting: { Args: { p_key: string }; Returns: undefined }
       revoke_invitation: { Args: { p_id: string }; Returns: boolean }
       revoke_my_session: { Args: { target: string }; Returns: boolean }
+      search_conversations: {
+        Args: {
+          p_agent_id?: string
+          p_kind?: string
+          p_limit?: number
+          p_query: string
+          p_status?: string
+        }
+        Returns: {
+          conversation_id: string
+          kind: string
+          last_message_at: string
+          message_id: string
+          rank: number
+          snippet: string
+          status: string
+          title: string
+        }[]
+      }
       set_app_setting: {
         Args: { p_key: string; p_value: Json }
         Returns: undefined
