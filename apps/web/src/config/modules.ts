@@ -137,7 +137,7 @@ export const MODULES = [
       "Consultez et gérez l'équipe de direction IA : identité, rôle, objectifs, outils autorisés et historique.",
     icon: "directors",
     group: "organisation",
-    status: "soon",
+    status: "available",
     capabilities: [
       "Fiche de chaque directeur : nom, fonction, personnalité, instructions",
       "Objectifs, responsabilités et outils autorisés",
