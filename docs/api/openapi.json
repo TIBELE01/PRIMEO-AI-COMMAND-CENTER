@@ -267,7 +267,9 @@
                 "audit.read",
                 "agents.read",
                 "agents.manage",
-                "agents.invoke"
+                "agents.invoke",
+                "missions.read",
+                "missions.manage"
               ]
             }
           }
@@ -374,7 +376,9 @@
                       "audit.read",
                       "agents.read",
                       "agents.manage",
-                      "agents.invoke"
+                      "agents.invoke",
+                      "missions.read",
+                      "missions.manage"
                     ]
                   }
                 }
@@ -2949,7 +2953,9 @@
                 "audit.read",
                 "agents.read",
                 "agents.manage",
-                "agents.invoke"
+                "agents.invoke",
+                "missions.read",
+                "missions.manage"
               ]
             }
           }
@@ -3059,7 +3065,9 @@
                       "audit.read",
                       "agents.read",
                       "agents.manage",
-                      "agents.invoke"
+                      "agents.invoke",
+                      "missions.read",
+                      "missions.manage"
                     ]
                   }
                 }
@@ -7343,7 +7351,9 @@
                 "audit.read",
                 "agents.read",
                 "agents.manage",
-                "agents.invoke"
+                "agents.invoke",
+                "missions.read",
+                "missions.manage"
               ]
             },
             "in": "path",

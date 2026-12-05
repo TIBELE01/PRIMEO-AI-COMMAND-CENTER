@@ -28,6 +28,16 @@ export const PERMISSION_DEFINITIONS = [
     category: "Agents",
     label: "Faire travailler un agent IA (conversation, outils)",
   },
+  {
+    code: "missions.read",
+    category: "Missions",
+    label: "Consulter les missions et leur historique",
+  },
+  {
+    code: "missions.manage",
+    category: "Missions",
+    label: "Créer, assigner, faire avancer, valider et supprimer des missions",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);
