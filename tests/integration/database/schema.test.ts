@@ -16,6 +16,7 @@ const EXPECTED_TABLES = [
   "activity_logs",
   "agent_memories",
   "agent_permissions",
+  "agent_templates",
   "agents",
   "ai_usage",
   "app_settings",

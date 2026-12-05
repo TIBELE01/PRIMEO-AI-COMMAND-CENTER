@@ -6,6 +6,7 @@ import {
   AUTONOMY_LABELS,
   type Agent,
   type AgentActivity,
+  type AgentTemplate,
   type AgentConversation,
   type AgentMission,
   type AgentStatus,
@@ -36,7 +37,14 @@ import {
 import { useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/services/api/action-result";
 import { formatFullDate } from "@/utils/relative-time";
-import { AgentActivityLog, AgentConversations, AgentMissions } from "./agent-activity";
+import {
+  AgentActivityLog,
+  AgentConversations,
+  AgentMissions,
+  type LoadActivity,
+} from "./agent-activity";
+import { AgentChat, type InvokeAction } from "./agent-chat";
+import type { PromptToolsActions } from "./agent-prompt-tools";
 import { AgentMemoryPanel, type MemoryActions } from "./agent-memory-panel";
 import { AgentObjectives, type ObjectivesActions } from "./agent-objectives";
 import { AgentProfileForm } from "./agent-profile-form";
@@ -49,6 +57,12 @@ export interface AgentDetailActions {
   objectives: ObjectivesActions;
   tools: ToolsActions;
   memory: MemoryActions;
+  /** Conversation avec l'agent (moteur d'invocation). */
+  invoke?: InvokeAction;
+  /** Historique filtré et paginé. */
+  loadActivity?: LoadActivity;
+  /** Aperçu du prompt système et bibliothèque de modèles. */
+  promptTools?: PromptToolsActions;
 }
 
 export interface AgentDetailProps {
@@ -60,6 +74,11 @@ export interface AgentDetailProps {
   missions: AgentMission[] | null;
   conversations: AgentConversation[] | null;
   activity: AgentActivity[] | null;
+  /** Curseur de la page suivante de l'historique (null = tout est chargé). */
+  activityNext?: number | null | undefined;
+  /** Modèles de personnalité et d'instructions (intégrés + ceux du PDG). */
+  templates?: AgentTemplate[] | undefined;
+  canInvoke?: boolean | undefined;
   memory: {
     entries: MemoryEntry[];
     stats: MemoryStats;
@@ -87,6 +106,9 @@ export function AgentDetail(props: AgentDetailProps) {
     missions,
     conversations,
     activity,
+    activityNext,
+    templates,
+    canInvoke = false,
     memory,
     canManage,
     timeZone,
@@ -151,9 +173,28 @@ export function AgentDetail(props: AgentDetailProps) {
                 canManage={writable}
                 onSave={actions.update}
                 onSaved={setAgent}
+                promptTools={actions.promptTools}
+                templates={templates}
+                toolSlugs={tools.map((tool) => tool.capability.slug)}
               />
             ),
           },
+          ...(actions.invoke
+            ? [
+                {
+                  id: "chat",
+                  label: "Converser",
+                  content: (
+                    <AgentChat
+                      agentName={agent.displayName}
+                      canInvoke={canInvoke}
+                      active={agent.status === "active"}
+                      invoke={actions.invoke}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             id: "objectives",
             label: "Objectifs",
@@ -193,7 +234,14 @@ export function AgentDetail(props: AgentDetailProps) {
           {
             id: "activity",
             label: "Activité",
-            content: <AgentActivityLog activity={activity} timeZone={timeZone} />,
+            content: (
+              <AgentActivityLog
+                activity={activity}
+                nextBefore={activityNext}
+                loadActivity={actions.loadActivity}
+                timeZone={timeZone}
+              />
+            ),
           },
           {
             id: "memory",

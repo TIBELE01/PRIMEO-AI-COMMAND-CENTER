@@ -5,6 +5,8 @@ import {
   AUTONOMY_LEVELS,
   MODEL_PROVIDERS,
   type Agent,
+  type AgentBehavior,
+  type AgentTemplate,
   type AgentUpdate,
   type AutonomyLevel,
   type ModelProvider,
@@ -22,12 +24,29 @@ import {
 } from "@primeo/ui";
 import { useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/services/api/action-result";
+import {
+  BehaviorFields,
+  PromptPreviewPanel,
+  TemplatePicker,
+  type PromptToolsActions,
+} from "./agent-prompt-tools";
 
 export const parseLines = (text: string): string[] =>
   text
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+
+/** Réglages + règles personnalisées (une par ligne, 10 au plus) dans un seul objet. */
+export function composeBehavior(behavior: AgentBehavior, customRules: string): AgentBehavior {
+  const rest = { ...behavior };
+  delete rest.customRules;
+  const rules = parseLines(customRules).slice(0, 10);
+  return rules.length > 0 ? { ...rest, customRules: rules } : rest;
+}
+
+const sortKeys = (value: object) =>
+  Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
 
 /** Ne garde que ce qui a réellement changé : un patch vide n'est jamais envoyé. */
 export function buildProfilePatch(
@@ -41,6 +60,8 @@ export function buildProfilePatch(
     autonomyLevel: AutonomyLevel;
     modelProvider: ModelProvider;
     modelName: string;
+    behavior?: AgentBehavior;
+    customRules?: string;
   },
 ): AgentUpdate {
   const patch: AgentUpdate = {};
@@ -56,6 +77,11 @@ export function buildProfilePatch(
   if (draft.autonomyLevel !== agent.autonomyLevel) patch.autonomyLevel = draft.autonomyLevel;
   if (draft.modelProvider !== agent.modelProvider) patch.modelProvider = draft.modelProvider;
   if (draft.modelName.trim() !== agent.modelName) patch.modelName = draft.modelName.trim();
+  if (draft.behavior) {
+    const next = composeBehavior(draft.behavior, draft.customRules ?? "");
+    if (JSON.stringify(sortKeys(next)) !== JSON.stringify(sortKeys(agent.behavior ?? {})))
+      patch.behavior = next;
+  }
   return patch;
 }
 
@@ -66,6 +92,7 @@ const behaviourKeys = [
   "modelProvider",
   "modelName",
   "responsibilities",
+  "behavior",
 ];
 
 /** Identité, personnalité, instructions système, autonomie et modèle : modifiables ici. */
@@ -74,11 +101,19 @@ export function AgentProfileForm({
   canManage,
   onSave,
   onSaved,
+  promptTools,
+  templates: initialTemplates = [],
+  toolSlugs = [],
 }: {
   agent: Agent;
   canManage: boolean;
   onSave: (patch: AgentUpdate) => Promise<ActionResult<Agent>>;
   onSaved: (agent: Agent) => void;
+  /** Aperçu du prompt et bibliothèque de modèles (facultatifs). */
+  promptTools?: PromptToolsActions | undefined;
+  templates?: AgentTemplate[] | undefined;
+  /** Capacités accordées à l'agent (pour l'aperçu du prompt). */
+  toolSlugs?: string[] | undefined;
 }) {
   const { toast } = useToast();
   const [draft, setDraft] = useState({
@@ -90,7 +125,10 @@ export function AgentProfileForm({
     autonomyLevel: agent.autonomyLevel,
     modelProvider: agent.modelProvider,
     modelName: agent.modelName,
+    behavior: (({ customRules: _c, ...rest }) => rest)(agent.behavior ?? {}) as AgentBehavior,
+    customRules: (agent.behavior?.customRules ?? []).join("\n"),
   });
+  const [templates, setTemplates] = useState(initialTemplates);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
@@ -127,6 +165,8 @@ export function AgentProfileForm({
       autonomyLevel: agent.autonomyLevel,
       modelProvider: agent.modelProvider,
       modelName: agent.modelName,
+      behavior: (({ customRules: _c, ...rest }) => rest)(agent.behavior ?? {}) as AgentBehavior,
+      customRules: (agent.behavior?.customRules ?? []).join("\n"),
     });
     setError(null);
     setFieldErrors({});
@@ -165,6 +205,25 @@ export function AgentProfileForm({
               required
             />
           </div>
+          {promptTools ? (
+            <TemplatePicker
+              kind="personality"
+              templates={templates}
+              currentText={draft.personality}
+              canManage={canManage}
+              actions={promptTools}
+              onTemplatesChange={setTemplates}
+              onApply={(template) => {
+                setDraft((current) => ({
+                  ...current,
+                  personality: template.content,
+                  behavior: template.behavior
+                    ? { ...current.behavior, ...template.behavior }
+                    : current.behavior,
+                }));
+              }}
+            />
+          ) : null}
           <Textarea
             label="Personnalité professionnelle"
             hint="Ton, posture, façon de décider et de s'adresser au PDG."
@@ -175,6 +234,17 @@ export function AgentProfileForm({
             maxLength={4000}
             readOnly={readOnly}
           />
+          {promptTools ? (
+            <TemplatePicker
+              kind="instructions"
+              templates={templates}
+              currentText={draft.systemInstructions}
+              canManage={canManage}
+              actions={promptTools}
+              onTemplatesChange={setTemplates}
+              onApply={(template) => set("systemInstructions", template.content)}
+            />
+          ) : null}
           <Textarea
             label="Instructions système"
             hint="Ce que l'agent doit toujours faire, ne jamais faire, et comment rendre compte."
@@ -192,6 +262,13 @@ export function AgentProfileForm({
             rows={4}
             value={draft.responsibilities}
             onChange={(e) => set("responsibilities", e.target.value)}
+            readOnly={readOnly}
+          />
+          <BehaviorFields
+            behavior={draft.behavior}
+            customRules={draft.customRules}
+            onBehavior={(behavior) => set("behavior", behavior)}
+            onCustomRules={(text) => set("customRules", text)}
             readOnly={readOnly}
           />
           <div className="grid gap-4 sm:grid-cols-3">
@@ -245,6 +322,22 @@ export function AgentProfileForm({
             </div>
           ) : null}
         </form>
+        {promptTools ? (
+          <PromptPreviewPanel
+            preview={promptTools.preview}
+            draft={() => ({
+              displayName: draft.displayName.trim() || agent.displayName,
+              title: draft.title.trim() || agent.title,
+              departmentName: agent.departmentName,
+              personality: draft.personality.trim() || null,
+              systemInstructions: draft.systemInstructions,
+              responsibilities: parseLines(draft.responsibilities),
+              autonomyLevel: draft.autonomyLevel,
+              behavior: composeBehavior(draft.behavior, draft.customRules),
+              toolSlugs,
+            })}
+          />
+        ) : null}
       </CardBody>
     </Card>
   );

@@ -1,10 +1,10 @@
 import { buttonClasses, Card, Icon, PageHeader } from "@primeo/ui";
 import Link from "next/link";
-import { DirectorsList } from "@/components/agents/directors-list";
+import { DirectorsListContainer } from "@/components/agents/directors-list-container";
 import { SettingsLoadError } from "@/components/settings/load-error";
 import { getModule, moduleMetadata } from "@/config/modules";
 import { fetchAccess } from "@/services/access/api";
-import { setAgentStatusAction } from "@/services/agents/actions";
+import { bootstrapDirectorsAction, setAgentStatusAction } from "@/services/agents/actions";
 import { fetchAgents, fetchDepartments } from "@/services/agents/api";
 
 export const metadata = moduleMetadata("directors");
@@ -39,11 +39,11 @@ export default async function DirectorsPage() {
         }
       />
       {agents ? (
-        <DirectorsList
+        <DirectorsListContainer
           initialAgents={agents.items}
           departments={departments.items}
           canManage={canManage}
-          actions={{ setStatus: setAgentStatusAction }}
+          actions={{ setStatus: setAgentStatusAction, bootstrap: bootstrapDirectorsAction }}
         />
       ) : (
         <Card>

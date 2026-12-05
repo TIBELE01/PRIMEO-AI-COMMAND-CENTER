@@ -1,14 +1,27 @@
 "use server";
 
 import {
+  activityQuerySchema,
   agentCreateSchema,
+  agentTemplateCreateSchema,
+  invokeRequestSchema,
+  promptDraftSchema,
   agentToolGrantSchema,
   agentUpdateSchema,
   idParamsSchema,
   memoryCreateSchema,
   objectiveCreateSchema,
   objectiveUpdateSchema,
+  type ActivityPage,
+  type ActivityQuery,
   type Agent,
+  type AgentTemplate,
+  type AgentTemplateCreate,
+  type BootstrapReport,
+  type InvokeRequest,
+  type InvokeResult,
+  type PromptDraft,
+  type PromptPreview,
   type AgentCreateInput,
   type AgentTool,
   type AgentToolGrant,
@@ -190,4 +203,66 @@ export async function setAgentStatusAction(
   status: "active" | "paused",
 ): Promise<ActionResult<Agent>> {
   return updateAgentAction(id, { status });
+}
+
+/** Faire répondre un agent (conversation, outils, mémoire, mission). */
+export async function invokeAgentAction(
+  id: string,
+  input: InvokeRequest,
+): Promise<ActionResult<InvokeResult>> {
+  if (!validId(id)) return invalid("Agent invalide.");
+  const parsed = invokeRequestSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Message invalide.");
+  const result = await runAction("agents", "L'agent n'a pas pu répondre.", () =>
+    api.invokeAgent(id, input),
+  );
+  if (result.ok) refresh(id);
+  return result;
+}
+
+/** Aperçu du prompt système final pour des valeurs en cours d'édition. */
+export async function previewPromptAction(
+  draft: PromptDraft,
+): Promise<ActionResult<PromptPreview>> {
+  const parsed = promptDraftSchema.safeParse(draft);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Valeurs invalides.");
+  return runAction("agents", "Impossible de générer l'aperçu.", () =>
+    api.previewPrompt(parsed.data),
+  );
+}
+
+export async function loadActivityAction(
+  id: string,
+  query: ActivityQuery,
+): Promise<ActionResult<ActivityPage>> {
+  if (!validId(id)) return invalid("Agent invalide.");
+  const parsed = activityQuerySchema.safeParse(query);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Filtre invalide.");
+  return runAction("agents", "Impossible de charger l'historique.", () =>
+    api.fetchActivity(id, query),
+  );
+}
+
+export async function saveTemplateAction(
+  input: AgentTemplateCreate,
+): Promise<ActionResult<AgentTemplate>> {
+  const parsed = agentTemplateCreateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Modèle invalide.");
+  return runAction("agents", "Impossible d'enregistrer ce modèle.", () =>
+    api.createTemplate(input),
+  );
+}
+
+export async function deleteTemplateAction(id: string): Promise<ActionResult<null>> {
+  if (!validId(id)) return invalid("Modèle invalide.");
+  return runAction("agents", "Impossible de supprimer ce modèle.", () => api.deleteTemplate(id));
+}
+
+/** Amorce les 7 directions : crée le directeur de chaque direction qui n'en a pas. */
+export async function bootstrapDirectorsAction(): Promise<ActionResult<BootstrapReport>> {
+  const result = await runAction("agents", "Impossible d'initialiser les directions.", () =>
+    api.bootstrapDirectors(),
+  );
+  if (result.ok) refresh();
+  return result;
 }

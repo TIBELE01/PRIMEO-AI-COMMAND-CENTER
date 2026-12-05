@@ -1,7 +1,14 @@
 import "server-only";
 
 import {
-  agentActivityListSchema,
+  activityPageSchema,
+  agentTemplateListSchema,
+  agentTemplateSchema,
+  bootstrapReportSchema,
+  conversationMessageListSchema,
+  invokeResultSchema,
+  promptPreviewSchema,
+  toolDescriptorListSchema,
   agentConversationListSchema,
   agentMissionListSchema,
   agentSchema,
@@ -16,7 +23,11 @@ import {
   memoryListSchema,
   objectiveListSchema,
   objectiveSchema,
+  type ActivityQuery,
   type AgentCreateInput,
+  type AgentTemplateCreate,
+  type InvokeRequest,
+  type PromptDraft,
   type AgentToolGrant,
   type AgentUpdate,
   type MemoryCreate,
@@ -66,8 +77,41 @@ export const fetchMissions = (id: string) =>
   callApi(`/agents/${id}/missions`, { schema: agentMissionListSchema });
 export const fetchConversations = (id: string) =>
   callApi(`/agents/${id}/conversations`, { schema: agentConversationListSchema });
-export const fetchActivity = (id: string, limit = 30) =>
-  callApi(`/agents/${id}/activity`, { schema: agentActivityListSchema, query: { limit } });
+export const fetchActivity = (id: string, query: ActivityQuery = {}) =>
+  callApi(`/agents/${id}/activity`, {
+    schema: activityPageSchema,
+    query: { limit: 30, ...query } as Record<string, string | number>,
+  });
+
+export const fetchToolRegistry = () =>
+  callApi("/agents/tools", { schema: toolDescriptorListSchema });
+export const fetchTemplates = () =>
+  callApi("/agents/templates", { schema: agentTemplateListSchema });
+export const createTemplate = (input: AgentTemplateCreate) =>
+  callApi("/agents/templates", { schema: agentTemplateSchema, method: "POST", body: input });
+export const deleteTemplate = (id: string) =>
+  callApi(`/agents/templates/${id}`, { schema: nothing, method: "DELETE" });
+export const previewPrompt = (draft: PromptDraft) =>
+  callApi("/agents/prompt-preview", { schema: promptPreviewSchema, method: "POST", body: draft });
+export const fetchAgentPrompt = (id: string) =>
+  callApi(`/agents/${id}/prompt`, { schema: promptPreviewSchema });
+export const invokeAgent = (id: string, input: InvokeRequest) =>
+  callApi(`/agents/${id}/invoke`, {
+    schema: invokeResultSchema,
+    method: "POST",
+    body: input,
+    timeoutMs: 130_000,
+  });
+export const fetchMessages = (id: string, conversationId: string) =>
+  callApi(`/agents/${id}/conversations/${conversationId}/messages`, {
+    schema: conversationMessageListSchema,
+  });
+export const bootstrapDirectors = () =>
+  callApi("/agents/bootstrap", {
+    schema: bootstrapReportSchema,
+    method: "POST",
+    timeoutMs: 60_000,
+  });
 
 export const fetchMemory = (id: string, view: "live" | "archived" | "all" = "live") =>
   callApi(`/agents/${id}/memory`, { schema: memoryListSchema, query: { view, limit: 100 } });

@@ -177,6 +177,7 @@ describe("API — exécution des agents (invocation, outils, prompts, modèles, 
     await app.close();
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lecture libre des corps de réponse
   const json = (response: { json(): unknown }) => response.json() as Record<string, any>;
 
   it("exige l'authentification et les bonnes permissions", async () => {

@@ -7,6 +7,7 @@ import {
   type AgentKind,
   type AgentStatus,
   type AgentSummary,
+  type BootstrapReport,
   type Department,
 } from "@primeo/shared";
 import {
@@ -31,6 +32,8 @@ import { formatUsd, STATUS_TONE } from "./labels";
 
 export interface DirectorsListActions {
   setStatus: (id: string, status: "active" | "paused") => Promise<ActionResult<unknown>>;
+  /** Crée le directeur de chaque direction qui n'en a pas (amorçage des 7 directions). */
+  bootstrap?: () => Promise<ActionResult<BootstrapReport>>;
 }
 
 type StatusFilter = "visible" | AgentStatus;
@@ -94,14 +97,24 @@ export function DirectorsList({
   departments,
   canManage,
   actions,
+  onBootstrapped,
 }: {
   initialAgents: AgentSummary[];
   departments: Department[];
   canManage: boolean;
   actions: DirectorsListActions;
+  /** Rechargement des données serveur après l'amorçage. */
+  onBootstrapped?: () => void;
 }) {
   const { toast } = useToast();
   const [agents, setAgents] = useState(initialAgents);
+  // Les données serveur rechargées (après un amorçage) remplacent l'état local.
+  const [seenAgents, setSeenAgents] = useState(initialAgents);
+  if (seenAgents !== initialAgents) {
+    setSeenAgents(initialAgents);
+    setAgents(initialAgents);
+  }
+  const [bootstrapping, setBootstrapping] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("visible");
   const [kind, setKind] = useState<KindFilter>("director");
@@ -126,6 +139,33 @@ export function DirectorsList({
   }, [agents]);
   const filtered =
     query !== "" || status !== "visible" || kind !== "director" || departmentId !== "";
+
+  function bootstrap() {
+    if (!actions.bootstrap) return;
+    setBootstrapping(true);
+    startTransition(async () => {
+      const result = await actions.bootstrap!();
+      setBootstrapping(false);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setError(null);
+      const { created, skipped, failed } = result.data;
+      const detail =
+        failed.length > 0
+          ? `${failed.length} échec(s) : ${failed.map((f) => f.reason).join(" ")}`
+          : skipped.length > 0
+            ? `${skipped.length} direction(s) avaient déjà un directeur.`
+            : undefined;
+      toast({
+        title: `${created.length} directeur${created.length > 1 ? "s" : ""} créé${created.length > 1 ? "s" : ""}`,
+        ...(detail ? { description: detail } : {}),
+        tone: failed.length > 0 ? "warning" : "success",
+      });
+      onBootstrapped?.();
+    });
+  }
 
   function changeStatus(agent: AgentSummary, next: "active" | "paused") {
     setBusyId(agent.id);
@@ -258,12 +298,24 @@ export function DirectorsList({
               icon="directors"
               tone="brand"
               title="Aucun directeur pour l'instant"
-              description="Créez votre premier directeur IA : l'assistant vous guide pas à pas."
+              description="Initialisez d'un coup les 7 directions de Primeo avec leurs directeurs IA (personnalité, instructions, objectifs et outils par défaut), ou créez un directeur sur mesure."
               actions={
                 canManage ? (
-                  <Link href="/directors/new" className={buttonClasses({ variant: "primary" })}>
-                    Créer un directeur
-                  </Link>
+                  <>
+                    {actions.bootstrap ? (
+                      <Button variant="primary" loading={bootstrapping} onClick={bootstrap}>
+                        Initialiser les 7 directions
+                      </Button>
+                    ) : null}
+                    <Link
+                      href="/directors/new"
+                      className={buttonClasses({
+                        variant: actions.bootstrap ? "secondary" : "primary",
+                      })}
+                    >
+                      Créer un directeur
+                    </Link>
+                  </>
                 ) : undefined
               }
             />

@@ -320,6 +320,24 @@ export async function invokeAgent(
               : {}),
           },
         });
+        // Une décision proposée (outil dédié, ou action soumise à validation) est tracée à part.
+        const approvalId =
+          outcome.status === "pending_approval"
+            ? outcome.approvalId
+            : outcome.status === "ok" && call.name === "propose_decision"
+              ? (outcome.output as { approvalId: string }).approvalId
+              : null;
+        if (approvalId) {
+          await runtime.recordEvent({
+            agentId: agent.id,
+            action: "agent.decision_proposed",
+            outcome: "pending_approval",
+            entityType: "approval",
+            entityId: approvalId,
+            missionId,
+            details: { tool: call.name, conversationId },
+          });
+        }
         const content =
           outcome.status === "ok"
             ? JSON.stringify(outcome.output).slice(0, TOOL_RESULT_CHARS)

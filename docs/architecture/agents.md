@@ -5,19 +5,20 @@ ou un **sous-agent** (`specialist`, supervisé par un agent de la même directio
 
 ## Modèle de données
 
-| Besoin                     | Où                                                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Identité, fonction         | `agents.display_name`, `title`, `slug` (unique), `kind`, `avatar_url`                                                                  |
-| Personnalité, instructions | `agents.personality` (≤ 4 000 car.), `system_instructions` (1–20 000 car.)                                                             |
-| Responsabilités            | `agents.responsibilities` (≤ 30 lignes)                                                                                                |
-| Niveau d'autonomie         | `agents.autonomy_level` : 1 autonome · 2 validation du PDG (défaut) · 3 décision humaine                                               |
-| Statut                     | `agents.status` : `draft` → `active` ⇄ `paused` → `retired`                                                                            |
-| Direction, hiérarchie      | `agents.department_id`, `supervisor_agent_id`                                                                                          |
-| Modèle d'IA, budget        | `model_provider`, `model_name`, `monthly_budget_usd`, `max_delegation_depth`                                                           |
-| Version de comportement    | `config_version` : incrémentée par la base quand instructions, personnalité, responsabilités, modèle, autonomie ou profondeur changent |
-| Objectifs                  | `objectives` (`agent_id`, période, statut)                                                                                             |
-| Outils autorisés           | `agent_permissions` (capacité, niveau, auteur, expiration, révocation) ↔ `capabilities`                                                |
-| Mémoire opérationnelle     | `agent_memories` — voir [agent-memory.md](./agent-memory.md)                                                                           |
+| Besoin                      | Où                                                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Identité, fonction          | `agents.display_name`, `title`, `slug` (unique), `kind`, `avatar_url`                                                                  |
+| Personnalité, instructions  | `agents.personality` (≤ 4 000 car.), `system_instructions` (1–20 000 car.)                                                             |
+| Responsabilités             | `agents.responsibilities` (≤ 30 lignes)                                                                                                |
+| Niveau d'autonomie          | `agents.autonomy_level` : 1 autonome · 2 validation du PDG (défaut) · 3 décision humaine                                               |
+| Statut                      | `agents.status` : `draft` → `active` ⇄ `paused` → `retired`                                                                            |
+| Direction, hiérarchie       | `agents.department_id`, `supervisor_agent_id`                                                                                          |
+| Modèle d'IA, budget         | `model_provider`, `model_name`, `monthly_budget_usd`, `max_delegation_depth`                                                           |
+| Version de comportement     | `config_version` : incrémentée par la base quand instructions, personnalité, responsabilités, modèle, autonomie ou profondeur changent |
+| Objectifs                   | `objectives` (`agent_id`, période, statut)                                                                                             |
+| Outils autorisés            | `agent_permissions` (capacité, niveau, auteur, expiration, révocation) ↔ `capabilities`                                                |
+| Invocation, outils, prompts | voir [agent-invocation.md](./agent-invocation.md)                                                                                      |
+| Mémoire opérationnelle      | `agent_memories` — voir [agent-memory.md](./agent-memory.md)                                                                           |
 
 ### Règles garanties par la base (tests : `tests/integration/database/agents-model.test.ts`)
 

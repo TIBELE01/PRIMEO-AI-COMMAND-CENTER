@@ -54,7 +54,8 @@ describe.skipIf(!TEST_DATABASE_URL)("Exécution des agents — garanties de la b
         "select sender_type from public.messages where conversation_id = $1 order by created_at, id",
         [conversation],
       );
-      expect(messages.rows.map((r) => r.sender_type)).toEqual(["user", "agent"]);
+      // Même transaction de test : horodatages identiques, l'ordre n'est pas significatif ici.
+      expect(messages.rows.map((r) => r.sender_type).sort()).toEqual(["agent", "user"]);
 
       await db.client.query(
         "select public.agent_record_usage($1, null, 'deepseek', 'm', 10, 5, 120, true)",

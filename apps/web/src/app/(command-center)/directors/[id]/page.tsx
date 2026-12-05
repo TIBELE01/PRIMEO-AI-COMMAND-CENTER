@@ -10,7 +10,12 @@ import {
   addObjectiveAction,
   compactMemoryAction,
   deleteAgentAction,
+  deleteTemplateAction,
   grantToolAction,
+  invokeAgentAction,
+  loadActivityAction,
+  previewPromptAction,
+  saveTemplateAction,
   removeMemoryAction,
   removeObjectiveAction,
   revokeToolAction,
@@ -62,6 +67,7 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
     context,
     access,
     profile,
+    templates,
   ] = await Promise.all([
     optional("objectifs", api.fetchObjectives(id)),
     optional("outils", api.fetchTools(id)),
@@ -73,6 +79,7 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
     optional("contexte", api.fetchMemoryContext(id)),
     optional("accès", fetchAccess()),
     optional("profil", fetchProfile()),
+    optional("modèles", api.fetchTemplates()),
   ]);
 
   return (
@@ -84,11 +91,21 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
       missions={missions?.items ?? null}
       conversations={conversations?.items ?? null}
       activity={activity?.items ?? null}
+      activityNext={activity?.nextBefore ?? null}
+      templates={templates?.items ?? []}
+      canInvoke={access?.permissions.includes("agents.invoke") ?? false}
       memory={memory ? { entries: memory.items, stats: memory.stats, context } : null}
       canManage={access?.permissions.includes("agents.manage") ?? false}
       timeZone={profile?.preferences.timeZone}
       actions={{
         update: updateAgentAction.bind(null, id),
+        invoke: invokeAgentAction.bind(null, id),
+        loadActivity: loadActivityAction.bind(null, id),
+        promptTools: {
+          preview: previewPromptAction,
+          saveTemplate: saveTemplateAction,
+          deleteTemplate: deleteTemplateAction,
+        },
         remove: deleteAgentAction.bind(null, id),
         objectives: {
           add: addObjectiveAction.bind(null, id),

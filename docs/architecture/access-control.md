@@ -25,6 +25,7 @@ d'inviter des collaborateurs aux droits limités.
 | `files.delete`    | supprimer des fichiers                              |
 | `agents.read`     | consulter les agents IA, objectifs, outils, mémoire |
 | `agents.manage`   | créer, modifier, retirer, supprimer des agents IA   |
+| `agents.invoke`   | faire travailler un agent (invocation, outils)      |
 | `audit.read`      | consulter le journal d'audit                        |
 
 Attributions initiales : `executive` = **toutes** ; `administrator` = users.read, roles.read,

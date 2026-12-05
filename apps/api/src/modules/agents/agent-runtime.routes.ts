@@ -30,6 +30,7 @@ import {
   toolDescriptorListSchema,
 } from "@primeo/shared";
 import { z } from "zod";
+import { bootstrapPortsOf } from "./bootstrap-ports";
 import type { ApiModule } from "../../core/module";
 import { privateErrorResponses } from "../../core/responses";
 import type { MemoryStoreFactory } from "./agent-memory.routes";
@@ -331,18 +332,7 @@ export const registerAgentRuntimeRoutes: ApiModule<{
     async (request) => {
       const user = request.currentUser!;
       const store = createStore(user.accessToken, user.id);
-      return bootstrapDirectors({
-        departments: async () => store.listDepartments(),
-        capabilities: async () =>
-          (await store.listCapabilities()).map(({ id, slug }) => ({ id, slug })),
-        agents: async () =>
-          (await store.list()).map((agent) => ({
-            departmentId: agent.departmentId,
-            kind: agent.kind,
-            status: agent.status,
-          })),
-        createAgent: (input) => store.create(input as Parameters<AgentStore["create"]>[0]),
-      });
+      return bootstrapDirectors(bootstrapPortsOf(store));
     },
   );
 };

@@ -23,7 +23,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "turbo run clean && rm -rf node_modules",
-    "start": "turbo run start"
+    "start": "turbo run start",
+    "seed:directors": "pnpm --filter @primeo/api exec tsx src/cli/seed-directors.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
