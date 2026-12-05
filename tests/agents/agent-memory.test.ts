@@ -292,7 +292,7 @@ describe("mémoire — résumeur adossé au moteur d'IA", () => {
     const provider: AIProvider = {
       id: "anthropic",
       async generate(request) {
-        seen.system = request.system;
+        seen.system = request.system ?? "";
         seen.prompt = String((request.messages[0] as { content: string }).content);
         return {
           provider: "anthropic",
