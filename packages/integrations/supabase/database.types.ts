@@ -118,15 +118,20 @@ export type Database = {
         Row: {
           agent_id: string
           content: string
+          covers_from: string | null
+          covers_to: string | null
           created_at: string
           embedding: string | null
           expires_at: string | null
           id: string
           importance: number
+          kind: Database["public"]["Enums"]["memory_kind"]
           metadata: NonNullable<Json>
           mission_id: string | null
           scope: Database["public"]["Enums"]["memory_scope"]
           source: string | null
+          source_count: number | null
+          summarized_into: string | null
           updated_at: string
           visibility: Database["public"]["Enums"]["memory_visibility"]
         }
@@ -134,30 +139,40 @@ export type Database = {
         Insert: {
           agent_id: string
           content: string
+          covers_from?: string | null
+          covers_to?: string | null
           created_at?: string
           embedding?: string | null
           expires_at?: string | null
           id?: string
           importance?: number
+          kind?: Database["public"]["Enums"]["memory_kind"]
           metadata?: NonNullable<Json>
           mission_id?: string | null
           scope: Database["public"]["Enums"]["memory_scope"]
           source?: string | null
+          source_count?: number | null
+          summarized_into?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["memory_visibility"]
         }
         Update: {
           agent_id?: string
           content?: string
+          covers_from?: string | null
+          covers_to?: string | null
           created_at?: string
           embedding?: string | null
           expires_at?: string | null
           id?: string
           importance?: number
+          kind?: Database["public"]["Enums"]["memory_kind"]
           metadata?: NonNullable<Json>
           mission_id?: string | null
           scope?: Database["public"]["Enums"]["memory_scope"]
           source?: string | null
+          source_count?: number | null
+          summarized_into?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["memory_visibility"]
         }
@@ -174,6 +189,13 @@ export type Database = {
             columns: ["mission_id"]
             isOneToOne: false
             referencedRelation: "missions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_memories_summarized_into_fkey"
+            columns: ["summarized_into"]
+            isOneToOne: false
+            referencedRelation: "agent_memories"
             referencedColumns: ["id"]
           },
         ]
@@ -255,6 +277,7 @@ export type Database = {
       }
       agents: {
         Row: {
+          autonomy_level: number
           avatar_url: string | null
           config_version: number
           created_at: string
@@ -278,6 +301,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          autonomy_level?: number
           avatar_url?: string | null
           config_version?: number
           created_at?: string
@@ -300,6 +324,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          autonomy_level?: number
           avatar_url?: string | null
           config_version?: number
           created_at?: string
@@ -1876,6 +1901,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agents_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_missions: number
+          agent_id: string
+          completed_30d: number
+          cost_month_usd: number
+          failed_30d: number
+          last_activity_at: string
+          memory_entries: number
+          objectives_active: number
+        }[]
+      }
       invite_user: {
         Args: {
           p_email: string
@@ -1971,6 +2009,7 @@ export type Database = {
       job_status: "queued" | "running" | "succeeded" | "failed" | "cancelled"
       kpi_direction: "higher_is_better" | "lower_is_better" | "target_is_best"
       measurement_source: "system" | "agent" | "integration" | "manual"
+      memory_kind: "exchange" | "mission" | "decision" | "learning" | "summary"
       memory_scope: "working" | "long_term"
       memory_visibility: "private" | "department" | "organization"
       mission_priority: "low" | "normal" | "high" | "critical"
@@ -2168,6 +2207,7 @@ export const Constants = {
       job_status: ["queued", "running", "succeeded", "failed", "cancelled"],
       kpi_direction: ["higher_is_better", "lower_is_better", "target_is_best"],
       measurement_source: ["system", "agent", "integration", "manual"],
+      memory_kind: ["exchange", "mission", "decision", "learning", "summary"],
       memory_scope: ["working", "long_term"],
       memory_visibility: ["private", "department", "organization"],
       mission_priority: ["low", "normal", "high", "critical"],

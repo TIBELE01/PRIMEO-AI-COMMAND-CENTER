@@ -21,6 +21,8 @@ export const PERMISSION_DEFINITIONS = [
   { code: "files.upload", category: "Fichiers", label: "Déposer des fichiers" },
   { code: "files.delete", category: "Fichiers", label: "Supprimer des fichiers" },
   { code: "audit.read", category: "Audit", label: "Consulter le journal d'audit" },
+  { code: "agents.read", category: "Agents", label: "Consulter les agents IA" },
+  { code: "agents.manage", category: "Agents", label: "Créer, modifier et retirer des agents IA" },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);
