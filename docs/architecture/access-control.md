@@ -12,21 +12,23 @@ d'inviter des collaborateurs aux droits limités.
 - Le catalogue côté code est `PERMISSION_DEFINITIONS` (`packages/shared/schemas/permissions.ts`) ; un test
   vérifie qu'il est identique à la table.
 
-| Permission        | Donne le droit de…                           |
-| ----------------- | -------------------------------------------- |
-| `users.read`      | voir utilisateurs et invitations             |
-| `users.manage`    | inviter, changer un rôle, activer/désactiver |
-| `roles.read`      | consulter les rôles et leurs permissions     |
-| `roles.manage`    | modifier les permissions d'un rôle           |
-| `settings.read`   | consulter la configuration                   |
-| `settings.manage` | modifier la configuration                    |
-| `files.read`      | consulter et télécharger les fichiers        |
-| `files.upload`    | déposer, reclasser, rattacher des fichiers   |
-| `files.delete`    | supprimer des fichiers                       |
-| `audit.read`      | consulter le journal d'audit                 |
+| Permission        | Donne le droit de…                                  |
+| ----------------- | --------------------------------------------------- |
+| `users.read`      | voir utilisateurs et invitations                    |
+| `users.manage`    | inviter, changer un rôle, activer/désactiver        |
+| `roles.read`      | consulter les rôles et leurs permissions            |
+| `roles.manage`    | modifier les permissions d'un rôle                  |
+| `settings.read`   | consulter la configuration                          |
+| `settings.manage` | modifier la configuration                           |
+| `files.read`      | consulter et télécharger les fichiers               |
+| `files.upload`    | déposer, reclasser, rattacher des fichiers          |
+| `files.delete`    | supprimer des fichiers                              |
+| `agents.read`     | consulter les agents IA, objectifs, outils, mémoire |
+| `agents.manage`   | créer, modifier, retirer, supprimer des agents IA   |
+| `audit.read`      | consulter le journal d'audit                        |
 
 Attributions initiales : `executive` = **toutes** ; `administrator` = users.read, roles.read,
-settings.read/manage, files.read/upload/delete, audit.read ; `observer` = settings.read, files.read.
+settings.read/manage, files.read/upload/delete, agents.read, audit.read ; `observer` = settings.read, files.read.
 
 ## Garanties (appliquées par la base)
 

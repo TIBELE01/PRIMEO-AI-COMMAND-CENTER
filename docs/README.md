@@ -26,6 +26,8 @@ Rôles et permissions des utilisateurs : [`architecture/access-control.md`](./ar
 Journal d'audit transversal : [`architecture/audit-trail.md`](./architecture/audit-trail.md).
 Configuration dynamique : [`architecture/configuration.md`](./architecture/configuration.md).
 Fichiers et stockage : [`architecture/files-storage.md`](./architecture/files-storage.md).
+Agents IA (modèle, API, interface) : [`architecture/agents.md`](./architecture/agents.md).
+Mémoire opérationnelle et résumé périodique : [`architecture/agent-memory.md`](./architecture/agent-memory.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).
 Nouvelle décision d'architecture : copier `architecture/decisions/0000-modele.md` sous le numéro suivant.

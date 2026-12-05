@@ -716,6 +716,8 @@ Migration : `20261127001100_row_level_security.sql`
 | `20261127002000_roles_and_permissions.sql`             | `permissions`, `role_permissions`, `has_permission`, `my_permissions`, fonctions de gestion des rôles et invitations                         |
 | `20261127002100_app_settings.sql`                      | `app_settings` (feature flags, seuils, plages horaires), validation par la base, `set_app_setting` / `reset_app_setting`                     |
 | `20261127002200_files_and_storage.sql`                 | `files`, `file_links`, bucket privé `files` et politiques `storage.objects`, `record_file_download`                                          |
+| `20261127002300_agents_model.sql`                      | Agents : autonomie, bornes, règles de hiérarchie, permissions `agents.*`, droits d'écriture sous RLS, `agents_overview()`                    |
+| `20261127002400_agent_memory.sql`                      | Mémoire des agents : types d'entrées, résumés (`summarized_into`), contraintes et droits d'écriture                                          |
 
 **Données initiales** — `database/seeds/001_departments.sql` crée les 7 directions de Primeo
 (idempotent). Aucun agent n'est créé à ce stade : leurs définitions seront établies avec vous.
@@ -735,9 +737,10 @@ Sans `TEST_DATABASE_URL`, ces tests sont ignorés localement ; la CI les exécut
 Le fichier `tests/integration/database/supabase-shim.sql` reproduit le strict nécessaire de
 Supabase (rôles, `auth.uid()`) pour tester sur un PostgreSQL standard.
 
-**Socle applicatif (migrations 1900 à 2200)** — détail dans `docs/architecture/` :
+**Socle applicatif et agents (migrations 1900 à 2400)** — détail dans `docs/architecture/` :
 [audit-trail](./architecture/audit-trail.md), [access-control](./architecture/access-control.md),
-[configuration](./architecture/configuration.md), [files-storage](./architecture/files-storage.md).
+[configuration](./architecture/configuration.md), [files-storage](./architecture/files-storage.md),
+[agents](./architecture/agents.md), [agent-memory](./architecture/agent-memory.md).
 Ces migrations ajoutent aussi des lectures `authenticated` fondées sur les **permissions** (et non
 plus seulement « dirigeant ») pour `users`, `user_invitations`, `activity_logs`, `app_settings`,
 `files` et `file_links` ; les écritures passent par des fonctions qui vérifient la permission.
