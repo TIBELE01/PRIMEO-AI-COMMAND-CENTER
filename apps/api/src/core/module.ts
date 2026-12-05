@@ -38,5 +38,9 @@ export const API_TAGS = [
   { name: "Accès", description: "Utilisateurs, invitations, rôles et permissions." },
   { name: "Configuration", description: "Réglages dynamiques : fonctionnalités, seuils, plages." },
   { name: "Fichiers", description: "Dépôt, téléchargement et rattachement de fichiers." },
+  {
+    name: "Agents IA",
+    description: "Directeurs et sous-agents : profil, objectifs, outils, activité.",
+  },
   { name: "Supervision", description: "Remontée des erreurs du navigateur." },
 ] as const;

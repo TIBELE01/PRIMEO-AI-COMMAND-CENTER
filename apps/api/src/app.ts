@@ -12,6 +12,7 @@ import { createBackendErrorReporter, type ErrorReporter } from "@primeo/integrat
 import {
   createAccessStore,
   createAppSettingsStore,
+  createAgentStore,
   createFileStore,
   createNotificationReader,
   createProfileStore,
@@ -39,6 +40,7 @@ import {
   registerSettingsRoutes,
   type AppSettingsStoreFactory,
 } from "./modules/settings/settings.routes";
+import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
@@ -81,6 +83,7 @@ export interface AppDependencies {
   createAppSettingsStore: AppSettingsStoreFactory;
   /** Fichiers et stockage (au nom de la personne connectée). */
   createFileStore: FileStoreFactory;
+  createAgentStore: AgentStoreFactory;
   /** Rapport centralisé des erreurs (journal, base, notifications). */
   errorReporter: ErrorReporter;
 }
@@ -121,6 +124,9 @@ export async function buildApp(
     createAppSettingsStore:
       overrides.createAppSettingsStore ??
       ((accessToken) => createAppSettingsStore(userClient(accessToken))),
+    createAgentStore:
+      overrides.createAgentStore ??
+      ((accessToken, userId) => createAgentStore(userClient(accessToken), userId)),
     createFileStore:
       overrides.createFileStore ??
       ((accessToken, userId) => createFileStore(userClient(accessToken), userId)),
@@ -199,6 +205,7 @@ export async function buildApp(
     createStore: dependencies.createFileStore,
     createSettingsReader: dependencies.createAppSettingsStore,
   });
+  registerAgentRoutes(typed, context, { createStore: dependencies.createAgentStore });
   registerOpenApiRoute(typed, context);
 
   return app;

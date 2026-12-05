@@ -27,3 +27,4 @@ export {
   type FileStore,
   type NewFile,
 } from "./files";
+export { createAgentStore, type AgentStore } from "./agents";

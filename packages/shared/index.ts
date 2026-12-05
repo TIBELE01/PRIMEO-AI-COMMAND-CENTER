@@ -12,3 +12,4 @@ export * from "./utilities/safe-redirect";
 export * from "./schemas/permissions";
 export * from "./schemas/app-settings";
 export * from "./schemas/files";
+export * from "./schemas/agents";
