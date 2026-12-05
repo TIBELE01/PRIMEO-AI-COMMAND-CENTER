@@ -217,10 +217,20 @@ export const ENVIRONMENT_CATALOG = {
   // --- ElevenLabs -----------------------------------------------------------------
   ELEVENLABS_API_KEY: v({
     group: "ElevenLabs",
-    description: "Clé API ElevenLabs (voix et agents téléphoniques).",
+    description:
+      "Clé API ElevenLabs (transcription des messages vocaux, synthèse vocale). La voix est désactivée si elle est absente.",
     visibility: "secret",
     usedBy: { api: "optional", workers: "optional" },
     schema: f.opaqueToken(20),
+  }),
+  ELEVENLABS_VOICE_ID: v({
+    group: "ElevenLabs",
+    description:
+      "Identifiant de la voix qui lit les réponses des directeurs (bibliothèque de voix ElevenLabs). Défaut : voix « Rachel ».",
+    visibility: "public",
+    usedBy: { api: "optional" },
+    schema: f.elevenLabsVoiceId,
+    default: "21m00Tcm4TlvDq8ikWAM",
   }),
 
   // --- Tests ----------------------------------------------------------------------

@@ -47,6 +47,10 @@ export const deepSeekKey = z
   .string()
   .regex(/^sk-[\w-]{20,}$/, { error: "doit être une clé DeepSeek (sk-…)." });
 
+export const elevenLabsVoiceId = z.string().regex(/^[A-Za-z0-9]{10,40}$/, {
+  error: "doit être un identifiant de voix ElevenLabs (lettres et chiffres).",
+});
+
 export const opaqueToken = (minLength: number) =>
   z.string().min(minLength, { error: `doit contenir au moins ${minLength} caractères.` });
 

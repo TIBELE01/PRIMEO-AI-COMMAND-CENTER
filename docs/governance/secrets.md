@@ -38,6 +38,13 @@
 | `SECRETS_ENCRYPTION_KEY`                                    | Exactement 32 octets en base64                             |
 | `N8N_WEBHOOK_SIGNING_SECRET`                                | 32 caractères minimum                                      |
 
+## Voix (ElevenLabs)
+
+`ELEVENLABS_API_KEY` (secret, facultative) active la voix ; sans elle, l'API répond 503 aux routes `/voice/*` et
+l'interface masque le micro et « Écouter ». `ELEVENLABS_VOICE_ID` choisit la voix de lecture. La clé reste côté
+serveur : le navigateur passe par `/api/voice/*`, qui relaie avec le jeton de session. Voir
+[`../architecture/voice.md`](../architecture/voice.md).
+
 ## Secrets d'intégration chiffrés
 
 `SecretCipher` (`@primeo/security/secrets`) chiffre en **AES-256-GCM** avant tout stockage dans

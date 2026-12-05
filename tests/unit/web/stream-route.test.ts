@@ -35,6 +35,8 @@ describe("Relais du flux de communication (/api/stream)", () => {
     [`conversations/${ID}/messages`, `/conversations/${ID}/messages`],
     [`conversations/${ID}/consolidate`, `/conversations/${ID}/consolidate`],
     [`conversations/${ID}/deliverable`, `/conversations/${ID}/deliverable`],
+    [`conversations/${ID}/regenerate`, `/conversations/${ID}/regenerate`],
+    [`conversations/${ID}/edit`, `/conversations/${ID}/edit`],
     ["missions", "/missions/team"],
   ])("relaie %s vers l'API avec le jeton, sans le divulguer", async (path, target) => {
     const response = await post(path, { body: '{"message":"Bonjour"}' });

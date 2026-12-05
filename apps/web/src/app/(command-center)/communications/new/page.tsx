@@ -5,6 +5,7 @@ import {
   NewConversationContainer,
 } from "@/components/communication/containers";
 import { activeDirectors } from "@/components/communication/participants";
+import { allTemplates } from "@/components/communication/templates";
 import { SettingsLoadError } from "@/components/settings/load-error";
 import { getModule, moduleMetadata } from "@/config/modules";
 import { fetchAccess } from "@/services/access/api";
@@ -16,6 +17,7 @@ import {
   updateConversationAction,
   uploadAttachmentAction,
 } from "@/services/communication/actions";
+import { fetchTemplates, fetchVoiceStatus } from "@/services/communication/api";
 
 export const metadata = moduleMetadata("communications");
 
@@ -26,9 +28,11 @@ export default async function NewConversationPage({
 }) {
   const definition = getModule("communications");
   const params = await searchParams;
-  const [agents, access] = await Promise.all([
+  const [agents, access, personal, voice] = await Promise.all([
     fetchAgents().catch(() => null),
     fetchAccess().catch(() => null),
+    fetchTemplates().catch(() => ({ items: [] })),
+    fetchVoiceStatus().catch(() => null),
   ]);
   const canInvoke = access?.permissions.includes("agents.invoke") ?? false;
   const directors = agents ? activeDirectors(agents.items) : [];
@@ -54,6 +58,8 @@ export default async function NewConversationPage({
           newAgent={preset}
           canInvoke={canInvoke}
           directors={directors}
+          templates={allTemplates(personal.items)}
+          voice={voice?.enabled ?? false}
           actions={{
             load: loadConversationAction,
             update: updateConversationAction,

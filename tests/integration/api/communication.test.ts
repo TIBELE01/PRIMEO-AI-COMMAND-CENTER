@@ -51,6 +51,8 @@ const summary = (
   lastMessageAt: null,
   createdAt: "2027-01-01T00:00:00.000Z",
   archivedAt: null,
+  pinnedAt: null,
+  folderId: null,
   participants: [participantOf(FINANCE), participantOf(SALES)],
   ...extra,
 });

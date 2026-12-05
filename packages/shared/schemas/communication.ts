@@ -48,6 +48,10 @@ export const conversationSummarySchema = z
     lastMessageAt: isoDateTime.nullable(),
     createdAt: isoDateTime,
     archivedAt: isoDateTime.nullable(),
+    /** Conversation épinglée (accès rapide) : date d'épinglage, sinon `null`. */
+    pinnedAt: isoDateTime.nullable(),
+    /** Dossier thématique dans lequel la conversation est classée. */
+    folderId: z.uuid().nullable(),
     participants: z.array(participantSchema),
   })
   .meta({ id: "ConversationSummary" });
@@ -57,6 +61,13 @@ export const conversationListQuerySchema = z.object({
   status: z.enum(["open", "archived", "all"]).default("open"),
   kind: conversationKindSchema.optional(),
   agentId: z.uuid().optional(),
+  /** Uniquement les conversations d'un dossier. */
+  folderId: z.uuid().optional(),
+  /** `true` : uniquement les conversations épinglées ; `false` : uniquement les non épinglées. */
+  pinned: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   /** Curseur : date du dernier message de la dernière conversation reçue. */
   before: isoDateTime.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),

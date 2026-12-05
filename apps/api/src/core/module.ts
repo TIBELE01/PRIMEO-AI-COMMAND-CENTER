@@ -47,5 +47,10 @@ export const API_TAGS = [
     description:
       "Conversations avec les directeurs : streaming, historique, recherche, groupes, missions multi-directeurs.",
   },
+  {
+    name: "Voix",
+    description:
+      "Messages vocaux (transcription) et lecture des réponses à voix haute (ElevenLabs).",
+  },
   { name: "Supervision", description: "Remontée des erreurs du navigateur." },
 ] as const;

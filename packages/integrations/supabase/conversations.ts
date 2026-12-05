@@ -22,11 +22,20 @@ import { parseAttachments } from "./agent-runtime";
  * SECURITY DEFINER qui exigent `agents.invoke` (migration 2600).
  */
 export interface ConversationStore {
-  list(query: ConversationListQuery): Promise<ConversationPage>;
+  list(
+    query: Omit<ConversationListQuery, "pinned"> & { pinned?: boolean | undefined },
+  ): Promise<ConversationPage>;
   search(query: ConversationSearchQuery): Promise<ConversationSearchHit[]>;
   get(id: string, messageLimit?: number): Promise<ConversationDetail | null>;
   summary(id: string): Promise<ConversationSummary | null>;
   update(id: string, change: { title?: string; status?: "open" | "archived" }): Promise<void>;
+  /** Épingle / désépingle et/ou classe dans un dossier (`folderId: null` retire du dossier). */
+  organize(id: string, change: { pinned?: boolean; folderId?: string | null }): Promise<void>;
+  /**
+   * Remplace (sans rien supprimer) le message ciblé et ceux qui le suivent. `expect` : nature de
+   * l'expéditeur attendue (`user` pour une édition). Retourne le nombre de messages remplacés.
+   */
+  rewind(id: string, fromMessageId: string, expect?: "user" | "agent"): Promise<number>;
   createRoom(input: RoomCreate): Promise<string>;
   setParticipants(id: string, agentIds: string[]): Promise<void>;
   /** Directeur pilote d'une mission (rôle `lead`), s'il y en a un. */
@@ -41,7 +50,7 @@ export interface ConversationStore {
 }
 
 const CONVERSATION_COLUMNS =
-  "id, kind, title, title_source, status, mission_id, last_message_at, created_at, archived_at, " +
+  "id, kind, title, title_source, status, mission_id, last_message_at, created_at, archived_at, pinned_at, folder_id, " +
   "conversation_participants(left_at, agent_id, agents:agent_id(id, slug, display_name, title, status, departments(name)))";
 
 const iso = (value: string | null): string | null => (value ? new Date(value).toISOString() : null);
@@ -69,6 +78,8 @@ interface ConversationRow {
   last_message_at: string | null;
   created_at: string;
   archived_at: string | null;
+  pinned_at: string | null;
+  folder_id: string | null;
   conversation_participants: ParticipantRow[];
 }
 
@@ -101,6 +112,8 @@ function toSummary(row: ConversationRow): ConversationSummary {
     lastMessageAt: iso(row.last_message_at),
     createdAt: new Date(row.created_at).toISOString(),
     archivedAt: iso(row.archived_at),
+    pinnedAt: iso(row.pinned_at),
+    folderId: row.folder_id,
     participants: toParticipants(row.conversation_participants ?? []),
   };
 }
@@ -162,6 +175,9 @@ export function createConversationStore(client: TypedSupabaseClient): Conversati
       if (status !== "all") request = request.eq("status", status);
       if (query.kind) request = request.eq("kind", query.kind);
       if (query.before) request = request.lt("last_message_at", query.before);
+      if (query.folderId) request = request.eq("folder_id", query.folderId);
+      if (query.pinned === true) request = request.not("pinned_at", "is", null);
+      if (query.pinned === false) request = request.is("pinned_at", null);
       if (query.agentId) {
         const ids = unwrap(
           await client
@@ -216,6 +232,7 @@ export function createConversationStore(client: TypedSupabaseClient): Conversati
             "id, sender_type, sender_agent_id, content, created_at, reply_to_message_id, attachments, metadata, agents:sender_agent_id(display_name)",
           )
           .eq("conversation_id", id)
+          .is("superseded_at", null)
           .order("created_at", { ascending: false })
           .limit(messageLimit),
       );
@@ -249,6 +266,30 @@ export function createConversationStore(client: TypedSupabaseClient): Conversati
           ...(change.status !== undefined ? { p_status: change.status } : {}),
         }),
       );
+    },
+
+    async organize(id, change) {
+      const existing = await loadSummary(id);
+      if (!existing) throw new NotFoundError("Conversation");
+      unwrap(
+        await client.rpc("conversation_organize", {
+          p_id: id,
+          ...(change.pinned !== undefined ? { p_pinned: change.pinned } : {}),
+          ...(typeof change.folderId === "string" ? { p_folder_id: change.folderId } : {}),
+          ...(change.folderId === null ? { p_clear_folder: true } : {}),
+        }),
+      );
+    },
+
+    async rewind(id, fromMessageId, expect) {
+      const count = unwrap(
+        await client.rpc("conversation_rewind", {
+          p_conversation_id: id,
+          p_from_message_id: fromMessageId,
+          ...(expect ? { p_expect_sender: expect } : {}),
+        }),
+      );
+      return Number(count ?? 0);
     },
 
     async createRoom(input) {

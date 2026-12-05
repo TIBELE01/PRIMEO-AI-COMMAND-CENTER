@@ -1,5 +1,6 @@
 import type { AttachmentRef, ChatMessage, ToolCallReport } from "@primeo/shared";
 import { Avatar, Badge, cx } from "@primeo/ui";
+import type { ReactNode } from "react";
 import type { LiveConsult, LiveTurn } from "./live-state";
 
 const TOOL_TONE = {
@@ -95,7 +96,17 @@ export function AttachmentChips({ attachments }: { attachments: AttachmentRef[] 
 }
 
 /** Message enregistré : PDG à droite, directeurs à gauche ; synthèse, livrable et consultations distingués. */
-export function MessageBubble({ message }: { message: ChatMessage }) {
+export function MessageBubble({
+  message,
+  actions,
+  children,
+}: {
+  message: ChatMessage;
+  /** Boutons sous le message (modifier, écouter, régénérer…). */
+  actions?: ReactNode;
+  /** Remplace le texte (éditeur en ligne). */
+  children?: ReactNode;
+}) {
   const mine = message.senderType === "user";
   const kind = message.kind ? (KIND_LABELS[message.kind] ?? null) : null;
   const consult = message.kind === "consultation" || message.kind === "consultation_reply";
@@ -121,7 +132,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             <Badge tone={message.kind === "deliverable" ? "accent" : "brand"}>{kind}</Badge>
           ) : null}
         </p>
-        <p className="whitespace-pre-wrap">{message.content}</p>
+        {children ?? <p className="whitespace-pre-wrap">{message.content}</p>}
         <AttachmentChips attachments={message.attachments} />
         {!mine ? <ToolBadges tools={message.toolCalls} /> : null}
         {!mine ? (
@@ -132,6 +143,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             durationMs={message.durationMs}
           />
         ) : null}
+        {actions ? <div className="mt-2 flex flex-wrap items-center gap-1">{actions}</div> : null}
       </div>
     </li>
   );

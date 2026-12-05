@@ -134,7 +134,12 @@ directeurs sont préfixés `[Nom]`, ceux du PDG `[PDG]` ; le prompt rappelle les
 pertinence. Le PDG suit la discussion en direct (une carte par directeur) et peut intervenir à tout moment, y
 compris pendant une réponse (il envoie un nouveau message après « Arrêter »).
 
-## 8. Fichiers
+## 8. Aller plus loin
+
+Annulation, régénération, édition, recherche avancée, modèles, épinglage et dossiers :
+[`conversation-workspace.md`](./conversation-workspace.md). Voix : [`voice.md`](./voice.md).
+
+## 9. Fichiers
 
 | Zone                | Fichiers                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |

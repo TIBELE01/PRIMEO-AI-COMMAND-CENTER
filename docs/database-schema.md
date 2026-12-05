@@ -472,6 +472,25 @@ salles partagées, livrable commun, capacité `agents.consult`).
 
 Index : `last_message_at desc`, `mission_id`, `(status, last_message_at desc)`.
 
+Espace de travail (migration `20261127002700_conversation_workspace.sql`) :
+
+| Colonne     | Type          | Description                                                                       |
+| ----------- | ------------- | --------------------------------------------------------------------------------- |
+| `pinned_at` | `timestamptz` | Conversation épinglée (accès rapide, en tête de liste) ; `null` sinon             |
+| `folder_id` | `uuid`        | FK → `conversation_folders.id` (set null : supprimer un dossier ne supprime rien) |
+
+Écriture par la fonction `conversation_organize(p_id, p_pinned, p_folder_id, p_clear_folder)`.
+
+### `conversation_folders` — dossiers thématiques (Finance Q1, Recrutement…)
+
+Propriété d'une personne (RLS propriétaire). `name` unique **sans tenir compte de la casse** par propriétaire,
+`color` parmi une palette fixe, `position` pour l'ordre d'affichage.
+
+### `message_templates` — modèles de messages
+
+Propriété d'une personne (RLS propriétaire). `title`, `body` (variables `{{nom}}`), `category`, `shortcut`
+(`^[a-z0-9][a-z0-9-]{1,29}$`, unique par propriétaire : tapé `/hebdo` dans la saisie).
+
 ### `conversation_participants`
 
 | Colonne                | Type          | Contraintes                       | Description                 |
@@ -486,19 +505,21 @@ Index : `agent_id`, `user_id`.
 
 ### `messages`
 
-| Colonne                                              | Type              | Contraintes                       | Description                                         |
-| ---------------------------------------------------- | ----------------- | --------------------------------- | --------------------------------------------------- |
-| `id`                                                 | `uuid`            | PK                                |                                                     |
-| `conversation_id`                                    | `uuid`            | FK → `conversations.id` (cascade) |                                                     |
-| `sender_type` + `sender_user_id` / `sender_agent_id` |                   | cohérence vérifiée                | Un agent ne peut pas se faire passer pour un humain |
-| `reply_to_message_id`                                | `uuid`            | FK → `messages.id` (set null)     | Réponse à un message                                |
-| `content`                                            | `text`            | non nul                           |                                                     |
-| `content_format`                                     | `content_format`  | défaut `markdown`                 |                                                     |
-| `attachments`                                        | `jsonb` (tableau) |                                   | Références de fichiers (Supabase Storage)           |
-| `metadata`                                           | `jsonb` (objet)   |                                   | Modèle utilisé, jetons, etc.                        |
-| `created_at`, `edited_at`                            | `timestamptz`     |                                   |                                                     |
+| Colonne                                              | Type              | Contraintes                       | Description                                                                                                    |
+| ---------------------------------------------------- | ----------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `id`                                                 | `uuid`            | PK                                |                                                                                                                |
+| `conversation_id`                                    | `uuid`            | FK → `conversations.id` (cascade) |                                                                                                                |
+| `sender_type` + `sender_user_id` / `sender_agent_id` |                   | cohérence vérifiée                | Un agent ne peut pas se faire passer pour un humain                                                            |
+| `reply_to_message_id`                                | `uuid`            | FK → `messages.id` (set null)     | Réponse à un message                                                                                           |
+| `content`                                            | `text`            | non nul                           |                                                                                                                |
+| `content_format`                                     | `content_format`  | défaut `markdown`                 |                                                                                                                |
+| `attachments`                                        | `jsonb` (tableau) |                                   | Références de fichiers (Supabase Storage)                                                                      |
+| `metadata`                                           | `jsonb` (objet)   |                                   | Modèle utilisé, jetons, etc.                                                                                   |
+| `created_at`, `edited_at`                            | `timestamptz`     |                                   |                                                                                                                |
+| `superseded_at`                                      | `timestamptz`     | index partiel (`is not null`)     | Message **remplacé** (régénération, édition) : conservé mais ignoré de l'historique, de l'IA et des recherches |
 
-`search_tsv` (colonne générée `to_tsvector('french', content)`, index GIN) alimente `search_conversations`.
+`search_tsv` (colonne générée `to_tsvector('french', content)`, index GIN) alimente `search_conversations` et `search_messages` (filtres directeur, période, type ; extraits `<<…>>`).
+La fonction `conversation_rewind` marque comme remplacés les messages à partir d'un point donné.
 Index : `(conversation_id, created_at)`, `sender_agent_id`.
 Déclencheur : met à jour `conversations.last_message_at` à chaque nouveau message.
 

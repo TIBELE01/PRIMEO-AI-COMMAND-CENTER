@@ -261,6 +261,7 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
             "id, sender_type, sender_agent_id, content, created_at, attachments, agents:sender_agent_id(display_name)",
           )
           .eq("conversation_id", conversationId)
+          .is("superseded_at", null)
           .order("created_at", { ascending: false })
           .limit(limit),
       );

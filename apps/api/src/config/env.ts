@@ -15,6 +15,9 @@ export interface ApiEnv {
   ANTHROPIC_API_KEY?: string;
   OPENAI_API_KEY?: string;
   DEEPSEEK_API_KEY?: string;
+  /** Voix (ElevenLabs) : transcription et synthèse. Désactivée sans clé. */
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_VOICE_ID: string;
 }
 
 /**
@@ -36,5 +39,7 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     ...(env.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY } : {}),
     ...(env.OPENAI_API_KEY ? { OPENAI_API_KEY: env.OPENAI_API_KEY } : {}),
     ...(env.DEEPSEEK_API_KEY ? { DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY } : {}),
+    ...(env.ELEVENLABS_API_KEY ? { ELEVENLABS_API_KEY: env.ELEVENLABS_API_KEY } : {}),
+    ELEVENLABS_VOICE_ID: env.ELEVENLABS_VOICE_ID ?? "21m00Tcm4TlvDq8ikWAM",
   };
 }

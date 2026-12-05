@@ -163,6 +163,11 @@ export interface InvocationRequest {
   /** Fichiers déjà déposés à joindre au message. */
   attachmentIds?: string[] | undefined;
   room?: InvocationRoom | undefined;
+  /**
+   * Régénération : le dernier message du PDG (déjà enregistré) est rejoué sans en créer de nouveau.
+   * Exige `conversationId`, dont l'historique actif doit se terminer par un message du PDG.
+   */
+  regenerate?: boolean | undefined;
 }
 
 /** Résultat étendu : durée, conversation créée, réponse ignorée (PASS). */
@@ -354,7 +359,12 @@ export async function invokeAgent(
       userMessage: "Cette salle n'existe pas.",
     });
   }
-  if (!room && !request.message) {
+  if (request.regenerate && (room || !request.conversationId)) {
+    throw new AppError("validation_error", "Régénération impossible ici.", {
+      userMessage: "Il n'y a pas de réponse à régénérer.",
+    });
+  }
+  if (!room && !request.message && !request.regenerate) {
     throw new AppError("validation_error", "Message manquant.", {
       userMessage: "Le message est vide.",
     });
@@ -436,7 +446,13 @@ export async function invokeAgent(
 
   const messages: ChatMessage[] = [...history];
   let userMessageId: string | null = null;
-  if (!room) {
+  if (!room && request.regenerate) {
+    if (messages.at(-1)?.role !== "user") {
+      throw new AppError("validation_error", "Aucun message à rejouer.", {
+        userMessage: "Il n'y a pas de message du PDG à rejouer.",
+      });
+    }
+  } else if (!room) {
     const files = await resolveAttachments(runtime, request.attachmentIds ?? []);
     const text = [request.message!, files.text].filter(Boolean).join("\n\n");
     userMessageId = await runtime.recordMessage({

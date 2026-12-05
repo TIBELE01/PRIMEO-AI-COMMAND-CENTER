@@ -533,6 +533,7 @@ export function createAgentStore(client: TypedSupabaseClient, userId: string): A
         await client
           .from("messages")
           .select("conversation_id, content, created_at")
+          .is("superseded_at", null)
           .in(
             "conversation_id",
             list.map((conversation) => conversation.id),

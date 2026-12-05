@@ -94,6 +94,8 @@ const detailOf = (
     lastMessageAt: null,
     createdAt: "2027-01-01T09:00:00.000Z",
     archivedAt: null,
+    pinnedAt: null,
+    folderId: null,
     participants: kind === "direct" ? [alice] : [alice, bob],
     ...over,
   },
@@ -568,24 +570,26 @@ describe("Historique et recherche", () => {
     lastMessageAt: "2027-01-01T10:00:00.000Z",
     createdAt: "2027-01-01T09:00:00.000Z",
     archivedAt: null,
+    pinnedAt: null,
+    folderId: null,
     participants: [alice],
   });
 
   it("liste, filtre par état et par type, recherche avec extrait mis en évidence, charge la suite", async () => {
-    const list = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        data: { items: [summary(CONV, "Archive Q3")], nextBefore: null },
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        data: { items: [summary(MSG, "Mission plan", "mission")], nextBefore: null },
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        data: { items: [summary(B, "Page 2")], nextBefore: null },
-      });
+    // Chaque filtre lance deux lectures : épinglées (`pinned: true`) puis le reste.
+    const list = vi.fn(async (query: { pinned?: boolean; kind?: string; before?: string }) => ({
+      ok: true as const,
+      data: {
+        items: query.pinned
+          ? []
+          : query.before
+            ? [summary(B, "Page 2")]
+            : query.kind === "mission"
+              ? [summary(MSG, "Mission plan", "mission")]
+              : [summary(CONV, "Archive Q3")],
+        nextBefore: null,
+      },
+    }));
     const search = vi.fn().mockResolvedValue({
       ok: true,
       data: [
@@ -613,12 +617,17 @@ describe("Historique et recherche", () => {
     );
 
     await user.selectOptions(screen.getByLabelText("État"), "archived");
-    await waitFor(() => expect(list).toHaveBeenCalledWith({ status: "archived" }));
+    await waitFor(() => expect(list).toHaveBeenCalledWith({ status: "archived", pinned: false }));
     expect(await screen.findByText("Archive Q3")).toBeTruthy();
 
     await user.selectOptions(screen.getByLabelText("Type"), "mission");
     await waitFor(() =>
-      expect(list).toHaveBeenLastCalledWith({ status: "archived", kind: "mission" }),
+      expect(list).toHaveBeenLastCalledWith({
+        status: "archived",
+        kind: "mission",
+        pinned: true,
+        limit: 50,
+      }),
     );
     expect(await screen.findByText("Mission plan")).toBeTruthy();
 
@@ -645,7 +654,11 @@ describe("Historique et recherche", () => {
     );
     await userEvent.setup().click(screen.getByRole("button", { name: "Charger plus" }));
     expect(await screen.findByText("Page 2")).toBeTruthy();
-    expect(list).toHaveBeenCalledWith({ status: "open", before: "2027-01-01T10:00:00.000Z" });
+    expect(list).toHaveBeenCalledWith({
+      status: "open",
+      before: "2027-01-01T10:00:00.000Z",
+      pinned: false,
+    });
     expect(screen.queryByRole("button", { name: "Charger plus" })).toBeNull();
     unmount();
     render(

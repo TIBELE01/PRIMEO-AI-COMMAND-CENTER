@@ -1,6 +1,20 @@
 "use server";
 
 import {
+  conversationOrganizeSchema,
+  folderCreateSchema,
+  folderUpdateSchema,
+  messageSearchQuerySchema,
+  messageTemplateCreateSchema,
+  messageTemplateUpdateSchema,
+  type ConversationFolder,
+  type ConversationOrganize,
+  type FolderCreate,
+  type FolderUpdate,
+  type MessageSearchResult,
+  type MessageTemplate,
+  type MessageTemplateCreate,
+  type MessageTemplateUpdate,
   conversationSearchQuerySchema,
   conversationUpdateSchema,
   idParamsSchema,
@@ -25,7 +39,7 @@ const invalid = (message: string): ActionResult<never> => ({ ok: false, message 
 const validId = (id: string) => idParamsSchema.safeParse({ id }).success;
 
 export async function listConversationsAction(
-  query: ConversationListQuery,
+  query: Omit<ConversationListQuery, "pinned"> & { pinned?: boolean | undefined },
 ): Promise<ActionResult<ConversationPage>> {
   return runAction("communication", "Impossible de charger les conversations.", () =>
     api.fetchConversations(query),
@@ -105,5 +119,109 @@ export async function uploadAttachmentAction(form: FormData): Promise<ActionResu
     uploadFile(ordered),
   );
   if (result.ok) revalidatePath("/files");
+  return result;
+}
+
+/** Épingler / désépingler et/ou classer dans un dossier (`folderId: null` : hors dossier). */
+export async function organizeConversationAction(
+  id: string,
+  change: ConversationOrganize,
+): Promise<ActionResult<ConversationSummary>> {
+  if (!validId(id)) return invalid("Conversation invalide.");
+  const parsed = conversationOrganizeSchema.safeParse(change);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Modification invalide.");
+  const result = await runAction("communication", "Impossible de classer la conversation.", () =>
+    api.organizeConversation(id, parsed.data),
+  );
+  if (result.ok) revalidatePath("/communications");
+  return result.ok ? { ok: true, data: result.data.conversation } : result;
+}
+
+export async function searchMessagesAction(
+  input: unknown,
+): Promise<ActionResult<MessageSearchResult>> {
+  const parsed = messageSearchQuerySchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Recherche invalide.");
+  return runAction("communication", "La recherche a échoué.", () =>
+    api.searchMessages(parsed.data),
+  );
+}
+
+// --- Dossiers ------------------------------------------------------------------------------
+export async function listFoldersAction(): Promise<ActionResult<ConversationFolder[]>> {
+  return runAction("communication", "Impossible de charger les dossiers.", async () => {
+    const result = await api.fetchFolders();
+    return result.items;
+  });
+}
+
+export async function createFolderAction(
+  input: FolderCreate,
+): Promise<ActionResult<ConversationFolder>> {
+  const parsed = folderCreateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Dossier invalide.");
+  const result = await runAction("communication", "Impossible de créer le dossier.", () =>
+    api.createFolder(parsed.data),
+  );
+  if (result.ok) revalidatePath("/communications");
+  return result;
+}
+
+export async function updateFolderAction(
+  id: string,
+  change: FolderUpdate,
+): Promise<ActionResult<ConversationFolder>> {
+  if (!validId(id)) return invalid("Dossier invalide.");
+  const parsed = folderUpdateSchema.safeParse(change);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Dossier invalide.");
+  const result = await runAction("communication", "Impossible de modifier le dossier.", () =>
+    api.updateFolder(id, parsed.data),
+  );
+  if (result.ok) revalidatePath("/communications");
+  return result;
+}
+
+export async function deleteFolderAction(id: string): Promise<ActionResult<null>> {
+  if (!validId(id)) return invalid("Dossier invalide.");
+  const result = await runAction("communication", "Impossible de supprimer le dossier.", () =>
+    api.deleteFolder(id),
+  );
+  if (result.ok) revalidatePath("/communications");
+  return result;
+}
+
+// --- Modèles de messages -------------------------------------------------------------------
+export async function createTemplateAction(
+  input: MessageTemplateCreate,
+): Promise<ActionResult<MessageTemplate>> {
+  const parsed = messageTemplateCreateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Modèle invalide.");
+  const result = await runAction("communication", "Impossible de créer le modèle.", () =>
+    api.createTemplate(parsed.data),
+  );
+  if (result.ok) revalidatePath("/communications/templates");
+  return result;
+}
+
+export async function updateTemplateAction(
+  id: string,
+  change: MessageTemplateUpdate,
+): Promise<ActionResult<MessageTemplate>> {
+  if (!validId(id)) return invalid("Modèle invalide.");
+  const parsed = messageTemplateUpdateSchema.safeParse(change);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message ?? "Modèle invalide.");
+  const result = await runAction("communication", "Impossible de modifier le modèle.", () =>
+    api.updateTemplate(id, parsed.data),
+  );
+  if (result.ok) revalidatePath("/communications/templates");
+  return result;
+}
+
+export async function deleteTemplateAction(id: string): Promise<ActionResult<null>> {
+  if (!validId(id)) return invalid("Modèle invalide.");
+  const result = await runAction("communication", "Impossible de supprimer le modèle.", () =>
+    api.deleteTemplate(id),
+  );
+  if (result.ok) revalidatePath("/communications/templates");
   return result;
 }

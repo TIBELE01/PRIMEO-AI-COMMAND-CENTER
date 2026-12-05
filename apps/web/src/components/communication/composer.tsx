@@ -5,6 +5,9 @@ import { Alert, Button, cx } from "@primeo/ui";
 import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import type { ActionResult } from "@/services/api/action-result";
 import { formatBytes } from "./message-parts";
+import { TemplatePicker } from "./template-picker";
+import { VoiceInput, type StartRecording, type Transcribe } from "./voice-controls";
+import { matchShortcut, type TemplateItem } from "./templates";
 
 export type UploadAction = (form: FormData) => Promise<ActionResult<StoredFile>>;
 
@@ -39,6 +42,8 @@ export function Composer({
   onSend,
   onStop,
   mentionable = [],
+  templates = [],
+  voice,
 }: {
   busy: boolean;
   disabled: boolean;
@@ -47,7 +52,15 @@ export function Composer({
   onSend: (draft: Draft) => void;
   onStop: () => void;
   mentionable?: { slug: string; displayName: string }[];
+  /** Modèles de messages : bouton « Modèles » et raccourcis « /hebdo ». */
+  templates?: TemplateItem[];
+  /** Message vocal (ElevenLabs) : absent tant que la voix n'est pas configurée. */
+  voice?: { record?: StartRecording; transcribe?: Transcribe };
 }) {
+  const [picker, setPicker] = useState<{ open: boolean; template: TemplateItem | null }>({
+    open: false,
+    template: null,
+  });
   const [text, setText] = useState("");
   const [files, setFiles] = useState<{ id: string; name: string; size: number }[]>([]);
   const [uploading, setUploading] = useState(0);
@@ -80,9 +93,9 @@ export function Composer({
     }
   }
 
-  function submit(event?: FormEvent) {
+  function submit(event?: FormEvent, override?: string) {
     event?.preventDefault();
-    const message = text.trim();
+    const message = (override ?? text).trim();
     if (!message || busy || disabled || uploading > 0) return;
     onSend({
       text: message,
@@ -97,7 +110,40 @@ export function Composer({
     setError(null);
   }
 
+  /** Transcription reçue : à relire dans la saisie, ou envoyée directement si demandé. */
+  function receiveTranscript(transcript: string, options: { send: boolean }) {
+    const combined = text.trim() ? `${text.trimEnd()} ${transcript}` : transcript;
+    if (options.send) submit(undefined, combined);
+    else {
+      setText(combined);
+      area.current?.focus();
+    }
+  }
+
+  const suggestions = matchShortcut(text, templates);
+
+  /** Insère un modèle : remplace une saisie vide ou un raccourci, sinon s'ajoute à la suite. */
+  function insert(body: string) {
+    setText((current) => {
+      const bare = current.trim() === "" || matchShortcut(current, templates).length > 0;
+      return bare ? body : `${current.trimEnd()}\n\n${body}`;
+    });
+    setPicker({ open: false, template: null });
+    area.current?.focus();
+  }
+
+  function applyTemplate(template: TemplateItem) {
+    // Sans variable : insertion directe ; sinon, on demande les valeurs.
+    if (!/\{\{[^{}]+\}\}/.test(template.body)) insert(template.body);
+    else setPicker({ open: true, template });
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && suggestions.length > 0 && !event.shiftKey) {
+      event.preventDefault();
+      applyTemplate(suggestions[0]!);
+      return;
+    }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       submit();
@@ -167,6 +213,18 @@ export function Composer({
           onChange={addFiles}
           disabled={disabled || files.length >= MAX_ATTACHMENTS}
         />
+        {templates.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Insérer un modèle de message"
+            disabled={disabled}
+            onClick={() => setPicker({ open: true, template: null })}
+          >
+            Modèles
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="ghost"
@@ -198,9 +256,47 @@ export function Composer({
           </Button>
         )}
       </div>
+      {voice ? (
+        <VoiceInput
+          disabled={disabled || busy}
+          onTranscript={receiveTranscript}
+          {...(voice.record ? { record: voice.record } : {})}
+          {...(voice.transcribe ? { transcribe: voice.transcribe } : {})}
+        />
+      ) : null}
+      {suggestions.length > 0 ? (
+        <ul
+          aria-label="Modèles correspondant au raccourci"
+          className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface text-sm"
+        >
+          {suggestions.map((template) => (
+            <li key={template.id}>
+              <button
+                type="button"
+                onClick={() => applyTemplate(template)}
+                className="flex w-full items-baseline gap-2 px-3 py-2 text-left hover:bg-surface-muted"
+              >
+                <span className="font-mono text-xs text-subtle">/{template.shortcut}</span>
+                <span className="text-ink">{template.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <p className="text-xs text-subtle">
-        Entrée pour envoyer · Maj + Entrée pour aller à la ligne.
+        Entrée pour envoyer · Maj + Entrée pour aller à la ligne
+        {templates.length > 0 ? " · / suivi d'un raccourci pour un modèle" : ""}.
       </p>
+      {picker.open ? (
+        <TemplatePicker
+          key={picker.template?.id ?? "all"}
+          open
+          onClose={() => setPicker({ open: false, template: null })}
+          templates={templates}
+          preselected={picker.template}
+          onInsert={insert}
+        />
+      ) : null}
     </form>
   );
 }

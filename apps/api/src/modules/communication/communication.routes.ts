@@ -9,6 +9,7 @@ import {
   toTurnResult,
   type EventSink,
   type InvocationPorts,
+  type InvocationRequest,
   type RoomContext,
   type ToolRegistry,
 } from "@primeo/agent-system";
@@ -26,6 +27,9 @@ import {
   conversationSearchQuerySchema,
   conversationSearchResultSchema,
   conversationUpdateSchema,
+  conversationOrganizeSchema,
+  editMessageRequestSchema,
+  regenerateRequestSchema,
   consolidateRequestSchema,
   deliverableRequestSchema,
   idParamsSchema,
@@ -37,6 +41,7 @@ import {
   invokeRequestSchema,
   type Agent,
   type AttachmentRef,
+  type ChatMessage,
   type StreamEvent,
 } from "@primeo/shared";
 import { z } from "zod";
@@ -205,6 +210,59 @@ export const registerCommunicationRoutes: ApiModule<{
     if (title) emit({ type: "title", conversationId: input.conversationId, title });
   };
 
+  /**
+   * Un tour de conversation directe : le directeur répond en streaming. `titleText` : texte du PDG
+   * servant au titre automatique (seulement si la conversation vient d'être créée).
+   */
+  const runDirectTurn = async (
+    ports: InvocationPorts,
+    emit: EventSink,
+    signal: AbortSignal,
+    agent: Agent,
+    input: { request: InvocationRequest; titleText: string },
+  ) => {
+    emit({ type: "turn_start", agentId: agent.id, agentName: agent.displayName });
+    try {
+      const outcome = await invokeAgent(ports, input.request, {
+        signal,
+        onEvent: (event) => {
+          if (event.type === "start") {
+            emit({
+              type: "start",
+              conversationId: event.conversationId,
+              userMessageId: event.userMessageId,
+            });
+          } else if (event.type === "delta") {
+            emit({ type: "delta", agentId: agent.id, text: event.text });
+          } else if (event.type === "round") {
+            emit({ type: "round", agentId: agent.id, round: event.round });
+          } else if (event.type === "tool") {
+            emit({ type: "tool", agentId: agent.id, report: event.report });
+          }
+        },
+      });
+      emit({ type: "turn_end", agentId: agent.id, result: toTurnResult(outcome) });
+      if (outcome.conversationCreated && !outcome.skipped) {
+        await autoTitle(ports, emit, {
+          agent,
+          conversationId: outcome.conversationId,
+          userText: input.titleText,
+          replyText: outcome.reply,
+        });
+      }
+    } catch (error) {
+      emit({
+        type: "error",
+        agentId: agent.id,
+        code: error instanceof AppError ? error.code : "internal_error",
+        message:
+          error instanceof AppError
+            ? error.userMessage
+            : "Cet agent n'a pas pu répondre. Réessayez dans un instant.",
+      });
+    }
+  };
+
   // ---------------------------------------------------------------------------
   // Conversation directe (streaming)
   // ---------------------------------------------------------------------------
@@ -232,56 +290,16 @@ export const registerCommunicationRoutes: ApiModule<{
         });
       }
       await streamRun(reply, async (emit, signal) => {
-        emit({ type: "turn_start", agentId: agent.id, agentName: agent.displayName });
-        try {
-          const outcome = await invokeAgent(
-            ports,
-            {
-              agentId: agent.id,
-              message: request.body.message,
-              conversationId: request.body.conversationId,
-              missionId: request.body.missionId,
-              attachmentIds: request.body.attachmentIds,
-            },
-            {
-              signal,
-              onEvent: (event) => {
-                if (event.type === "start") {
-                  emit({
-                    type: "start",
-                    conversationId: event.conversationId,
-                    userMessageId: event.userMessageId,
-                  });
-                } else if (event.type === "delta") {
-                  emit({ type: "delta", agentId: agent.id, text: event.text });
-                } else if (event.type === "round") {
-                  emit({ type: "round", agentId: agent.id, round: event.round });
-                } else if (event.type === "tool") {
-                  emit({ type: "tool", agentId: agent.id, report: event.report });
-                }
-              },
-            },
-          );
-          emit({ type: "turn_end", agentId: agent.id, result: toTurnResult(outcome) });
-          if (outcome.conversationCreated && !outcome.skipped) {
-            await autoTitle(ports, emit, {
-              agent,
-              conversationId: outcome.conversationId,
-              userText: request.body.message,
-              replyText: outcome.reply,
-            });
-          }
-        } catch (error) {
-          emit({
-            type: "error",
+        await runDirectTurn(ports, emit, signal, agent, {
+          request: {
             agentId: agent.id,
-            code: error instanceof AppError ? error.code : "internal_error",
-            message:
-              error instanceof AppError
-                ? error.userMessage
-                : "Cet agent n'a pas pu répondre. Réessayez dans un instant.",
-          });
-        }
+            message: request.body.message,
+            conversationId: request.body.conversationId,
+            missionId: request.body.missionId,
+            attachmentIds: request.body.attachmentIds,
+          },
+          titleText: request.body.message,
+        });
       });
     },
   );
@@ -496,6 +514,170 @@ export const registerCommunicationRoutes: ApiModule<{
           userText: request.body.message,
         });
       });
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // Contrôle de la génération : régénérer la dernière réponse, modifier un message du PDG
+  // Les messages remplacés sont conservés en base mais n'apparaissent plus (non destructif).
+  // ---------------------------------------------------------------------------
+  /** Conversation ouverte et son directeur (conversation directe) ou sa salle. */
+  const loadRewritable = async (
+    conversations: ConversationStore,
+    store: AgentStore,
+    id: string,
+  ) => {
+    const detail = await conversations.get(id);
+    if (!detail) throw roomNotFound();
+    if (detail.conversation.status === "archived") {
+      throw new AppError("conflict", "Conversation archivée.", {
+        userMessage: "Cette conversation est archivée : désarchivez-la pour la poursuivre.",
+      });
+    }
+    if (detail.conversation.kind === "direct") {
+      const participant = detail.conversation.participants.find((p) => p.active);
+      const agent = participant ? await store.get(participant.agentId) : null;
+      if (!agent || agent.status !== "active") {
+        throw new AppError("conflict", "Directeur indisponible.", {
+          userMessage: "Le directeur de cette conversation n'est plus actif.",
+        });
+      }
+      return { detail, agent, room: null };
+    }
+    return { detail, agent: null, room: await loadRoom(conversations, store, id) };
+  };
+
+  const lastTurnOf = (messages: ChatMessage[]) => {
+    let index = messages.length - 1;
+    while (index >= 0 && messages[index]?.senderType !== "user") index -= 1;
+    const user = messages[index];
+    if (!user) {
+      throw new AppError("validation_error", "Aucun message à régénérer.", {
+        userMessage: "Il n'y a pas encore de réponse à régénérer.",
+      });
+    }
+    return { user, firstReply: messages[index + 1] ?? null };
+  };
+
+  app.post(
+    "/conversations/:id/regenerate",
+    {
+      onRequest: invoke,
+      schema: {
+        tags,
+        summary: "Régénérer la dernière réponse (flux SSE)",
+        description:
+          "Remplace la dernière réponse (ou, dans une salle, les réponses du dernier tour) par une nouvelle génération à partir du même message du PDG. L'ancienne réponse est conservée en base mais n'apparaît plus. Même flux d'événements que l'envoi d'un message.",
+        security,
+        params: idParamsSchema,
+        body: regenerateRequestSchema,
+        response: { 200: eventStream, ...privateErrorResponses(400, 404, 409) },
+      },
+    },
+    async (request, reply) => {
+      const { store, conversations, ports } = session(request);
+      const { detail, agent, room } = await loadRewritable(conversations, store, request.params.id);
+      const { user, firstReply } = lastTurnOf(detail.messages);
+      await streamRun(reply, async (emit, signal) => {
+        if (firstReply) await conversations.rewind(detail.conversation.id, firstReply.id);
+        if (agent) {
+          await runDirectTurn(ports, emit, signal, agent, {
+            request: {
+              agentId: agent.id,
+              conversationId: detail.conversation.id,
+              missionId: detail.conversation.missionId ?? undefined,
+              regenerate: true,
+            },
+            titleText: user.content,
+          });
+        } else if (room) {
+          emit(roomEvent(room));
+          emit({ type: "start", conversationId: room.conversationId, userMessageId: user.id });
+          await runRoomTurn(room, ports, emit, signal, {
+            replyTo: user.id,
+            mentions: request.body.mentions,
+            userText: user.content,
+          });
+        }
+      });
+    },
+  );
+
+  app.post(
+    "/conversations/:id/edit",
+    {
+      onRequest: invoke,
+      schema: {
+        tags,
+        summary: "Modifier un message du PDG et relancer (flux SSE)",
+        description:
+          "Remplace un message du PDG par une nouvelle formulation : ce message et tout ce qui le suit sont écartés de l'historique (conservés en base), puis les directeurs répondent à la nouvelle version.",
+        security,
+        params: idParamsSchema,
+        body: editMessageRequestSchema,
+        response: { 200: eventStream, ...privateErrorResponses(400, 404, 409) },
+      },
+    },
+    async (request, reply) => {
+      const { store, conversations, runtime, ports } = session(request);
+      const { detail, agent, room } = await loadRewritable(conversations, store, request.params.id);
+      await streamRun(reply, async (emit, signal) => {
+        await conversations.rewind(detail.conversation.id, request.body.messageId, "user");
+        if (agent) {
+          await runDirectTurn(ports, emit, signal, agent, {
+            request: {
+              agentId: agent.id,
+              message: request.body.message,
+              conversationId: detail.conversation.id,
+              missionId: detail.conversation.missionId ?? undefined,
+              attachmentIds: request.body.attachmentIds,
+            },
+            titleText: request.body.message,
+          });
+        } else if (room) {
+          emit(roomEvent(room));
+          const attachments = await refsOf(runtime, request.body.attachmentIds);
+          const userMessageId = await runtime.recordMessage({
+            conversationId: room.conversationId,
+            sender: "user",
+            content: request.body.message,
+            attachments,
+          });
+          emit({ type: "start", conversationId: room.conversationId, userMessageId });
+          await runRoomTurn(room, ports, emit, signal, {
+            replyTo: userMessageId,
+            mentions: request.body.mentions,
+            userText: request.body.message,
+          });
+        }
+      });
+    },
+  );
+
+  app.put(
+    "/conversations/:id/organization",
+    {
+      onRequest: invoke,
+      schema: {
+        tags,
+        summary: "Épingler ou classer une conversation",
+        description:
+          "Épingle / désépingle (`pinned`) et/ou range la conversation dans un dossier (`folderId`, `null` pour la sortir du dossier).",
+        security,
+        params: idParamsSchema,
+        body: conversationOrganizeSchema,
+        response: { 200: roomCreatedSchema, ...privateErrorResponses(400, 404) },
+      },
+    },
+    async (request) => {
+      const { conversations } = session(request);
+      await conversations.organize(request.params.id, {
+        ...(request.body.pinned !== undefined ? { pinned: request.body.pinned } : {}),
+        ...(request.body.folderId !== undefined ? { folderId: request.body.folderId } : {}),
+      });
+      const conversation = await conversations.summary(request.params.id);
+      if (!conversation) throw roomNotFound();
+      return { conversation };
     },
   );
 

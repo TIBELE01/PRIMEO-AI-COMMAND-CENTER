@@ -9,7 +9,9 @@ const ID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 const TARGETS: { pattern: RegExp; to: (match: RegExpMatchArray) => string }[] = [
   { pattern: new RegExp(`^agents/(${ID})$`), to: (m) => `/agents/${m[1]}/invoke/stream` },
   {
-    pattern: new RegExp(`^conversations/(${ID})/(messages|consolidate|deliverable)$`),
+    pattern: new RegExp(
+      `^conversations/(${ID})/(messages|consolidate|deliverable|regenerate|edit)$`,
+    ),
     to: (m) => `/conversations/${m[1]}/${m[2]}`,
   },
   { pattern: /^missions$/, to: () => "/missions/team" },

@@ -677,6 +677,45 @@ export type Database = {
           },
         ]
       }
+      conversation_folders: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          owner_user_id: string
+          position: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_user_id?: string
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_user_id?: string
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_folders_owner_user_id_fkey"
+            columns: ["owner_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_participants: {
         Row: {
           agent_id: string | null
@@ -733,10 +772,12 @@ export type Database = {
           created_at: string
           created_by_agent_id: string | null
           created_by_user_id: string | null
+          folder_id: string | null
           id: string
           kind: Database["public"]["Enums"]["conversation_kind"]
           last_message_at: string | null
           mission_id: string | null
+          pinned_at: string | null
           status: Database["public"]["Enums"]["conversation_status"]
           title: string | null
           title_source: string
@@ -748,10 +789,12 @@ export type Database = {
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
+          folder_id?: string | null
           id?: string
           kind: Database["public"]["Enums"]["conversation_kind"]
           last_message_at?: string | null
           mission_id?: string | null
+          pinned_at?: string | null
           status?: Database["public"]["Enums"]["conversation_status"]
           title?: string | null
           title_source?: string
@@ -762,10 +805,12 @@ export type Database = {
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
+          folder_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["conversation_kind"]
           last_message_at?: string | null
           mission_id?: string | null
+          pinned_at?: string | null
           status?: Database["public"]["Enums"]["conversation_status"]
           title?: string | null
           title_source?: string
@@ -784,6 +829,13 @@ export type Database = {
             columns: ["created_by_user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_folders"
             referencedColumns: ["id"]
           },
           {
@@ -1287,6 +1339,48 @@ export type Database = {
           },
         ]
       }
+      message_templates: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          owner_user_id: string
+          shortcut: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category?: string
+          created_at?: string
+          id?: string
+          owner_user_id?: string
+          shortcut?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          owner_user_id?: string
+          shortcut?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_owner_user_id_fkey"
+            columns: ["owner_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachments: NonNullable<Json>
@@ -1302,6 +1396,7 @@ export type Database = {
           sender_agent_id: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id: string | null
+          superseded_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1318,6 +1413,7 @@ export type Database = {
           sender_agent_id?: string | null
           sender_type: Database["public"]["Enums"]["actor_type"]
           sender_user_id?: string | null
+          superseded_at?: string | null
         }
         Update: {
           attachments?: NonNullable<Json>
@@ -1333,6 +1429,7 @@ export type Database = {
           sender_agent_id?: string | null
           sender_type?: Database["public"]["Enums"]["actor_type"]
           sender_user_id?: string | null
+          superseded_at?: string | null
         }
         Relationships: [
           {
@@ -2068,6 +2165,23 @@ export type Database = {
           objectives_active: number
         }[]
       }
+      conversation_organize: {
+        Args: {
+          p_clear_folder?: boolean
+          p_folder_id?: string
+          p_id: string
+          p_pinned?: boolean
+        }
+        Returns: undefined
+      }
+      conversation_rewind: {
+        Args: {
+          p_conversation_id: string
+          p_expect_sender?: string
+          p_from_message_id: string
+        }
+        Returns: number
+      }
       conversation_set_generated_title: {
         Args: { p_id: string; p_title: string }
         Returns: boolean
@@ -2132,6 +2246,36 @@ export type Database = {
           snippet: string
           status: string
           title: string
+        }[]
+      }
+      search_messages: {
+        Args: {
+          p_agent_id?: string
+          p_from?: string
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+          p_sort?: string
+          p_status?: string
+          p_to?: string
+          p_type?: string
+        }
+        Returns: {
+          content: string
+          conversation_id: string
+          conversation_kind: string
+          conversation_status: string
+          conversation_title: string
+          created_at: string
+          message_id: string
+          message_kind: string
+          message_type: string
+          rank: number
+          sender_agent_id: string
+          sender_name: string
+          sender_type: string
+          snippet: string
+          total_count: number
         }[]
       }
       set_app_setting: {

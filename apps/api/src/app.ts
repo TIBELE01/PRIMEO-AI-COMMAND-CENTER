@@ -9,6 +9,8 @@ import {
 } from "fastify-type-provider-zod";
 import { registerOpenApi, registerOpenApiRoute } from "./core/openapi";
 import Fastify, { type FastifyInstance, type FastifyLoggerOptions } from "fastify";
+import { createElevenLabsClient } from "@primeo/integrations/external-apis";
+import { registerVoiceRoutes, type VoiceServiceProvider } from "./modules/voice/voice.routes";
 import type { ApiEnv } from "./config/env";
 import { createBackendErrorReporter, type ErrorReporter } from "@primeo/integrations/monitoring";
 import {
@@ -17,6 +19,7 @@ import {
   createAgentMemoryStore,
   createAgentRuntimeStore,
   createConversationStore,
+  createWorkspaceStore,
   createAgentStore,
   createAgentTemplateStore,
   createFileStore,
@@ -59,6 +62,10 @@ import {
   registerCommunicationRoutes,
   type ConversationStoreFactory,
 } from "./modules/communication/communication.routes";
+import {
+  registerWorkspaceRoutes,
+  type WorkspaceStoreFactory,
+} from "./modules/communication/workspace.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
@@ -106,6 +113,9 @@ export interface AppDependencies {
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
   createConversationStore: ConversationStoreFactory;
+  createWorkspaceStore: WorkspaceStoreFactory;
+  /** Service vocal ElevenLabs ; `null` sans clé (la voix est alors désactivée). */
+  voice: VoiceServiceProvider;
   createAgentTemplateStore: TemplateStoreFactory;
   /** Registre des outils des agents (par défaut : les outils de base). */
   toolRegistry: ToolRegistry;
@@ -163,6 +173,18 @@ export async function buildApp(
     createConversationStore:
       overrides.createConversationStore ??
       ((accessToken) => createConversationStore(userClient(accessToken))),
+    voice:
+      overrides.voice !== undefined
+        ? overrides.voice
+        : env.ELEVENLABS_API_KEY
+          ? createElevenLabsClient({
+              apiKey: env.ELEVENLABS_API_KEY,
+              voiceId: env.ELEVENLABS_VOICE_ID,
+            })
+          : null,
+    createWorkspaceStore:
+      overrides.createWorkspaceStore ??
+      ((accessToken) => createWorkspaceStore(userClient(accessToken))),
     createAgentTemplateStore:
       overrides.createAgentTemplateStore ??
       ((accessToken, userId) => createAgentTemplateStore(userClient(accessToken), userId)),
@@ -267,6 +289,13 @@ export async function buildApp(
     createConversationStore: dependencies.createConversationStore,
     engine: dependencies.aiEngine,
     registry: dependencies.toolRegistry,
+  });
+  registerWorkspaceRoutes(typed, context, {
+    createWorkspaceStore: dependencies.createWorkspaceStore,
+  });
+  registerVoiceRoutes(typed, context, {
+    voice: dependencies.voice,
+    defaultVoiceId: env.ELEVENLABS_VOICE_ID,
   });
   registerOpenApiRoute(typed, context);
 

@@ -17,3 +17,6 @@ export * from "./schemas/agents";
 export * from "./schemas/agent-runtime";
 export * from "./schemas/memory";
 export * from "./schemas/communication";
+export * from "./schemas/workspace";
+export * from "./utilities/csv";
+export * from "./schemas/voice";

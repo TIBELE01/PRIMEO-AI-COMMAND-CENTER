@@ -31,5 +31,8 @@ Mémoire opérationnelle et résumé périodique : [`architecture/agent-memory.m
 Invocation, outils, personnalités, historique d'activité et amorçage : [`architecture/agent-invocation.md`](./architecture/agent-invocation.md).
 Communication en direct, conversations, missions multi-directeurs, collaboration inter-agents et groupes : [`architecture/agent-collaboration.md`](./architecture/agent-collaboration.md).
 
+Contrôle de la génération, recherche, modèles de messages, épinglage et dossiers : [`architecture/conversation-workspace.md`](./architecture/conversation-workspace.md).
+Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
+
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).
 Nouvelle décision d'architecture : copier `architecture/decisions/0000-modele.md` sous le numéro suivant.
