@@ -1,2 +1,2 @@
-// @primeo/agent-system — point d'entrée public du paquet. Aucune logique implémentée à ce stade.
-export {};
+// @primeo/agent-system — point d'entrée public du paquet.
+export * from "./memory";

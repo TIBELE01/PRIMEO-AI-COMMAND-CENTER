@@ -13,3 +13,4 @@ export * from "./schemas/permissions";
 export * from "./schemas/app-settings";
 export * from "./schemas/files";
 export * from "./schemas/agents";
+export * from "./schemas/memory";

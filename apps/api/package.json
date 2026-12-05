@@ -19,6 +19,7 @@
     "@fastify/rate-limit": "11.3.0",
     "@fastify/swagger": "9.7.0",
     "@primeo/agent-system": "workspace:*",
+    "@primeo/ai-engine": "workspace:*",
     "@primeo/integrations": "workspace:*",
     "@primeo/orchestration": "workspace:*",
     "@primeo/security": "workspace:*",

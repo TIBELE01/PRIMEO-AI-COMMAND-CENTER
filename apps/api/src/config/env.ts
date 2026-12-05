@@ -11,6 +11,10 @@ export interface ApiEnv {
   SUPABASE_PUBLISHABLE_KEY: string;
   /** Clé de service : active le stockage des erreurs et les notifications système. Optionnelle. */
   SUPABASE_SECRET_KEY?: string;
+  /** Clés des fournisseurs d'IA (au moins une est nécessaire pour résumer la mémoire des agents). */
+  ANTHROPIC_API_KEY?: string;
+  OPENAI_API_KEY?: string;
+  DEEPSEEK_API_KEY?: string;
 }
 
 /**
@@ -29,5 +33,8 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL!,
     SUPABASE_PUBLISHABLE_KEY: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     ...(env.SUPABASE_SECRET_KEY ? { SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY } : {}),
+    ...(env.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY } : {}),
+    ...(env.OPENAI_API_KEY ? { OPENAI_API_KEY: env.OPENAI_API_KEY } : {}),
+    ...(env.DEEPSEEK_API_KEY ? { DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY } : {}),
   };
 }

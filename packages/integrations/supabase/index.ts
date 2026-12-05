@@ -28,3 +28,9 @@ export {
   type NewFile,
 } from "./files";
 export { createAgentStore, type AgentStore } from "./agents";
+export {
+  createAgentMemoryStore,
+  estimateEntryTokens,
+  type AgentMemoryStore,
+  type SummaryDraft,
+} from "./agent-memory";
