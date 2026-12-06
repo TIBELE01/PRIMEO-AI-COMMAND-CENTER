@@ -22,6 +22,7 @@ import {
   createWorkspaceStore,
   createAgentStore,
   createMissionStore,
+  createMissionOperationsStore,
   createAgentTemplateStore,
   createFileStore,
   createNotificationReader,
@@ -71,6 +72,10 @@ import {
   registerMissionRoutes,
   type MissionStoreFactory,
 } from "./modules/missions/missions.routes";
+import {
+  registerMissionOperationsRoutes,
+  type MissionOperationsStoreFactory,
+} from "./modules/missions/mission-operations.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
@@ -116,6 +121,7 @@ export interface AppDependencies {
   createFileStore: FileStoreFactory;
   createAgentStore: AgentStoreFactory;
   createMissionStore: MissionStoreFactory;
+  createMissionOperationsStore: MissionOperationsStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
   createConversationStore: ConversationStoreFactory;
@@ -173,6 +179,9 @@ export async function buildApp(
     createMissionStore:
       overrides.createMissionStore ??
       ((accessToken) => createMissionStore(userClient(accessToken))),
+    createMissionOperationsStore:
+      overrides.createMissionOperationsStore ??
+      ((accessToken) => createMissionOperationsStore(userClient(accessToken))),
     createAgentMemoryStore:
       overrides.createAgentMemoryStore ??
       ((accessToken) => createAgentMemoryStore(userClient(accessToken))),
@@ -281,6 +290,9 @@ export async function buildApp(
   registerMissionRoutes(typed, context, {
     createStore: dependencies.createMissionStore,
     createAgentStore: dependencies.createAgentStore,
+  });
+  registerMissionOperationsRoutes(typed, context, {
+    createStore: dependencies.createMissionOperationsStore,
   });
   registerAgentMemoryRoutes(typed, context, {
     createStore: dependencies.createAgentStore,

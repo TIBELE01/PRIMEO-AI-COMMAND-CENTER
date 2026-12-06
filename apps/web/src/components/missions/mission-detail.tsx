@@ -12,7 +12,10 @@ import {
   type Mission,
   type MissionAssignmentInput,
   type MissionAssignments,
-  type MissionComment,
+  type MissionDeliverableReview,
+  type MissionDeliverableSubmit,
+  type MissionTemplate,
+  type MissionTemplateFromMission,
   type MissionPriority,
   type MissionStatus,
   type MissionStatusChange,
@@ -40,14 +43,23 @@ import type { ActionResult } from "@/services/api/action-result";
 import { formatFullDate, formatRelativeTime } from "@/utils/relative-time";
 import { DirectorPicker, normalizeAssignments, type PickerAgent } from "./director-picker";
 import { MissionPriorityBadge, MissionStatusBadge } from "./badges";
+import { DeliverableView } from "./deliverable-card";
+import { ReviewControls, SubmitDeliverableModal } from "./deliverable-forms";
+import { DiscussionPanel, type DiscussionActions } from "./discussion-panel";
 import { formatDue, isoToLocalInput, localInputToIso } from "./format";
 
 export interface MissionDetailActions {
   update: (patch: MissionUpdate) => Promise<ActionResult<Mission>>;
   assign: (body: MissionAssignments) => Promise<ActionResult<Mission>>;
   changeStatus: (body: MissionStatusChange) => Promise<ActionResult<Mission>>;
-  comment: (body: MissionComment) => Promise<ActionResult<Mission>>;
   remove: () => Promise<ActionResult<null>>;
+  submitDeliverable: (body: MissionDeliverableSubmit) => Promise<ActionResult<{ id: string }>>;
+  reviewDeliverable: (
+    deliverableId: string,
+    body: MissionDeliverableReview,
+  ) => Promise<ActionResult<null>>;
+  saveAsTemplate: (body: MissionTemplateFromMission) => Promise<ActionResult<MissionTemplate>>;
+  discussion: DiscussionActions;
 }
 
 const EVENT_LABELS: Record<string, string> = {
@@ -135,7 +147,9 @@ export function MissionDetail({
   const [summary, setSummary] = useState("");
   const [editing, setEditing] = useState(false);
   const [reassigning, setReassigning] = useState(false);
-  const [comment, setComment] = useState("");
+  const [deliverableOpen, setDeliverableOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [templateName, setTemplateName] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draft, setDraft] = useState({
     title: mission.title,
@@ -212,7 +226,11 @@ export function MissionDetail({
     );
   };
 
-  const deliverables = mission.resultSummary || mission.reports.length || mission.files.length;
+  const hasDeliverables =
+    mission.deliverables.length > 0 ||
+    Boolean(mission.resultSummary) ||
+    mission.reports.length > 0 ||
+    mission.files.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -252,7 +270,8 @@ export function MissionDetail({
                     disabled={pending}
                     onClick={() => {
                       setError(null);
-                      if (r.requires === "none") {
+                      if (to === "awaiting_approval") setDeliverableOpen(true);
+                      else if (r.requires === "none") {
                         run(
                           () => actions.changeStatus({ to }),
                           `Statut : ${missionStatusMeta(to).label}`,
@@ -269,6 +288,16 @@ export function MissionDetail({
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setReassigning((value) => !value)}>
                 Réassigner
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setTemplateName(mission.title);
+                  setTemplateOpen(true);
+                }}
+              >
+                Enregistrer comme modèle
               </Button>
             </div>
           ) : null}
@@ -424,13 +453,42 @@ export function MissionDetail({
       </Card>
 
       <Card>
-        <CardHeader title="Livrables" />
+        <CardHeader
+          title="Livrables"
+          description="Ce que les directeurs remettent au PDG pour validation."
+          actions={
+            canManage && mission.status === "in_progress" ? (
+              <Button size="sm" onClick={() => setDeliverableOpen(true)}>
+                Remettre un livrable
+              </Button>
+            ) : undefined
+          }
+        />
         <CardBody>
-          {!deliverables ? (
+          {!hasDeliverables ? (
             <p className="text-sm text-muted">Aucun livrable remis pour l&apos;instant.</p>
           ) : null}
+          {mission.deliverables.map((deliverable, index) => (
+            <div key={deliverable.id} className="flex flex-col gap-2">
+              <DeliverableView
+                deliverable={deliverable}
+                timeZone={timeZone}
+                defaultOpen={index === 0 && deliverable.status === "submitted"}
+              />
+              {canManage &&
+              deliverable.status === "submitted" &&
+              mission.status === "awaiting_approval" ? (
+                <ReviewControls
+                  review={(input) => actions.reviewDeliverable(deliverable.id, input)}
+                />
+              ) : null}
+            </div>
+          ))}
           {mission.resultSummary ? (
-            <p className="whitespace-pre-wrap text-sm">{mission.resultSummary}</p>
+            <p className="whitespace-pre-wrap text-sm">
+              <strong>Résumé : </strong>
+              {mission.resultSummary}
+            </p>
           ) : null}
           {mission.reports.length ? (
             <ul className="flex flex-col gap-1 text-sm">
@@ -479,35 +537,17 @@ export function MissionDetail({
         </CardBody>
       </Card>
 
+      <DiscussionPanel
+        comments={mission.comments}
+        assignees={mission.assignees}
+        canManage={canManage}
+        timeZone={timeZone}
+        actions={actions.discussion}
+      />
+
       <Card>
         <CardHeader title="Historique" description="Chaque changement est journalisé." />
         <CardBody>
-          {canManage ? (
-            <div className="flex flex-col gap-2">
-              <Textarea
-                label="Commentaire"
-                rows={2}
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-              />
-              <div>
-                <Button
-                  size="sm"
-                  loading={pending}
-                  disabled={!comment.trim()}
-                  onClick={() =>
-                    run(
-                      () => actions.comment({ note: comment }),
-                      "Commentaire ajouté",
-                      () => setComment(""),
-                    )
-                  }
-                >
-                  Commenter
-                </Button>
-              </div>
-            </div>
-          ) : null}
           <ol className="flex flex-col gap-3">
             {mission.events.map((event) => (
               <li key={event.id} className="border-l-2 border-border pl-3 text-sm">
@@ -568,6 +608,53 @@ export function MissionDetail({
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
+      </Modal>
+
+      <SubmitDeliverableModal
+        open={deliverableOpen}
+        onClose={() => setDeliverableOpen(false)}
+        assignees={mission.assignees}
+        submit={actions.submitDeliverable}
+        expected={mission.deliverable}
+      />
+
+      <Modal
+        open={templateOpen}
+        onClose={() => setTemplateOpen(false)}
+        title="Enregistrer comme modèle"
+        description="Le titre, la description, l'objectif, le livrable attendu, la priorité, le délai et les directeurs sont repris. Le modèle sera classé dans la direction du responsable."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setTemplateOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              loading={pending}
+              disabled={!templateName.trim()}
+              onClick={() =>
+                run(
+                  () => actions.saveAsTemplate({ name: templateName }),
+                  "Modèle enregistré",
+                  () => setTemplateOpen(false),
+                )
+              }
+            >
+              Enregistrer
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Nom du modèle"
+          value={templateName}
+          maxLength={200}
+          onChange={(event) => setTemplateName(event.target.value)}
+        />
+        <p className="text-sm">
+          <Link href="/missions/templates" className="underline">
+            Voir le catalogue des modèles
+          </Link>
+        </p>
       </Modal>
 
       <Modal

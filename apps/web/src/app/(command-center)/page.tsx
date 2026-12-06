@@ -2,9 +2,11 @@ import { Badge, Card, CardHeader, Icon, PageHeader } from "@primeo/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiStatus } from "@/components/api-status";
+import { MissionKpis } from "@/components/missions/analytics-dashboard";
 import { MODULES } from "@/config/modules";
 import { fetchApiHealth, fetchCurrentUserFromApi } from "@/services/api-client";
 import { getCurrentUser } from "@/services/auth/current-user";
+import { fetchAnalytics, fetchDeliveries } from "@/services/missions/operations-api";
 import { createSupabaseServerClient } from "@/services/supabase/server";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -16,9 +18,14 @@ export default async function HomePage() {
   // Le jeton de la session (déjà vérifiée par le layout) est transmis à l'API, qui le revérifie.
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
-  const [health, apiUser] = await Promise.all([
+  const [health, apiUser, missionStats, pendingDeliveries] = await Promise.all([
     fetchApiHealth(),
     data.session ? fetchCurrentUserFromApi(data.session.access_token) : Promise.resolve(null),
+    // Indicateurs des missions (30 jours) : absents sans le droit de lecture ou si l'API est indisponible.
+    fetchAnalytics({ days: 30, bucket: "week" }).catch(() => null),
+    fetchDeliveries({ filter: "pending", limit: 1 })
+      .then((list) => list.pendingCount)
+      .catch(() => 0),
   ]);
 
   return (
@@ -28,6 +35,27 @@ export default async function HomePage() {
         title={`Bonjour${firstName ? ` ${firstName}` : ""}.`}
         description="Pilotez vos directeurs IA, vos missions et vos échanges. Les modules restants seront activés phase par phase."
       />
+
+      {missionStats ? (
+        <section aria-labelledby="missions-kpi-title" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="missions-kpi-title" className="text-lg font-semibold tracking-tight text-ink">
+              Missions · 30 derniers jours
+            </h2>
+            <div className="flex flex-wrap gap-3 text-sm">
+              {pendingDeliveries > 0 ? (
+                <Link href="/missions/validation" className="font-medium text-brand-ink underline">
+                  {pendingDeliveries} livrable{pendingDeliveries > 1 ? "s" : ""} à valider
+                </Link>
+              ) : null}
+              <Link href="/missions/analytics" className="text-muted underline">
+                Voir l&apos;analytique
+              </Link>
+            </div>
+          </div>
+          <MissionKpis analytics={missionStats} />
+        </section>
+      ) : null}
 
       <Card aria-label="État du système">
         <CardHeader

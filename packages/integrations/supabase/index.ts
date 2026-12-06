@@ -38,3 +38,4 @@ export * from "./agent-runtime";
 export { createConversationStore, type ConversationStore } from "./conversations";
 export { createWorkspaceStore, type WorkspaceStore } from "./workspace";
 export { createMissionStore, type MissionStore } from "./missions";
+export { createMissionOperationsStore, type MissionOperationsStore } from "./mission-operations";

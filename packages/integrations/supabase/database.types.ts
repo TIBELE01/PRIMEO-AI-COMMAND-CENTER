@@ -1564,49 +1564,150 @@ export type Database = {
           },
         ]
       }
-      mission_schedules: {
+      mission_comments: {
         Row: {
-          agent_id: string
+          author_agent_id: string | null
+          author_type: string
+          author_user_id: string | null
+          body: string
           created_at: string
-          created_by_user_id: string
-          cron_expression: string
           id: string
-          is_enabled: boolean
-          last_run_at: string | null
-          mission_template: NonNullable<Json>
-          name: string
-          next_run_at: string | null
-          timezone: string
-          updated_at: string
+          mission_id: string
+          parent_id: string | null
         }
         ComputedFields: never
         Insert: {
-          agent_id: string
+          author_agent_id?: string | null
+          author_type: string
+          author_user_id?: string | null
+          body: string
           created_at?: string
-          created_by_user_id: string
-          cron_expression: string
           id?: string
-          is_enabled?: boolean
-          last_run_at?: string | null
-          mission_template: NonNullable<Json>
-          name: string
-          next_run_at?: string | null
-          timezone?: string
-          updated_at?: string
+          mission_id: string
+          parent_id?: string | null
         }
         Update: {
-          agent_id?: string
+          author_agent_id?: string | null
+          author_type?: string
+          author_user_id?: string | null
+          body?: string
           created_at?: string
-          created_by_user_id?: string
-          cron_expression?: string
+          id?: string
+          mission_id?: string
+          parent_id?: string | null
+        }
+        Relationships: []
+      }
+      mission_deliverables: {
+        Row: {
+          author_agent_id: string | null
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          mission_id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by_user_id: string | null
+          status: string
+          submitted_by_user_id: string | null
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_agent_id?: string | null
+          content: string
+          created_at?: string
+          id?: string
+          kind: string
+          mission_id: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by_user_id?: string | null
+          status?: string
+          submitted_by_user_id?: string | null
+          title: string
+          version: number
+        }
+        Update: {
+          author_agent_id?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          mission_id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by_user_id?: string | null
+          status?: string
+          submitted_by_user_id?: string | null
+          title?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      mission_schedules: {
+        Row: {
+          agent_id: string | null
+          created_at: string
+          created_by_user_id: string | null
+          cron_expression: string
+          frequency: string | null
+          id: string
+          is_enabled: boolean
+          last_run_at: string | null
+          mission_template: Json | null
+          month_day: number | null
+          name: string
+          next_run_at: string | null
+          occurrences: number
+          run_time: string
+          template_id: string | null
+          timezone: string
+          updated_at: string
+          weekday: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          created_at?: string
+          created_by_user_id?: string | null
+          cron_expression: string
+          frequency?: string | null
           id?: string
           is_enabled?: boolean
           last_run_at?: string | null
-          mission_template?: NonNullable<Json>
-          name?: string
+          mission_template?: Json | null
+          month_day?: number | null
+          name: string
           next_run_at?: string | null
+          occurrences?: number
+          run_time?: string
+          template_id?: string | null
           timezone?: string
           updated_at?: string
+          weekday?: number | null
+        }
+        Update: {
+          agent_id?: string | null
+          created_at?: string
+          created_by_user_id?: string | null
+          cron_expression?: string
+          frequency?: string | null
+          id?: string
+          is_enabled?: boolean
+          last_run_at?: string | null
+          mission_template?: Json | null
+          month_day?: number | null
+          name?: string
+          next_run_at?: string | null
+          occurrences?: number
+          run_time?: string
+          template_id?: string | null
+          timezone?: string
+          updated_at?: string
+          weekday?: number | null
         }
         Relationships: [
           {
@@ -1624,6 +1725,58 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mission_templates: {
+        Row: {
+          assignments: Json
+          created_at: string
+          created_by_user_id: string | null
+          deliverable: string | null
+          department_id: string | null
+          description: string | null
+          due_offset_days: number | null
+          id: string
+          mission_description: string | null
+          name: string
+          objective: string | null
+          priority: Database["public"]["Enums"]["mission_priority"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignments?: Json
+          created_at?: string
+          created_by_user_id?: string | null
+          deliverable?: string | null
+          department_id?: string | null
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          mission_description?: string | null
+          name: string
+          objective?: string | null
+          priority?: Database["public"]["Enums"]["mission_priority"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assignments?: Json
+          created_at?: string
+          created_by_user_id?: string | null
+          deliverable?: string | null
+          department_id?: string | null
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          mission_description?: string | null
+          name?: string
+          objective?: string | null
+          priority?: Database["public"]["Enums"]["mission_priority"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       missions: {
         Row: {
@@ -2237,6 +2390,47 @@ export type Database = {
           user_agent: string
         }[]
       }
+      mission_analytics: {
+        Args: { p_bucket?: string; p_from?: string; p_to?: string }
+        Returns: Json
+      }
+      mission_comment_add: {
+        Args: { p_agent_id?: string; p_body: string; p_mission: string; p_parent?: string }
+        Returns: string
+      }
+      mission_comment_delete: { Args: { p_id: string }; Returns: undefined }
+      mission_deliverable_review: {
+        Args: { p_decision: string; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      mission_deliverable_submit: {
+        Args: {
+          p_agent_id?: string
+          p_content: string
+          p_kind: string
+          p_mission: string
+          p_summary?: string
+          p_title: string
+        }
+        Returns: string
+      }
+      mission_schedule_delete: { Args: { p_id: string }; Returns: undefined }
+      mission_schedule_save: { Args: { p_data: Json; p_id: string | null }; Returns: string }
+      mission_schedule_set_enabled: {
+        Args: { p_enabled: boolean; p_id: string }
+        Returns: undefined
+      }
+      mission_schedules_run_due: { Args: Record<PropertyKey, never>; Returns: number }
+      mission_template_delete: { Args: { p_id: string }; Returns: undefined }
+      mission_template_from_mission: {
+        Args: { p_department_id?: string; p_mission: string; p_name: string }
+        Returns: string
+      }
+      mission_template_launch: {
+        Args: { p_due_at?: string; p_template: string }
+        Returns: string
+      }
+      mission_template_save: { Args: { p_data: Json; p_id: string | null }; Returns: string }
       mission_comment: {
         Args: { p_id: string; p_note: string }
         Returns: undefined

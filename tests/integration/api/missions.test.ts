@@ -134,6 +134,8 @@ function memoryStore(): MissionStore {
         reports: [],
         files: [],
         conversations: [],
+        deliverables: [],
+        comments: [],
       };
       sync(mission);
       log(mission, "created", null, "draft", "Mission créée.");

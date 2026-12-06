@@ -8,6 +8,7 @@ import {
   type MissionConversationRef,
   type MissionCounts,
   type MissionCreate,
+  type MissionDeliverable,
   type MissionEvent,
   type MissionFileRef,
   type MissionList,
@@ -15,6 +16,7 @@ import {
   type MissionReportRef,
   type MissionStatus,
   type MissionStatusChange,
+  type MissionThreadComment,
   type MissionSummary,
   type MissionUpdate,
 } from "@primeo/shared";
@@ -232,7 +234,15 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
       const row = unwrap(await client.from("missions").select("*").eq("id", id).maybeSingle());
       if (!row) return null;
 
-      const [assignments, eventRows, reportRows, linkRows, conversationRows] = await Promise.all([
+      const [
+        assignments,
+        eventRows,
+        reportRows,
+        linkRows,
+        conversationRows,
+        deliverableRows,
+        commentRows,
+      ] = await Promise.all([
         assignmentsOf([id]),
         client
           .from("mission_events")
@@ -261,6 +271,20 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
           .order("last_message_at", { ascending: false, nullsFirst: false })
           .limit(20)
           .then(unwrap),
+        client
+          .from("mission_deliverables")
+          .select("*")
+          .eq("mission_id", id)
+          .order("version", { ascending: false })
+          .limit(50)
+          .then(unwrap),
+        client
+          .from("mission_comments")
+          .select("*")
+          .eq("mission_id", id)
+          .order("created_at", { ascending: true })
+          .limit(500)
+          .then(unwrap),
       ]);
 
       const fileIds = (linkRows ?? []).map((link) => link.file_id);
@@ -280,6 +304,11 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
           row.created_by_user_id,
           row.validated_by_user_id,
           ...events.map((event) => event.actor_user_id),
+          ...(deliverableRows ?? []).flatMap((d) => [
+            d.submitted_by_user_id,
+            d.reviewed_by_user_id,
+          ]),
+          ...(commentRows ?? []).map((c) => c.author_user_id),
         ].filter((value): value is string => Boolean(value)),
       );
       const agentNames = await names(
@@ -287,6 +316,8 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
         [
           ...events.map((event) => event.actor_agent_id),
           ...(reportRows ?? []).map((report) => report.author_agent_id),
+          ...(deliverableRows ?? []).map((d) => d.author_agent_id),
+          ...(commentRows ?? []).map((c) => c.author_agent_id),
         ].filter((value): value is string => Boolean(value)),
       );
 
@@ -328,6 +359,39 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
         lastMessageAt: isoOrNull(c.last_message_at),
       }));
 
+      const deliverables: MissionDeliverable[] = (deliverableRows ?? []).map((d) => ({
+        id: d.id,
+        missionId: d.mission_id,
+        version: d.version,
+        kind: d.kind as MissionDeliverable["kind"],
+        title: d.title,
+        content: d.content,
+        status: d.status as MissionDeliverable["status"],
+        authorName: d.author_agent_id ? (agentNames.get(d.author_agent_id) ?? null) : null,
+        submittedByName: d.submitted_by_user_id
+          ? (userNames.get(d.submitted_by_user_id) ?? null)
+          : null,
+        reviewNote: d.review_note,
+        reviewedByName: d.reviewed_by_user_id
+          ? (userNames.get(d.reviewed_by_user_id) ?? null)
+          : null,
+        reviewedAt: isoOrNull(d.reviewed_at),
+        createdAt: iso(d.created_at),
+      }));
+      const comments: MissionThreadComment[] = (commentRows ?? []).map((c) => ({
+        id: c.id,
+        missionId: c.mission_id,
+        parentId: c.parent_id,
+        authorType: c.author_type as "user" | "agent",
+        authorName:
+          (c.author_agent_id ? agentNames.get(c.author_agent_id) : undefined) ??
+          (c.author_user_id ? userNames.get(c.author_user_id) : undefined) ??
+          "Inconnu",
+        authorAgentId: c.author_agent_id,
+        body: c.body,
+        createdAt: iso(c.created_at),
+      }));
+
       return {
         ...toSummary(row, assignments.get(id) ?? []),
         description: row.description,
@@ -350,6 +414,8 @@ export function createMissionStore(client: TypedSupabaseClient): MissionStore {
         reports,
         files,
         conversations,
+        deliverables,
+        comments,
       };
     },
 

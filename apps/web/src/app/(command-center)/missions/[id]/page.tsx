@@ -9,12 +9,18 @@ import { fetchAgents } from "@/services/agents/api";
 import { ApiError } from "@/services/api/client";
 import {
   changeMissionStatusAction,
-  commentMissionAction,
   deleteMissionAction,
   setMissionAssignmentsAction,
   updateMissionAction,
 } from "@/services/missions/actions";
 import { fetchMission } from "@/services/missions/api";
+import {
+  deleteThreadCommentAction,
+  postThreadCommentAction,
+  reviewDeliverableAction,
+  submitDeliverableAction,
+  templateFromMissionAction,
+} from "@/services/missions/operations-actions";
 import { fetchProfile } from "@/services/profile/api";
 
 export const metadata = moduleMetadata("missions");
@@ -64,8 +70,15 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
           update: updateMissionAction.bind(null, id),
           assign: setMissionAssignmentsAction.bind(null, id),
           changeStatus: changeMissionStatusAction.bind(null, id),
-          comment: commentMissionAction.bind(null, id),
           remove: deleteMissionAction.bind(null, id),
+          submitDeliverable: submitDeliverableAction.bind(null, id),
+          reviewDeliverable: (deliverableId, body) =>
+            reviewDeliverableAction(deliverableId, id, body),
+          saveAsTemplate: templateFromMissionAction.bind(null, id),
+          discussion: {
+            post: postThreadCommentAction.bind(null, id),
+            remove: (commentId) => deleteThreadCommentAction(commentId, id),
+          },
         }}
       />
     </div>

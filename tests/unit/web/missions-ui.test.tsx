@@ -112,6 +112,8 @@ const mission = (over: Partial<Mission> = {}): Mission => ({
   reports: [],
   files: [],
   conversations: [],
+  deliverables: [],
+  comments: [],
   ...over,
 });
 
@@ -215,36 +217,132 @@ describe("détail d'une mission", () => {
     update: vi.fn().mockResolvedValue(ok(mission())),
     assign: vi.fn().mockResolvedValue(ok(mission())),
     changeStatus: vi.fn().mockResolvedValue(ok(mission())),
-    comment: vi.fn().mockResolvedValue(ok(mission())),
     remove: vi.fn().mockResolvedValue(ok(null)),
+    submitDeliverable: vi.fn().mockResolvedValue(ok({ id: MISSION_ID })),
+    reviewDeliverable: vi.fn().mockResolvedValue(ok(null)),
+    saveAsTemplate: vi.fn().mockResolvedValue(ok({})),
+    discussion: {
+      post: vi.fn().mockResolvedValue(ok({ id: MISSION_ID })),
+      remove: vi.fn().mockResolvedValue(ok(null)),
+    },
   });
+  const DELIVERABLE = {
+    id: "22222222-3333-4444-8555-666666666666",
+    missionId: MISSION_ID,
+    version: 1,
+    kind: "report" as const,
+    title: "Rapport T1",
+    content: "Contenu du rapport",
+    status: "submitted" as const,
+    authorName: "Clara Finance",
+    submittedByName: "Ada PDG",
+    reviewNote: null,
+    reviewedByName: null,
+    reviewedAt: null,
+    createdAt: iso,
+  };
 
   it("présente description, directeurs, historique et la frise du cycle de vie", async () => {
     const { container } = wrap(
       <MissionDetail mission={mission()} agents={[]} canManage actions={actions()} />,
     );
     expect(screen.getByText("Description détaillée")).toBeTruthy();
-    expect(screen.getByText("Clara Finance")).toBeTruthy();
+    expect(screen.getAllByText("Clara Finance").length).toBeGreaterThan(0);
     expect(screen.getByText("Mission créée")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Cycle de vie" })).toBeTruthy();
     await expectNoA11yViolations(container);
   });
 
-  it("exige le livrable avant de soumettre, puis envoie le changement de statut", async () => {
+  it("« Soumettre le livrable » ouvre la remise d'un livrable structuré", async () => {
+    const user = userEvent.setup();
+    const a = actions();
+    wrap(
+      <MissionDetail
+        mission={mission({
+          assignees: [
+            { agentId: AGENT_A, displayName: "Clara Finance", title: "CFO", role: "lead" },
+          ],
+        })}
+        agents={[]}
+        canManage
+        actions={a}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Soumettre le livrable" }));
+    const dialog = await screen.findByRole("dialog", { name: "Remettre un livrable" });
+    expect(a.changeStatus).not.toHaveBeenCalled();
+    await user.type(within(dialog).getByLabelText("Titre"), "Plan de lancement");
+    await user.type(within(dialog).getByLabelText("Contenu"), "Les étapes du plan");
+    await user.click(within(dialog).getByRole("button", { name: "Remettre pour validation" }));
+    await waitFor(() => expect(a.submitDeliverable).toHaveBeenCalled());
+    expect(a.submitDeliverable.mock.calls[0]![0]).toMatchObject({
+      kind: "report",
+      title: "Plan de lancement",
+      content: "Les étapes du plan",
+      agentId: null,
+    });
+  });
+
+  it("présente les livrables remis et la décision du PDG sur une mission à valider", async () => {
+    const user = userEvent.setup();
+    const a = actions();
+    wrap(
+      <MissionDetail
+        mission={mission({
+          status: "awaiting_approval",
+          allowedTransitions: ["validated", "in_progress"],
+          deliverables: [DELIVERABLE],
+        })}
+        agents={[]}
+        canManage
+        actions={a}
+      />,
+    );
+    expect(screen.getByText("Rapport T1")).toBeTruthy();
+    expect(screen.getByTestId("deliverable-content").textContent).toBe("Contenu du rapport");
+    await user.click(screen.getAllByRole("button", { name: "Valider le livrable" }).at(-1)!);
+    await waitFor(() =>
+      expect(a.reviewDeliverable).toHaveBeenCalledWith(DELIVERABLE.id, { decision: "approve" }),
+    );
+  });
+
+  it("enregistre la mission comme modèle", async () => {
     const user = userEvent.setup();
     const a = actions();
     wrap(<MissionDetail mission={mission()} agents={[]} canManage actions={a} />);
-    await user.click(screen.getByRole("button", { name: "Soumettre le livrable" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Confirmer" }));
-    expect(a.changeStatus).not.toHaveBeenCalled();
-    await user.type(within(dialog).getByLabelText(/Livrable remis/), "Plan remis");
-    await user.click(within(dialog).getByRole("button", { name: "Confirmer" }));
-    await waitFor(() => expect(a.changeStatus).toHaveBeenCalled());
-    expect(a.changeStatus.mock.calls[0]![0]).toMatchObject({
-      to: "awaiting_approval",
-      resultSummary: "Plan remis",
-    });
+    await user.click(screen.getByRole("button", { name: "Enregistrer comme modèle" }));
+    const dialog = await screen.findByRole("dialog", { name: "Enregistrer comme modèle" });
+    const name = within(dialog).getByLabelText("Nom du modèle");
+    await user.clear(name);
+    await user.type(name, "Lancement type");
+    await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(a.saveAsTemplate).toHaveBeenCalledWith({ name: "Lancement type" }));
+  });
+
+  it("affiche la discussion de la mission et propose de publier", () => {
+    wrap(
+      <MissionDetail
+        mission={mission({
+          comments: [
+            {
+              id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              missionId: MISSION_ID,
+              parentId: null,
+              authorType: "user",
+              authorName: "Ada PDG",
+              authorAgentId: null,
+              body: "Où en est-on ?",
+              createdAt: iso,
+            },
+          ],
+        })}
+        agents={[]}
+        canManage
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("Où en est-on ?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Publier" })).toBeTruthy();
   });
 
   it("masque toutes les actions sans droit de gestion", () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { missionDeliverableSchema, missionThreadCommentSchema } from "./mission-threads";
 
 const isoDateTime = z.iso.datetime({ offset: true });
 
@@ -383,6 +384,10 @@ export const missionSchema = missionSummarySchema
     reports: z.array(missionReportRefSchema),
     files: z.array(missionFileRefSchema),
     conversations: z.array(missionConversationRefSchema),
+    /** Livrables remis, du plus récent au plus ancien. */
+    deliverables: z.array(missionDeliverableSchema),
+    /** Commentaires du fil de discussion (racines et réponses). */
+    comments: z.array(missionThreadCommentSchema),
   })
   .meta({ id: "Mission" });
 export type Mission = z.infer<typeof missionSchema>;
