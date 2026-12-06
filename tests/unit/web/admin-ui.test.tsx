@@ -12,10 +12,8 @@ import {
 } from "../../../apps/web/src/components/settings/access-panel";
 import { ConfigurationPanel } from "../../../apps/web/src/components/settings/configuration-panel";
 import { FilesPanel, formatSize } from "../../../apps/web/src/components/files/files-panel";
-import {
-  SettingsNav,
-  visibleSections,
-} from "../../../apps/web/src/components/settings/settings-nav";
+import { visibleSections } from "../../../apps/web/src/components/settings/sections";
+import { SettingsNav } from "../../../apps/web/src/components/settings/settings-nav";
 import { expectNoA11yViolations } from "../ui/a11y";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/access" }));

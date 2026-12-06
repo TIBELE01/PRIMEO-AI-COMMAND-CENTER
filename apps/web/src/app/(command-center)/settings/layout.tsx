@@ -1,6 +1,7 @@
 import { PageHeader } from "@primeo/ui";
 import type { ReactNode } from "react";
-import { SettingsNav, visibleSections } from "@/components/settings/settings-nav";
+import { visibleSections } from "@/components/settings/sections";
+import { SettingsNav } from "@/components/settings/settings-nav";
 import { fetchAccess } from "@/services/access/api";
 
 export default async function SettingsLayout({ children }: { children: ReactNode }) {

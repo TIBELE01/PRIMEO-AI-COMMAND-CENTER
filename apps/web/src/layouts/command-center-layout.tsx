@@ -6,6 +6,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationsProvider } from "@/components/notifications/notifications-provider";
 import { MobileNav } from "@/components/shell/mobile-nav";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { SidebarNav } from "@/components/shell/sidebar-nav";
 import { TopbarBreadcrumb } from "@/components/shell/topbar-breadcrumb";
 import { UserMenu, type ShellUser } from "@/components/shell/user-menu";
@@ -65,6 +66,7 @@ export function CommandCenterLayout({
                     </div>
                   </div>
                   <div className="flex items-center gap-1 sm:gap-2">
+                    <ThemeToggle />
                     <NotificationBell />
                     <UserMenu user={user} />
                   </div>
