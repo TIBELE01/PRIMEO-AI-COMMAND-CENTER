@@ -48,3 +48,9 @@ export {
   type ToolInfo,
   type ToolMatrixStore,
 } from "./jobs";
+export { createGovernanceStore, toApproval, type GovernanceStore } from "./governance";
+export {
+  createKnowledgeIndexStore,
+  type KnowledgeIndexStore,
+  type PendingKnowledgeSource,
+} from "./knowledge";

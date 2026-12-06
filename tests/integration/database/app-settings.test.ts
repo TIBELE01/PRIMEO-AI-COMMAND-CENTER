@@ -32,9 +32,12 @@ describe.skipIf(!TEST_DATABASE_URL)("Configuration dynamique — garanties de la
       "feature_flag",
       "feature_flag",
       "feature_flag",
+      "feature_flag",
       "preference",
       "preference",
       "schedule",
+      "threshold",
+      "threshold",
       "threshold",
       "threshold",
       "threshold",
@@ -158,7 +161,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Configuration dynamique — garanties de la
         const watcher = await insertUser(db.client, "observer");
         await asUser(watcher);
         const { rowCount } = await db.client.query("select * from public.app_settings");
-        expect(rowCount).toBe(9);
+        expect(rowCount).toBe(12);
         await setting("feature.agent_execution", true);
       }),
     ).rejects.toThrow(/Permission requise : settings.manage/);

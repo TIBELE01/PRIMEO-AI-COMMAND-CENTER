@@ -61,8 +61,9 @@ describe.skipIf(!TEST_DATABASE_URL)("Exécution des agents — garanties de la b
         "select public.agent_record_usage($1, null, 'deepseek', 'm', 10, 5, 120, true)",
         [agent],
       );
+      // Le fournisseur réel est conservé (la migration P60 ne le range plus sous « other »).
       expect((await db.client.query("select provider from public.ai_usage")).rows[0].provider).toBe(
-        "other",
+        "deepseek",
       );
 
       await db.client.query(

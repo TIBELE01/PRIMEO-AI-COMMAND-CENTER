@@ -1,5 +1,6 @@
 import type { AIEngine } from "@primeo/ai-engine";
 import {
+  createRuntimeExtensions,
   invokeAgent,
   type InvocationPorts,
   type ToolRegistry,
@@ -11,6 +12,7 @@ import {
   createAgentStore,
   createExecutiveDirectory,
   createJobStore,
+  createKnowledgeIndexStore,
   createMissionStore,
   createNotificationWriter,
   type AgentMemoryStore,
@@ -38,6 +40,7 @@ export function createInvocationPorts(deps: {
   extraServices?: Partial<ToolServices>;
 }): InvocationPorts {
   const { store, memory, runtime, engine, registry } = deps;
+  const extensions = createRuntimeExtensions(runtime);
   return {
     getAgent: (id) => store.get(id),
     getGrants: (agentId) => runtime.getGrants(agentId),
@@ -45,7 +48,10 @@ export function createInvocationPorts(deps: {
     runtime,
     engine,
     registry,
+    knowledge: extensions.knowledge,
+    budget: extensions.budget,
     services: {
+      ...extensions.services,
       queryDataset: (query) => runtime.queryDataset(query),
       readFileText: (fileId, max) => runtime.readFileText(fileId, max),
       createMission: (input) => runtime.createMission(input),
@@ -130,6 +136,9 @@ export function createJobRuntime(deps: {
       const services = createBackgroundToolServices({ client, publisher });
       return services.publishReport!({ ...input, missionId: null });
     },
+    knowledge: createKnowledgeIndexStore(client),
+    readDocument: async (fileId, maxChars) => runtimeStore.readFileText(fileId, maxChars),
+    budgetStatus: () => runtimeStore.budgetStatus(),
   });
   const runner = new JobRunner(jobs, handlers, {
     workerId: deps.workerId,

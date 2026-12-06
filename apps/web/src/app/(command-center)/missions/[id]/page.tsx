@@ -1,11 +1,13 @@
 import { idParamsSchema } from "@primeo/shared";
 import { Card, PageHeader } from "@primeo/ui";
 import { notFound } from "next/navigation";
+import { CoordinationPanel } from "@/components/missions/coordination-panel";
 import { MissionDetail } from "@/components/missions/mission-detail";
 import { SettingsLoadError } from "@/components/settings/load-error";
 import { moduleMetadata } from "@/config/modules";
 import { fetchAccess } from "@/services/access/api";
 import { fetchAgents } from "@/services/agents/api";
+import { fetchCoordination } from "@/services/governance/api";
 import { ApiError } from "@/services/api/client";
 import {
   changeMissionStatusAction,
@@ -44,10 +46,11 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const [access, agents, profile] = await Promise.all([
+  const [access, agents, profile, coordination] = await Promise.all([
     fetchAccess().catch(() => null),
     fetchAgents().catch(() => null),
     fetchProfile().catch(() => null),
+    fetchCoordination(id).catch(() => null),
   ]);
   const canManage = access?.permissions.includes("missions.manage") ?? false;
 
@@ -80,6 +83,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
           },
         }}
       />
+      {coordination ? <CoordinationPanel coordination={coordination} /> : null}
     </div>
   );
 }

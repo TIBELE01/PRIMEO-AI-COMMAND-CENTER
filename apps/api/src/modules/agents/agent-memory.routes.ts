@@ -6,7 +6,11 @@ import {
   estimateTokens,
   resolveAgentModel,
 } from "@primeo/agent-system";
-import type { AgentMemoryStore, AgentStore } from "@primeo/integrations/supabase";
+import type {
+  AgentMemoryStore,
+  AgentRuntimeStore,
+  AgentStore,
+} from "@primeo/integrations/supabase";
 import {
   AppError,
   compactionReportSchema,
@@ -34,8 +38,13 @@ const memoryParamsSchema = z.object({ id: z.uuid(), memoryId: z.uuid() });
 export const registerAgentMemoryRoutes: ApiModule<{
   createStore: AgentStoreFactory;
   createMemoryStore: MemoryStoreFactory;
+  createRuntimeStore: (accessToken: string) => AgentRuntimeStore;
   engine: AIEngine;
-}> = (app, { requireUser, requirePermission }, { createStore, createMemoryStore, engine }) => {
+}> = (
+  app,
+  { requireUser, requirePermission },
+  { createStore, createMemoryStore, createRuntimeStore, engine },
+) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Agents IA"];
   const agentOf = async (store: AgentStore, id: string) => {
@@ -199,7 +208,17 @@ export const registerAgentMemoryRoutes: ApiModule<{
       }
       return compactMemory({
         store: createMemoryStore(user.accessToken),
-        summarizer: createAiSummarizer(engine, chosen),
+        summarizer: createAiSummarizer(engine, chosen, {
+          // Le résumé coûte des jetons : il est compté dans la consommation d'IA (P60).
+          onUsage: (usage) =>
+            createRuntimeStore(user.accessToken).recordUsage({
+              agentId: agent.id,
+              missionId: null,
+              operation: "memory_summary",
+              succeeded: true,
+              ...usage,
+            }),
+        }),
         agentId: agent.id,
         agentName: agent.displayName,
         force: request.body.force,

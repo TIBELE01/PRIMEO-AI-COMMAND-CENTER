@@ -104,7 +104,7 @@ export type InvokeRequest = z.infer<typeof invokeRequestSchema>;
 
 export const toolCallReportSchema = z.object({
   tool: z.string(),
-  status: z.enum(["ok", "error", "pending_approval", "denied"]),
+  status: z.enum(["ok", "error", "pending_approval", "denied", "simulated"]),
   summary: z.string(),
 });
 export type ToolCallReport = z.infer<typeof toolCallReportSchema>;

@@ -80,6 +80,7 @@ export interface AgentRuntimeStore {
     missionId: string | null;
     provider: string;
     model: string;
+    operation?: string | undefined;
     inputTokens: number;
     outputTokens: number;
     latencyMs: number;
@@ -127,6 +128,142 @@ export interface AgentRuntimeStore {
     rationale: string | null;
     proposedAction: Record<string, unknown>;
   }): Promise<{ id: string }>;
+  /** Journal et limites des appels d'outils (P56). */
+  toolJournal(): RuntimeToolJournal;
+  raiseBlocker(input: {
+    agentId: string;
+    missionId: string | null;
+    kind: string;
+    title: string;
+    description: string;
+    question: string;
+    options: string[];
+    blockMission: boolean;
+  }): Promise<{
+    approvalId: string;
+    reference: string;
+    duplicate: boolean;
+    missionBlocked: boolean;
+  }>;
+  getDecisionFeedback(
+    agentId: string,
+    missionId: string | null,
+  ): Promise<RuntimeDecisionFeedback[]>;
+  /** `embedding` : littéral pgvector « [0.1,…] » calculé par l'appelant. */
+  searchKnowledge(input: {
+    agentId: string | null;
+    query: string;
+    embedding: string;
+    limit: number;
+    types?: string[] | undefined;
+  }): Promise<RuntimeKnowledgeHit[]>;
+  postMissionExchange(input: {
+    agentId: string;
+    missionId: string;
+    kind: string;
+    toAgent: string | null;
+    subject: string;
+    content: string;
+    replyToId: number | null;
+  }): Promise<{ id: number; remaining: number }>;
+  getCoordination(missionId: string, agentId: string | null): Promise<RuntimeCoordination | null>;
+  budgetStatus(): Promise<RuntimeBudgetStatus>;
+}
+
+export interface RuntimeToolJournalEntry {
+  agentId: string;
+  missionId: string | null;
+  conversationId: string | null;
+  tool: string;
+  capability: string;
+  effect: "read" | "write";
+  input: unknown;
+}
+
+export interface RuntimeToolJournal {
+  begin(
+    entry: RuntimeToolJournalEntry & { mode: "dry_run" | "real" },
+  ): Promise<{ allowed: true; id: number } | { allowed: false; id: number | null; reason: string }>;
+  finish(
+    id: number,
+    result: {
+      status: "ok" | "error" | "denied" | "pending_approval" | "simulated" | "simulation_failed";
+      summary: string;
+      error?: string | undefined;
+      durationMs: number;
+      approvalId?: string | undefined;
+    },
+  ): Promise<void>;
+  denied(
+    entry: RuntimeToolJournalEntry & { status: "denied" | "error"; message: string },
+  ): Promise<void>;
+}
+
+export interface RuntimeDecisionFeedback {
+  reference: string;
+  title: string;
+  status: string;
+  escalation: boolean;
+  question: string | null;
+  comment: string | null;
+  decidedAt: string;
+}
+
+export interface RuntimeKnowledgeHit {
+  id: number;
+  sourceType: string;
+  sourceId: string;
+  title: string;
+  content: string;
+  score: number;
+}
+
+export interface RuntimeCoordination {
+  limits: Record<string, number>;
+  team: {
+    agentId: string;
+    name: string;
+    title: string;
+    role: "lead" | "contributor" | "reviewer";
+    sent: number;
+  }[];
+  total: number;
+  exchanges: {
+    id: number;
+    kind: string;
+    subject: string;
+    content: string;
+    depth: number;
+    replyToId: number | null;
+    createdAt: string;
+    from: { id: string; name: string };
+    to: { id: string; name: string } | null;
+  }[];
+}
+
+export interface RuntimeBudgetStatus {
+  monthStart: string;
+  budgetUsd: number;
+  spentUsd: number;
+  percent: number | null;
+  alertPercent: number;
+  hardStop: boolean;
+  warning: boolean;
+  exceeded: boolean;
+}
+
+type UntypedRpc = {
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+/** Appel RPC non typé : les fonctions P56–P60 sont absentes des types générés tant qu'on ne les régénère pas. */
+export async function callRpc<T>(
+  client: TypedSupabaseClient,
+  fn: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const result = await (client as unknown as UntypedRpc).rpc(fn, args);
+  return unwrap(result as never) as T;
 }
 
 const TEXT_MIME = /^(text\/|application\/(json|xml|x-ndjson|csv))/;
@@ -305,20 +442,19 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
     },
 
     async recordUsage(input) {
-      unwrap(
-        await client.rpc("agent_record_usage", {
-          p_agent_id: input.agentId,
-          // @ts-expect-error la fonction accepte null (mission absente) ; le type généré l'ignore.
-          p_mission_id: input.missionId,
-          p_provider: input.provider,
-          p_model: input.model,
-          p_input_tokens: input.inputTokens,
-          p_output_tokens: input.outputTokens,
-          p_latency_ms: input.latencyMs,
-          p_succeeded: input.succeeded,
-          ...(input.errorCode ? { p_error_code: input.errorCode } : {}),
-        }),
-      );
+      await callRpc(client, "ai_record_usage", {
+        p_agent_id: input.agentId,
+        p_mission_id: input.missionId,
+        p_provider: input.provider,
+        p_model: input.model,
+        p_operation: input.operation ?? "agent_invocation",
+        p_input_tokens: input.inputTokens,
+        p_output_tokens: input.outputTokens,
+        p_latency_ms: input.latencyMs,
+        p_succeeded: input.succeeded,
+        p_error_code: input.errorCode ?? null,
+        p_cost_usd: null,
+      });
     },
 
     async recordEvent(input) {
@@ -444,6 +580,99 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
       );
       return { id: id as string };
     },
+
+    toolJournal() {
+      const entry = (e: RuntimeToolJournalEntry) => ({
+        p_agent_id: e.agentId,
+        p_mission_id: e.missionId,
+        p_conversation_id: e.conversationId,
+        p_tool: e.tool,
+        p_capability: e.capability,
+        p_effect: e.effect,
+      });
+      return {
+        async begin(e) {
+          const r = await callRpc<{ allowed: boolean; id?: number; reason?: string }>(
+            client,
+            "tool_begin",
+            { ...entry(e), p_mode: e.mode, p_input: (e.input ?? {}) as Json },
+          );
+          return r.allowed && typeof r.id === "number"
+            ? { allowed: true as const, id: r.id }
+            : { allowed: false as const, id: r.id ?? null, reason: r.reason ?? "Appel refusé." };
+        },
+        async finish(id, result) {
+          await callRpc(client, "tool_finish", {
+            p_id: id,
+            p_status: result.status,
+            p_summary: result.summary,
+            p_error: result.error ?? null,
+            p_duration_ms: Math.max(0, Math.round(result.durationMs)),
+            p_approval_id: result.approvalId ?? null,
+          });
+        },
+        async denied(e) {
+          await callRpc(client, "tool_log_denied", {
+            ...entry(e),
+            p_input: (e.input ?? {}) as Json,
+            p_status: e.status,
+            p_message: e.message,
+          });
+        },
+      };
+    },
+
+    raiseBlocker: (input) =>
+      callRpc(client, "agent_raise_blocker", {
+        p_agent_id: input.agentId,
+        p_mission_id: input.missionId,
+        p_kind: input.kind,
+        p_title: input.title,
+        p_description: input.description,
+        p_question: input.question,
+        p_options: input.options,
+        p_block_mission: input.blockMission,
+      }),
+
+    getDecisionFeedback: (agentId, missionId) =>
+      callRpc<RuntimeDecisionFeedback[]>(client, "agent_decision_feedback", {
+        p_agent_id: agentId,
+        p_mission_id: missionId,
+      }),
+
+    searchKnowledge: (input) =>
+      callRpc<RuntimeKnowledgeHit[]>(client, "knowledge_search", {
+        p_agent_id: input.agentId,
+        p_query: input.query,
+        p_embedding: input.embedding,
+        p_limit: input.limit,
+        p_types: input.types ?? null,
+      }),
+
+    async postMissionExchange(input) {
+      const r = await callRpc<{ id: number; remainingForAgent: number }>(
+        client,
+        "agent_mission_exchange",
+        {
+          p_agent_id: input.agentId,
+          p_mission_id: input.missionId,
+          p_kind: input.kind,
+          p_to_agent_id: input.toAgent,
+          p_subject: input.subject,
+          p_content: input.content,
+          p_reply_to_id: input.replyToId,
+        },
+      );
+      return { id: r.id, remaining: r.remainingForAgent };
+    },
+
+    getCoordination: (missionId, agentId) =>
+      callRpc<RuntimeCoordination | null>(client, "mission_coordination", {
+        p_mission_id: missionId,
+        p_agent_id: agentId,
+      }),
+
+    budgetStatus: () => callRpc<RuntimeBudgetStatus>(client, "ai_budget_status"),
   };
 }
 

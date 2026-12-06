@@ -28,3 +28,13 @@ export { createOpenAIProvider, OPENAI_PROVIDER_ID } from "./providers/openai/ope
 export { assertUsable, UnusableResponseError } from "./response-handler/guards";
 export { parseToolArguments } from "./response-handler/tool-arguments";
 export type * from "./types";
+export {
+  cosineSimilarity,
+  EMBEDDING_DIMENSIONS,
+  HashingEmbedder,
+  normalizeText,
+  toVectorLiteral,
+  tokenize,
+  type Embedder,
+} from "./memory/embedder";
+export { chunkText, type Chunk, type ChunkOptions } from "./memory/chunker";

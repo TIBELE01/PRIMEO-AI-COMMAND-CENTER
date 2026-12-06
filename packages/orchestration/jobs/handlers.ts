@@ -7,7 +7,12 @@ import {
   type JobKind,
   type NotificationDraft,
 } from "@primeo/shared";
-import type { JobStore } from "@primeo/integrations/supabase";
+import { chunkText, HashingEmbedder, toVectorLiteral, type Embedder } from "@primeo/ai-engine";
+import type {
+  JobStore,
+  KnowledgeIndexStore,
+  RuntimeBudgetStatus,
+} from "@primeo/integrations/supabase";
 import { OrchestrationError, type Orchestrator } from "../engine/orchestrator";
 import { findGeneralDirector } from "../engine/router";
 import type { JobHandler } from "./runner";
@@ -26,7 +31,15 @@ export interface HandlerDeps {
     reportType: "daily" | "weekly" | "monthly";
   }): Promise<{ id: string }>;
   listAgents: () => Promise<AgentSummary[]>;
+  /** Mémoire longue durée (P58). */
+  knowledge: KnowledgeIndexStore;
+  readDocument(fileId: string, maxChars: number): Promise<{ text: string } | null>;
+  embedder?: Embedder;
+  /** Budget IA du mois (P60). */
+  budgetStatus(): Promise<RuntimeBudgetStatus>;
 }
+
+const KNOWLEDGE_BATCH = 25;
 
 const PERIOD_LABELS = { daily: "quotidien", weekly: "hebdomadaire", monthly: "mensuel" } as const;
 const REPORT_INDICATORS: Indicator[] = [
@@ -46,6 +59,7 @@ const frDate = (date: Date): string =>
   });
 
 export function createJobHandlers(deps: HandlerDeps): Record<JobKind, JobHandler> {
+  const embedder = deps.embedder ?? new HashingEmbedder();
   return {
     async orchestrate({ job, trace, signal }) {
       const outcome = await deps.orchestrator.run(job.payload.request, trace, { signal });
@@ -173,6 +187,99 @@ export function createJobHandlers(deps: HandlerDeps): Record<JobKind, JobHandler
         });
       }
       return { count: report.count, findings: report.findings.slice(0, 50) };
+    },
+
+    async knowledge_index({ trace }) {
+      const pending = await deps.knowledge.pending(KNOWLEDGE_BATCH);
+      let indexed = 0;
+      let chunkTotal = 0;
+      const failures: string[] = [];
+      for (const source of pending) {
+        try {
+          let text = source.text;
+          if (text === null && source.file_id) {
+            text = (await deps.readDocument(source.file_id, 60_000))?.text ?? null;
+          }
+          const chunks = text ? chunkText(text) : [];
+          // Même sans texte exploitable, la source est enregistrée (0 fragment) : elle ne revient pas à chaque passage.
+          chunkTotal += await deps.knowledge.replace({
+            sourceType: source.source_type,
+            sourceId: source.source_id,
+            hash: source.source_hash,
+            title: source.title,
+            agentIds: source.agent_ids,
+            chunks: chunks.map((chunk) => ({
+              index: chunk.index,
+              content: chunk.content,
+              embedding: toVectorLiteral(embedder.embed(`${source.title}\n${chunk.content}`)),
+            })),
+          });
+          indexed += 1;
+        } catch (error) {
+          failures.push(
+            `${source.source_type}/${source.source_id} : ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
+      const pruned = await deps.knowledge.prune();
+      await trace.info(
+        "indexation",
+        `${indexed} source(s) indexée(s), ${chunkTotal} fragment(s), ${pruned} retirée(s).`,
+        {
+          failures: failures.slice(0, 10),
+        },
+      );
+      if (pending.length > 0 && indexed === 0) {
+        throw new OrchestrationError(
+          `Aucune source n'a pu être indexée : ${failures[0] ?? "erreur inconnue"}`,
+          true,
+        );
+      }
+      return {
+        indexed,
+        chunks: chunkTotal,
+        pruned,
+        failed: failures.length,
+        backlog: pending.length === KNOWLEDGE_BATCH,
+        embedder: embedder.name,
+      };
+    },
+
+    async budget_check({ trace }) {
+      const status = await deps.budgetStatus();
+      await trace.info(
+        "budget",
+        `Dépense du mois : ${status.spentUsd} $ sur ${status.budgetUsd} $ (${status.percent ?? "—"} %).`,
+      );
+      const month = status.monthStart.slice(0, 7);
+      let alerted: "none" | "warning" | "exceeded" = "none";
+      if (status.budgetUsd > 0 && status.exceeded) {
+        alerted = "exceeded";
+        await deps.notify({
+          type: "alert",
+          severity: "critical",
+          title: "Budget IA du mois dépassé",
+          body: `${status.spentUsd} $ dépensés pour un budget de ${status.budgetUsd} $.${status.hardStop ? " L'arrêt strict est activé : les appels aux modèles sont suspendus." : ""}`,
+          linkPath: "/operations/costs",
+          dedupeKey: `ai-budget:exceeded:${month}`,
+        });
+      } else if (status.budgetUsd > 0 && status.warning) {
+        alerted = "warning";
+        await deps.notify({
+          type: "alert",
+          severity: "warning",
+          title: `Budget IA : ${status.percent} % consommé`,
+          body: `${status.spentUsd} $ dépensés sur ${status.budgetUsd} $ ce mois-ci.`,
+          linkPath: "/operations/costs",
+          dedupeKey: `ai-budget:warning:${month}`,
+        });
+      }
+      return {
+        spentUsd: status.spentUsd,
+        budgetUsd: status.budgetUsd,
+        percent: status.percent,
+        alerted,
+      };
     },
   };
 }

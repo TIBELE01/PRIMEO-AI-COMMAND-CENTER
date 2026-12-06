@@ -7,7 +7,7 @@ import {
 import { z } from "zod";
 import { hostAllowed } from "./policy";
 import { ToolRegistry } from "./registry";
-import type { AgentTool } from "./types";
+import { BLOCKER_KINDS, EXCHANGE_KINDS, type AgentTool, type DryRunReport } from "./types";
 
 const MAX_ROWS = 50;
 const MAX_FILE_CHARS = 20_000;
@@ -102,6 +102,20 @@ const createTask: AgentTool<
       input.dueAt ? ` (échéance ${input.dueAt.slice(0, 10)})` : ""
     }`,
   }),
+  async dryRun(input, { agentId }): Promise<DryRunReport> {
+    const effects = [
+      `Créerait la mission « ${input.title} » (priorité ${input.priority ?? "normal"}), dont tu serais le responsable.`,
+    ];
+    if (input.dueAt && Date.parse(input.dueAt) < Date.now()) {
+      return {
+        ok: false,
+        summary: "L'échéance demandée est déjà passée : corrige la date.",
+        effects: [],
+      };
+    }
+    void agentId;
+    return { ok: true, summary: effects[0]!, effects };
+  },
   async execute(input, { services, agentId }) {
     const mission = await services.createMission({
       agentId,
@@ -229,6 +243,26 @@ const sendNotification: AgentTool<
     title: `Notifier le PDG : ${input.title}`,
     summary: input.body,
   }),
+  async dryRun(input, { services }): Promise<DryRunReport> {
+    if (!services.sendNotification) {
+      return {
+        ok: false,
+        summary: "L'envoi de notifications n'est pas disponible ici.",
+        effects: [],
+      };
+    }
+    const effects = [
+      `Enverrait « ${input.title} » (${input.severity ?? "info"}) à tous les dirigeants actifs.`,
+    ];
+    return {
+      ok: true,
+      summary: effects[0]!,
+      effects,
+      ...(input.severity === "critical"
+        ? { warnings: ["Niveau critique : réservé aux urgences."] }
+        : {}),
+    };
+  },
   async execute(input, { services, agentId, missionId }) {
     if (!services.sendNotification)
       throw new Error("L'envoi de notifications n'est pas disponible ici.");
@@ -288,6 +322,26 @@ const generateReport: AgentTool<
     title: `Publier le rapport : ${input.title}`,
     summary: input.summary,
   }),
+  async dryRun(input, { services }): Promise<DryRunReport> {
+    if (!services.publishReport) {
+      return {
+        ok: false,
+        summary: "La publication de rapports n'est pas disponible ici.",
+        effects: [],
+      };
+    }
+    const effects = [
+      `Publierait le rapport « ${input.title} » (${input.reportType ?? "ad_hoc"}, ${input.content.length} caractères) dans la bibliothèque.`,
+    ];
+    return {
+      ok: true,
+      summary: effects[0]!,
+      effects,
+      ...(input.content.length > 40_000
+        ? { warnings: ["Rapport très long : pense à le synthétiser."] }
+        : {}),
+    };
+  },
   async execute(input, { services, agentId, missionId }) {
     if (!services.publishReport)
       throw new Error("La publication de rapports n'est pas disponible ici.");
@@ -336,6 +390,182 @@ const httpFetch: AgentTool<
   },
 };
 
+const raiseBlocker: AgentTool<
+  {
+    kind: (typeof BLOCKER_KINDS)[number];
+    title: string;
+    description: string;
+    question: string;
+    options?: string[] | undefined;
+    blockMission?: boolean | undefined;
+  },
+  { approvalId: string; reference: string; duplicate: boolean; missionBlocked: boolean }
+> = {
+  name: "raise_blocker",
+  capability: "escalation.raise",
+  title: "Signaler un blocage",
+  description:
+    "Signale un blocage et demande l'intervention du PDG via la file d'approbations. À utiliser quand la demande est ambiguë, " +
+    "quand tu n'es pas sûr d'une décision engageante, quand l'action sort de ton périmètre, quand une information manque, " +
+    "quand une action est risquée ou quand deux consignes se contredisent. Pose une question précise, avec des options si possible. " +
+    "Ne devine pas : signale. Si tu es affecté à une mission, celle-ci est mise en pause jusqu'à la réponse.",
+  effect: "read",
+  input: z.object({
+    kind: z
+      .enum(BLOCKER_KINDS)
+      .describe(
+        "ambiguous (demande ambiguë) · uncertain (incertitude sur une décision) · out_of_scope (hors périmètre) · missing_information · risk · conflict (consignes contradictoires).",
+      ),
+    title: z.string().trim().min(3).max(200).describe("Intitulé court du blocage."),
+    description: z
+      .string()
+      .trim()
+      .min(10)
+      .max(4000)
+      .describe("Ce qui se passe, ce que tu as essayé."),
+    question: z
+      .string()
+      .trim()
+      .min(5)
+      .max(1000)
+      .describe("La question précise à trancher par le PDG."),
+    options: z
+      .array(z.string().trim().min(1).max(300))
+      .max(5)
+      .optional()
+      .describe("Options que tu proposes."),
+    blockMission: z
+      .boolean()
+      .optional()
+      .describe("Mettre la mission en pause jusqu'à la réponse (défaut : oui)."),
+  }),
+  output: z.object({
+    approvalId: z.uuid(),
+    reference: z.string(),
+    duplicate: z.boolean(),
+    missionBlocked: z.boolean(),
+  }),
+  async execute(input, { services, agentId, missionId }) {
+    if (!services.raiseBlocker) throw new Error("L'escalade n'est pas disponible ici.");
+    return services.raiseBlocker({
+      agentId,
+      missionId,
+      kind: input.kind,
+      title: input.title,
+      description: input.description,
+      question: input.question,
+      options: input.options ?? [],
+      blockMission: input.blockMission ?? true,
+    });
+  },
+};
+
+const searchKnowledge: AgentTool<
+  { query: string; limit?: number | undefined; types?: string[] | undefined },
+  {
+    count: number;
+    hits: { sourceType: string; title: string; content: string; score: number }[];
+  }
+> = {
+  name: "search_knowledge",
+  capability: "knowledge.search",
+  title: "Consulter la mémoire longue durée",
+  description:
+    "Recherche dans la mémoire longue durée de Primeo (conversations, missions, décisions du PDG, documents, mémoires) " +
+    "les passages les plus proches de ta question. À utiliser avant de répondre sur un sujet déjà traité.",
+  effect: "read",
+  input: z.object({
+    query: z.string().trim().min(3).max(500).describe("Question ou mots-clés."),
+    limit: z.number().int().min(1).max(10).optional(),
+    types: z
+      .array(z.enum(["conversation", "mission", "decision", "document", "memory"]))
+      .max(5)
+      .optional(),
+  }),
+  output: z.object({
+    count: z.number().int(),
+    hits: z.array(
+      z.object({
+        sourceType: z.string(),
+        title: z.string(),
+        content: z.string(),
+        score: z.number(),
+      }),
+    ),
+  }),
+  async execute(input, { services, agentId }) {
+    if (!services.searchKnowledge)
+      throw new Error("La mémoire longue durée n'est pas disponible ici.");
+    const hits = await services.searchKnowledge({
+      agentId,
+      query: input.query,
+      limit: input.limit ?? 5,
+      types: input.types,
+    });
+    return {
+      count: hits.length,
+      hits: hits.map((hit) => ({
+        sourceType: hit.sourceType,
+        title: hit.title,
+        content: hit.content.slice(0, 1200),
+        score: hit.score,
+      })),
+    };
+  },
+};
+
+const missionExchange: AgentTool<
+  {
+    kind: (typeof EXCHANGE_KINDS)[number];
+    to?: string | undefined;
+    subject: string;
+    content: string;
+    replyToId?: number | undefined;
+  },
+  { exchangeId: number; remaining: number }
+> = {
+  name: "mission_exchange",
+  capability: "agents.coordinate",
+  title: "Coordonner la mission",
+  description:
+    "Échange structuré sur la mission en cours entre son coordinateur et ses contributeurs. Le coordinateur assigne (assignment), tranche (decision) " +
+    "et s'adresse à l'équipe (sans destinataire) ; les contributeurs rendent compte au coordinateur (report), posent une question (question), " +
+    "répondent (answer) ou passent la main (handoff). Messages courts, quotas par mission : va à l'essentiel.",
+  effect: "read",
+  input: z.object({
+    kind: z.enum(EXCHANGE_KINDS),
+    to: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe("Slug du destinataire ; omis = toute l'équipe (coordinateur seulement)."),
+    subject: z.string().trim().min(1).max(200),
+    content: z.string().trim().min(1).max(1500),
+    replyToId: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe("Identifiant du message auquel tu réponds."),
+  }),
+  output: z.object({ exchangeId: z.number().int(), remaining: z.number().int() }),
+  async execute(input, { services, agentId, missionId }) {
+    if (!missionId) throw new Error("La coordination n'existe que dans le cadre d'une mission.");
+    if (!services.postMissionExchange) throw new Error("La coordination n'est pas disponible ici.");
+    const result = await services.postMissionExchange({
+      agentId,
+      missionId,
+      kind: input.kind,
+      toAgent: input.to ?? null,
+      subject: input.subject,
+      content: input.content,
+      replyToId: input.replyToId ?? null,
+    });
+    return { exchangeId: result.id, remaining: result.remaining };
+  },
+};
+
 /** Registre des outils de base. Pour en ajouter un : l'écrire ci-dessus et l'enregistrer ici. */
 export function createBuiltinToolRegistry(): ToolRegistry {
   return new ToolRegistry()
@@ -347,5 +577,8 @@ export function createBuiltinToolRegistry(): ToolRegistry {
     .register(consultAgent)
     .register(sendNotification)
     .register(generateReport)
-    .register(httpFetch);
+    .register(httpFetch)
+    .register(raiseBlocker)
+    .register(searchKnowledge)
+    .register(missionExchange);
 }

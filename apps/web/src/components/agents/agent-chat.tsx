@@ -20,12 +20,14 @@ const TOOL_TONE = {
   error: "danger",
   denied: "danger",
   pending_approval: "warning",
+  simulated: "brand",
 } as const;
 const TOOL_LABEL = {
   ok: "réussi",
   error: "erreur",
   denied: "refusé",
   pending_approval: "à valider",
+  simulated: "simulé",
 } as const;
 
 /**

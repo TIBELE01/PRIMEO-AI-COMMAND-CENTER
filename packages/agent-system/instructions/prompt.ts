@@ -143,6 +143,22 @@ export function buildSystemPrompt(input: PromptInput): PromptPreview {
             .join("\n")}`
         : "Aucun outil ne t'est autorisé : tu réponds uniquement à partir de la conversation et de ta mémoire.",
   });
+  if (input.tools?.some((tool) => tool.name === "raise_blocker")) {
+    sections.push({
+      id: "escalation",
+      title: "Escalade",
+      content: [
+        "Ne devine pas quand tu es bloqué : signale-le avec l'outil raise_blocker (une question claire, des options si possible).",
+        "- ambiguous : la demande peut se comprendre de plusieurs façons.",
+        "- uncertain : tu n'es pas assez sûr pour trancher ou agir.",
+        "- out_of_scope : la demande dépasse ton périmètre ou tes permissions.",
+        "- missing_information : il te manque une donnée que tu ne peux pas obtenir.",
+        "- risk : l'action serait irréversible, coûteuse ou sensible.",
+        "- conflict : deux consignes se contredisent.",
+        "Une même question n'est jamais posée deux fois ; une réponse du PDG fait foi.",
+      ].join("\n"),
+    });
+  }
   sections.push(...(input.extraSections ?? []));
 
   const prompt = sections.map((section) => `## ${section.title}\n${section.content}`).join("\n\n");

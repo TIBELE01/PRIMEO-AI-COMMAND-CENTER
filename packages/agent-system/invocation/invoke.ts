@@ -19,7 +19,7 @@ import { resolveAgentModel } from "./model";
 import { buildMemoryContext } from "../memory/context";
 import { estimateTokens } from "../memory/tokens";
 import type { ToolGrant, ToolRegistry } from "../tools/registry";
-import type { ConsultHandler, ToolServices } from "../tools/types";
+import type { ConsultHandler, KnowledgeHit, ToolJournal, ToolServices } from "../tools/types";
 
 export interface MissionContext {
   id: string;
@@ -93,12 +93,20 @@ export interface InvocationRuntime {
     missionId: string | null;
     provider: string;
     model: string;
+    /** Nature de l'appel (invocation, titre, résumé de mémoire…). */
+    operation?: string;
     inputTokens: number;
     outputTokens: number;
     latencyMs: number;
     succeeded: boolean;
     errorCode?: string;
   }): Promise<void>;
+  /** Journal et limites des appels d'outils (P56). */
+  toolJournal(): ToolJournal;
+  /** Réponses récentes du PDG aux demandes de validation et escalades de l'agent. */
+  getDecisionFeedback(agentId: string, missionId: string | null): Promise<DecisionFeedback[]>;
+  /** Équipe et échanges de coordination d'une mission, vus par l'agent. */
+  getCoordination(missionId: string, agentId: string): Promise<CoordinationView | null>;
   recordEvent(input: {
     agentId: string;
     action: string;
@@ -111,6 +119,46 @@ export interface InvocationRuntime {
   }): Promise<void>;
 }
 
+/** Réponse humaine à une demande de l'agent. */
+export interface DecisionFeedback {
+  reference: string;
+  title: string;
+  status: string;
+  escalation: boolean;
+  question: string | null;
+  comment: string | null;
+  decidedAt: string;
+}
+
+export interface CoordinationView {
+  team: {
+    agentId: string;
+    name: string;
+    title: string;
+    role: "lead" | "contributor" | "reviewer";
+  }[];
+  total: number;
+  exchanges: {
+    id: number;
+    kind: string;
+    subject: string;
+    content: string;
+    depth: number;
+    from: { id: string; name: string };
+    to: { id: string; name: string } | null;
+  }[];
+}
+
+/** Mémoire longue durée (RAG) : passages pertinents pour une requête, restreints à l'agent. */
+export interface KnowledgePort {
+  search(input: { agentId: string; query: string; limit: number }): Promise<KnowledgeHit[]>;
+}
+
+/** Garde-fou budgétaire : refuse l'appel au modèle quand le budget mensuel est dépassé (si activé). */
+export interface BudgetGuard {
+  check(): Promise<{ blocked: boolean; message?: string }>;
+}
+
 export interface InvocationPorts {
   getAgent(id: string): Promise<Agent | null>;
   /** Outils autorisés de l'agent (permissions actives, non expirées). */
@@ -120,6 +168,8 @@ export interface InvocationPorts {
   engine: AIEngine;
   registry: ToolRegistry;
   services: ToolServices;
+  knowledge?: KnowledgePort;
+  budget?: BudgetGuard;
 }
 
 /** Événements émis pendant l'invocation (streaming). */
@@ -323,6 +373,15 @@ async function resolveAttachments(
  * (`room` : l'historique commun est lu, le message du PDG a déjà été enregistré par l'appelant).
  * Voir docs/architecture/agent-invocation.md et docs/architecture/agent-collaboration.md.
  */
+/** Charge un contexte facultatif : une panne de la mémoire ne doit jamais empêcher l'agent de répondre. */
+async function safely<T>(load: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await load();
+  } catch {
+    return fallback;
+  }
+}
+
 export async function invokeAgent(
   ports: InvocationPorts,
   request: InvocationRequest,
@@ -412,6 +471,84 @@ export async function invokeAgent(
   if (memory.text) {
     extraSections.push({ id: "memory", title: "Mémoire opérationnelle", content: memory.text });
   }
+  // Retours du PDG sur les demandes/escalades de l'agent : il ne doit pas reposer la même question.
+  const feedback = await safely(
+    () => runtime.getDecisionFeedback(agent.id, mission?.id ?? null),
+    [],
+  );
+  if (feedback.length > 0) {
+    extraSections.push({
+      id: "decision_feedback",
+      title: "Réponses récentes du PDG à tes demandes",
+      content: feedback
+        .map(
+          (f) =>
+            `- ${f.reference} « ${f.title} » : ${f.status}${f.comment ? ` — ${f.comment}` : ""}`,
+        )
+        .join("\n"),
+    });
+  }
+  // Coordination : rôle dans la mission et derniers échanges structurés.
+  const coordination = mission
+    ? await safely(() => runtime.getCoordination(mission.id, agent.id), null)
+    : null;
+  if (coordination && coordination.team.length > 1) {
+    const me = coordination.team.find((member) => member.agentId === agent.id);
+    extraSections.push({
+      id: "coordination",
+      title: "Coordination de la mission",
+      content: [
+        `Équipe : ${coordination.team.map((m) => `${m.name} (${m.role === "lead" ? "coordinateur" : m.role === "reviewer" ? "relecteur" : "contributeur"})`).join(", ")}.`,
+        me ? `Ton rôle : ${me.role === "lead" ? "coordinateur" : "contributeur"}.` : null,
+        coordination.exchanges.length > 0
+          ? "Échanges récents :\n" +
+            coordination.exchanges
+              .map(
+                (e) =>
+                  `- [${e.kind}] ${e.from.name}${e.to ? ` → ${e.to.name}` : ""} : ${e.subject} — ${e.content.slice(0, 300)}`,
+              )
+              .join("\n")
+          : null,
+        "Utilise l'outil mission_exchange pour solliciter ou répondre (échanges limités et journalisés).",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+  // Mémoire longue durée : passages les plus proches du sujet courant.
+  let knowledgeUsed = 0;
+  if (ports.knowledge) {
+    const query = [
+      request.message ?? room?.instruction ?? "",
+      mission ? `${mission.title} ${mission.description ?? ""}` : "",
+    ]
+      .join(" ")
+      .trim()
+      .slice(0, 1000);
+    if (query.length > 3) {
+      const hits: KnowledgeHit[] = await safely(
+        () => ports.knowledge!.search({ agentId: agent.id, query, limit: 6 }),
+        [],
+      );
+      const picked: string[] = [];
+      let used = 0;
+      for (const hit of hits) {
+        const line = `- (${hit.sourceType}) ${hit.title} : ${hit.content}`;
+        const cost = estimateTokens(line);
+        if (used + cost > 1500) break;
+        used += cost;
+        picked.push(line);
+      }
+      knowledgeUsed = picked.length;
+      if (picked.length > 0) {
+        extraSections.push({
+          id: "knowledge",
+          title: "Souvenirs pertinents (mémoire longue durée)",
+          content: picked.join("\n"),
+        });
+      }
+    }
+  }
   const prompt = buildSystemPrompt({
     displayName: agent.displayName,
     title: agent.title,
@@ -496,12 +633,23 @@ export async function invokeAgent(
   let finishReason = "stop";
   let servedModel: string = model;
   let rounds = 0;
+  let deniedCount = 0;
 
   try {
     for (;;) {
       rounds += 1;
       if (rounds > 1) emit?.({ type: "round", round: rounds });
       const started = Date.now();
+      if (ports.budget) {
+        const verdict = await safely(() => ports.budget!.check(), { blocked: false });
+        if (verdict.blocked) {
+          throw new AppError("forbidden", "Budget IA mensuel dépassé.", {
+            userMessage:
+              verdict.message ??
+              "Le budget IA mensuel est dépassé : les appels au modèle sont suspendus (réglage « arrêt strict »).",
+          });
+        }
+      }
       let result;
       try {
         result = await engine.generate({
@@ -519,6 +667,7 @@ export async function invokeAgent(
           missionId,
           provider: agent.modelProvider,
           model: agent.modelName,
+          operation: "agent_invocation",
           inputTokens: 0,
           outputTokens: 0,
           latencyMs: Date.now() - started,
@@ -535,6 +684,7 @@ export async function invokeAgent(
         missionId,
         provider: result.provider,
         model: result.model,
+        operation: "agent_invocation",
         inputTokens: result.usage.inputTokens,
         outputTokens: result.usage.outputTokens,
         latencyMs: result.latencyMs,
@@ -550,6 +700,7 @@ export async function invokeAgent(
       }
       for (const call of result.toolCalls) {
         const outcome = await registry.execute(call, grants, {
+          journal: runtime.toolJournal(),
           callCounts,
           agentId: agent.id,
           missionId,
@@ -563,6 +714,7 @@ export async function invokeAgent(
           summary: toolReportSummary(outcome.tool, outcome.summary),
         };
         toolReports.push(report);
+        if (outcome.status === "denied") deniedCount += 1;
         emit?.({ type: "tool", report });
         await runtime.recordEvent({
           agentId: agent.id,
@@ -574,7 +726,9 @@ export async function invokeAgent(
                 ? "pending_approval"
                 : outcome.status === "denied"
                   ? "denied"
-                  : "failed",
+                  : outcome.status === "simulated"
+                    ? "success"
+                    : "failed",
           entityType: "tool",
           missionId,
           capability: registry.get(call.name)?.capability ?? "",
@@ -613,7 +767,7 @@ export async function invokeAgent(
           toolCallId: call.id,
           toolName: call.name,
           content,
-          isError: outcome.status !== "ok",
+          isError: outcome.status !== "ok" && outcome.status !== "simulated",
         });
       }
     }
@@ -636,6 +790,32 @@ export async function invokeAgent(
     throw error;
   }
 
+  // Escalade automatique (docs/architecture/escalation.md) : l'agent s'est heurté à des refus répétés
+  // ou n'a pas pu terminer ses actions → le PDG est alerté via la file d'approbations.
+  if (ports.services.raiseBlocker && (deniedCount >= 3 || finishReason === "max_rounds")) {
+    const outOfScope = deniedCount >= 3;
+    try {
+      await ports.services.raiseBlocker({
+        agentId: agent.id,
+        missionId,
+        kind: outOfScope ? "out_of_scope" : "uncertain",
+        title: outOfScope
+          ? `${agent.displayName} bute sur des actions hors périmètre`
+          : `${agent.displayName} n'a pas pu terminer son travail`,
+        description: outOfScope
+          ? `${deniedCount} appels d'outils ont été refusés au cours d'une même invocation.`
+          : `La limite de ${maxRounds} tours a été atteinte alors que des actions restaient à exécuter.`,
+        question: outOfScope
+          ? "Faut-il élargir ses permissions, reprendre la main ou reformuler la demande ?"
+          : "Souhaitez-vous qu'il poursuive, ou préférez-vous préciser la demande ?",
+        options: [],
+        blockMission: false,
+      });
+    } catch {
+      // L'escalade automatique ne doit jamais faire échouer la réponse déjà produite.
+    }
+  }
+
   const base = {
     conversationId: activeConversationId,
     userMessageId,
@@ -644,7 +824,7 @@ export async function invokeAgent(
     rounds,
     usage,
     toolCalls: toolReports,
-    memoryEntriesUsed: memory.included.length,
+    memoryEntriesUsed: memory.included.length + knowledgeUsed,
     contextTokens: prompt.estimatedTokens,
     conversationCreated,
   };

@@ -18,6 +18,7 @@ import {
   createAppSettingsStore,
   createAgentMemoryStore,
   createAgentRuntimeStore,
+  createGovernanceStore,
   createConversationStore,
   createWorkspaceStore,
   createAgentStore,
@@ -81,6 +82,10 @@ import {
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import {
+  registerGovernanceRoutes,
+  type GovernanceStoreFactory,
+} from "./modules/governance/governance.routes";
+import {
   registerOperationsRoutes,
   type JobStoreFactory,
   type ToolMatrixStoreFactory,
@@ -133,6 +138,7 @@ export interface AppDependencies {
   createToolMatrixStore: ToolMatrixStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
+  createGovernanceStore: GovernanceStoreFactory;
   createConversationStore: ConversationStoreFactory;
   createWorkspaceStore: WorkspaceStoreFactory;
   /** Service vocal ElevenLabs ; `null` sans clé (la voix est alors désactivée). */
@@ -175,6 +181,7 @@ export async function buildApp(
       publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
       accessToken,
     });
+  const toolRegistry = overrides.toolRegistry ?? createBuiltinToolRegistry();
   const dependencies: Omit<AppDependencies, "errorReporter" | "createProfileStore"> &
     Pick<Partial<AppDependencies>, "createProfileStore"> = {
     createAccessStore:
@@ -199,6 +206,13 @@ export async function buildApp(
     createAgentMemoryStore:
       overrides.createAgentMemoryStore ??
       ((accessToken) => createAgentMemoryStore(userClient(accessToken))),
+    createGovernanceStore:
+      overrides.createGovernanceStore ??
+      ((accessToken) =>
+        createGovernanceStore(userClient(accessToken), (capability) => {
+          const tool = toolRegistry.list().find((t) => t.capability === capability);
+          return tool?.name ?? null;
+        })),
     createAgentRuntimeStore:
       overrides.createAgentRuntimeStore ??
       ((accessToken) => createAgentRuntimeStore(userClient(accessToken))),
@@ -220,7 +234,7 @@ export async function buildApp(
     createAgentTemplateStore:
       overrides.createAgentTemplateStore ??
       ((accessToken, userId) => createAgentTemplateStore(userClient(accessToken), userId)),
-    toolRegistry: overrides.toolRegistry ?? createBuiltinToolRegistry(),
+    toolRegistry,
     aiEngine: overrides.aiEngine ?? createAIEngineFromEnvironment(env),
     createFileStore:
       overrides.createFileStore ??
@@ -313,9 +327,17 @@ export async function buildApp(
     createToolMatrixStore: dependencies.createToolMatrixStore,
     registry: dependencies.toolRegistry,
   });
+  registerGovernanceRoutes(typed, context, {
+    createStore: dependencies.createGovernanceStore,
+    createRuntimeStore: dependencies.createAgentRuntimeStore,
+    createJobStore: dependencies.createJobStore,
+    createMemoryStore: dependencies.createAgentMemoryStore,
+    registry: dependencies.toolRegistry,
+  });
   registerAgentMemoryRoutes(typed, context, {
     createStore: dependencies.createAgentStore,
     createMemoryStore: dependencies.createAgentMemoryStore,
+    createRuntimeStore: dependencies.createAgentRuntimeStore,
     engine: dependencies.aiEngine,
   });
   registerAgentRuntimeRoutes(typed, context, {

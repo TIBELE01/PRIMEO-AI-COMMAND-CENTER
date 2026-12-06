@@ -1,5 +1,9 @@
 import type { AIEngine } from "@primeo/ai-engine";
-import type { InvocationPorts, ToolRegistry } from "@primeo/agent-system";
+import {
+  createRuntimeExtensions,
+  type InvocationPorts,
+  type ToolRegistry,
+} from "@primeo/agent-system";
 import type {
   AgentMemoryStore,
   AgentRuntimeStore,
@@ -18,6 +22,7 @@ export function createInvocationPorts(deps: {
   registry: ToolRegistry;
 }): InvocationPorts {
   const { store, memory, runtime, engine, registry } = deps;
+  const extensions = createRuntimeExtensions(runtime);
   return {
     getAgent: (id) => store.get(id),
     getGrants: (agentId) => runtime.getGrants(agentId),
@@ -25,7 +30,10 @@ export function createInvocationPorts(deps: {
     runtime,
     engine,
     registry,
+    knowledge: extensions.knowledge,
+    budget: extensions.budget,
     services: {
+      ...extensions.services,
       queryDataset: (query) => runtime.queryDataset(query),
       readFileText: (fileId, max) => runtime.readFileText(fileId, max),
       createMission: (input) => runtime.createMission(input),

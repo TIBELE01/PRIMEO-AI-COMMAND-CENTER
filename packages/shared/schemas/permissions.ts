@@ -49,6 +49,21 @@ export const PERMISSION_DEFINITIONS = [
     label:
       "Lancer, annuler et relancer des traitements ; gérer le planificateur et les politiques de relance",
   },
+  {
+    code: "approvals.read",
+    category: "Gouvernance",
+    label: "Consulter les demandes de validation et les escalades des agents",
+  },
+  {
+    code: "approvals.decide",
+    category: "Gouvernance",
+    label: "Trancher une demande de validation ou une escalade",
+  },
+  {
+    code: "costs.read",
+    category: "Opérations",
+    label: "Consulter la consommation et le budget d'IA",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

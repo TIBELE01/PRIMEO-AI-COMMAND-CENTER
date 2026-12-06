@@ -10,6 +10,8 @@ export const JOB_KINDS = [
   "periodic_report",
   "indicator_watch",
   "consistency_check",
+  "knowledge_index",
+  "budget_check",
 ] as const;
 export const jobKindSchema = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof jobKindSchema>;
@@ -18,6 +20,8 @@ export const JOB_KIND_LABELS: Record<JobKind, string> = {
   periodic_report: "Rapport périodique",
   indicator_watch: "Surveillance d'indicateur",
   consistency_check: "Contrôle de cohérence",
+  knowledge_index: "Indexation de la mémoire",
+  budget_check: "Contrôle du budget IA",
 };
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;

@@ -1,6 +1,7 @@
 import { AIEngine } from "@primeo/ai-engine";
 import {
   bootstrapDirectors,
+  createMemoryToolJournal,
   buildSystemPrompt,
   createBuiltinToolRegistry,
   DIRECTOR_BLUEPRINTS,
@@ -40,7 +41,13 @@ describe("registre d'outils", () => {
     const { services, calls } = fakeServices();
     return {
       calls,
-      context: { agentId: AGENT_ID, missionId: null, conversationId: null, services },
+      context: {
+        agentId: AGENT_ID,
+        missionId: null,
+        conversationId: null,
+        services,
+        journal: createMemoryToolJournal(),
+      },
     };
   };
 
@@ -52,9 +59,12 @@ describe("registre d'outils", () => {
       "database_query",
       "generate_report",
       "http_fetch",
+      "mission_exchange",
       "propose_decision",
+      "raise_blocker",
       "read_file",
       "save_memory",
+      "search_knowledge",
       "send_notification",
     ]);
     for (const tool of described) {

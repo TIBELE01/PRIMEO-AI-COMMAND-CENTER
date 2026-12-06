@@ -271,7 +271,10 @@
                 "missions.read",
                 "missions.manage",
                 "jobs.read",
-                "jobs.manage"
+                "jobs.manage",
+                "approvals.read",
+                "approvals.decide",
+                "costs.read"
               ]
             }
           }
@@ -382,7 +385,10 @@
                       "missions.read",
                       "missions.manage",
                       "jobs.read",
-                      "jobs.manage"
+                      "jobs.manage",
+                      "approvals.read",
+                      "approvals.decide",
+                      "costs.read"
                     ]
                   }
                 }
@@ -1903,7 +1909,7 @@
                 },
                 "status": {
                   "type": "string",
-                  "enum": ["ok", "error", "pending_approval", "denied"]
+                  "enum": ["ok", "error", "pending_approval", "denied", "simulated"]
                 },
                 "summary": {
                   "type": "string"
@@ -2474,7 +2480,7 @@
                 },
                 "status": {
                   "type": "string",
-                  "enum": ["ok", "error", "pending_approval", "denied"]
+                  "enum": ["ok", "error", "pending_approval", "denied", "simulated"]
                 },
                 "summary": {
                   "type": "string"
@@ -4713,7 +4719,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "status": {
             "type": "string",
@@ -4972,7 +4985,14 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "title": {
             "type": "string",
@@ -5011,7 +5031,14 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "title": {
             "type": "string"
@@ -5140,7 +5167,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "payload": {
             "default": {},
@@ -5196,7 +5230,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "payload": {
             "type": "object",
@@ -5663,6 +5704,949 @@
         },
         "required": ["tools", "agents"]
       },
+      "ApprovalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["escalation", "action"]
+          },
+          "blockerKind": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changes_requested",
+              "expired",
+              "cancelled",
+              "executed"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "question": {
+            "type": ["string", "null"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missionReference": {
+            "type": ["string", "null"]
+          },
+          "capability": {
+            "type": ["string", "null"]
+          },
+          "proposedAction": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "decisionComment": {
+            "type": ["string", "null"]
+          },
+          "decidedAt": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "kind",
+          "blockerKind",
+          "status",
+          "title",
+          "summary",
+          "question",
+          "options",
+          "agentId",
+          "agentName",
+          "missionId",
+          "missionReference",
+          "capability",
+          "proposedAction",
+          "decisionComment",
+          "decidedAt",
+          "createdAt"
+        ]
+      },
+      "ApprovalListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalInput"
+            }
+          },
+          "pendingCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["items", "pendingCount"]
+      },
+      "ApprovalDecisionWriteInput": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["approved", "rejected", "changes_requested"]
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["decision"]
+      },
+      "ApprovalDecisionResultInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changes_requested",
+              "expired",
+              "cancelled",
+              "executed"
+            ]
+          },
+          "missionResumed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["status", "missionResumed"]
+      },
+      "ToolExecutionInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string",
+            "enum": ["read", "write"]
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["dry_run", "real"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "started",
+              "ok",
+              "error",
+              "denied",
+              "rate_limited",
+              "pending_approval",
+              "simulated",
+              "simulation_failed"
+            ]
+          },
+          "input": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "resultSummary": {
+            "type": ["string", "null"]
+          },
+          "error": {
+            "type": ["string", "null"]
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "agentName",
+          "missionId",
+          "tool",
+          "capability",
+          "effect",
+          "mode",
+          "status",
+          "input",
+          "resultSummary",
+          "error",
+          "durationMs",
+          "createdAt"
+        ]
+      },
+      "ToolLimitInput": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "tool": {
+            "type": ["string", "null"]
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "maxPerMinute": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maxPerHour": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "callsLastHour": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deniedLastDay": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "capability",
+          "tool",
+          "isEnabled",
+          "maxPerMinute",
+          "maxPerHour",
+          "callsLastHour",
+          "deniedLastDay"
+        ]
+      },
+      "ToolLogInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolExecutionInput"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolLimitInput"
+            }
+          }
+        },
+        "required": ["items", "limits"]
+      },
+      "ToolLimitWriteInput": {
+        "type": "object",
+        "properties": {
+          "maxPerMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "maxPerHour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "isEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["maxPerMinute", "maxPerHour", "isEnabled"]
+      },
+      "ToolSimulationWriteInput": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "arguments": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["agentId", "tool"]
+      },
+      "ToolSimulationResultInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["simulated", "denied", "error", "ok", "pending_approval"]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["status", "tool", "message", "effects", "warnings"]
+      },
+      "KnowledgeHitInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sourceType": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "vectorScore": {
+            "type": "number"
+          },
+          "textScore": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "sourceType", "sourceId", "title", "content", "score"]
+      },
+      "KnowledgeSearchInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeHitInput"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "KnowledgeStatsInput": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "chunks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lastIndexedAt": {
+            "type": ["string", "null"]
+          },
+          "byType": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "embedder": {
+            "type": "string"
+          }
+        },
+        "required": ["sources", "chunks", "lastIndexedAt", "byType", "embedder"]
+      },
+      "MissionCoordinationInput": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["lead", "contributor", "reviewer"]
+                },
+                "sent": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["agentId", "name", "title", "role", "sent"]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "exchanges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "depth": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "replyToId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name"]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "subject",
+                "content",
+                "depth",
+                "replyToId",
+                "createdAt",
+                "from",
+                "to"
+              ]
+            }
+          }
+        },
+        "required": ["limits", "team", "total", "exchanges"]
+      },
+      "AiBudgetInput": {
+        "type": "object",
+        "properties": {
+          "monthStart": {
+            "type": "string"
+          },
+          "budgetUsd": {
+            "type": "number"
+          },
+          "spentUsd": {
+            "type": "number"
+          },
+          "percent": {
+            "type": ["number", "null"]
+          },
+          "alertPercent": {
+            "type": "number"
+          },
+          "hardStop": {
+            "type": "boolean"
+          },
+          "warning": {
+            "type": "boolean"
+          },
+          "exceeded": {
+            "type": "boolean"
+          },
+          "projectedUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "monthStart",
+          "budgetUsd",
+          "spentUsd",
+          "percent",
+          "alertPercent",
+          "hardStop",
+          "warning",
+          "exceeded"
+        ]
+      },
+      "AiPriceInput": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "input_per_million": {
+            "type": "number"
+          },
+          "output_per_million": {
+            "type": "number"
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "source_url": {
+            "type": ["string", "null"]
+          },
+          "verified_at": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "input_per_million",
+          "output_per_million",
+          "note",
+          "source_url",
+          "verified_at"
+        ]
+      },
+      "AiCostsOverviewInput": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/AiBudgetInput"
+          },
+          "periodDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failedCalls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "inputTokens": {
+                "type": "number"
+              },
+              "outputTokens": {
+                "type": "number"
+              },
+              "costUsd": {
+                "type": "number"
+              },
+              "unpricedCalls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "avgLatencyMs": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "calls",
+              "failedCalls",
+              "inputTokens",
+              "outputTokens",
+              "costUsd",
+              "unpricedCalls",
+              "avgLatencyMs"
+            ]
+          },
+          "monthToDateUsd": {
+            "type": "number"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                }
+              },
+              "required": ["day", "costUsd", "calls", "tokens"]
+            }
+          },
+          "byModel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "inputTokens": {
+                  "type": "number"
+                },
+                "outputTokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "priced": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "provider",
+                "model",
+                "calls",
+                "inputTokens",
+                "outputTokens",
+                "costUsd",
+                "priced"
+              ]
+            }
+          },
+          "byAgent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agentId": {
+                  "type": ["string", "null"]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["agentId", "name", "calls", "tokens", "costUsd"]
+            }
+          },
+          "byOperation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["operation", "calls", "costUsd"]
+            }
+          },
+          "topMissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "missionId": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["missionId", "reference", "title", "calls", "costUsd"]
+            }
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiPriceInput"
+            }
+          }
+        },
+        "required": [
+          "budget",
+          "periodDays",
+          "totals",
+          "monthToDateUsd",
+          "daily",
+          "byModel",
+          "byAgent",
+          "byOperation",
+          "topMissions",
+          "prices"
+        ]
+      },
+      "AiPriceWriteInput": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "inputPerMillion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "outputPerMillion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": ["provider", "model", "inputPerMillion", "outputPerMillion"]
+      },
+      "GovernanceOkInput": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["ok"]
+      },
+      "KnowledgeReindexResultInput": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": ["jobId"]
+      },
       "JobIdResultInput": {
         "type": "object",
         "properties": {
@@ -5967,7 +6951,10 @@
                 "missions.read",
                 "missions.manage",
                 "jobs.read",
-                "jobs.manage"
+                "jobs.manage",
+                "approvals.read",
+                "approvals.decide",
+                "costs.read"
               ]
             }
           }
@@ -6081,7 +7068,10 @@
                       "missions.read",
                       "missions.manage",
                       "jobs.read",
-                      "jobs.manage"
+                      "jobs.manage",
+                      "approvals.read",
+                      "approvals.decide",
+                      "costs.read"
                     ]
                   }
                 }
@@ -7655,7 +8645,7 @@
                 },
                 "status": {
                   "type": "string",
-                  "enum": ["ok", "error", "pending_approval", "denied"]
+                  "enum": ["ok", "error", "pending_approval", "denied", "simulated"]
                 },
                 "summary": {
                   "type": "string"
@@ -8240,7 +9230,7 @@
                 },
                 "status": {
                   "type": "string",
-                  "enum": ["ok", "error", "pending_approval", "denied"]
+                  "enum": ["ok", "error", "pending_approval", "denied", "simulated"]
                 },
                 "summary": {
                   "type": "string"
@@ -10537,7 +11527,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "status": {
             "type": "string",
@@ -10801,7 +11798,14 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "title": {
             "type": "string",
@@ -10841,7 +11845,14 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "title": {
             "type": "string"
@@ -10973,7 +11984,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "payload": {
             "default": {},
@@ -11030,7 +12048,14 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+            "enum": [
+              "orchestrate",
+              "periodic_report",
+              "indicator_watch",
+              "consistency_check",
+              "knowledge_index",
+              "budget_check"
+            ]
           },
           "payload": {
             "type": "object",
@@ -11506,6 +12531,979 @@
           }
         },
         "required": ["tools", "agents"],
+        "additionalProperties": false
+      },
+      "Approval": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["escalation", "action"]
+          },
+          "blockerKind": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changes_requested",
+              "expired",
+              "cancelled",
+              "executed"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "question": {
+            "type": ["string", "null"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missionReference": {
+            "type": ["string", "null"]
+          },
+          "capability": {
+            "type": ["string", "null"]
+          },
+          "proposedAction": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "decisionComment": {
+            "type": ["string", "null"]
+          },
+          "decidedAt": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "kind",
+          "blockerKind",
+          "status",
+          "title",
+          "summary",
+          "question",
+          "options",
+          "agentId",
+          "agentName",
+          "missionId",
+          "missionReference",
+          "capability",
+          "proposedAction",
+          "decisionComment",
+          "decidedAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApprovalList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Approval"
+            }
+          },
+          "pendingCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["items", "pendingCount"],
+        "additionalProperties": false
+      },
+      "ApprovalDecisionWrite": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["approved", "rejected", "changes_requested"]
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["decision"],
+        "additionalProperties": false
+      },
+      "ApprovalDecisionResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changes_requested",
+              "expired",
+              "cancelled",
+              "executed"
+            ]
+          },
+          "missionResumed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["status", "missionResumed"],
+        "additionalProperties": false
+      },
+      "ToolExecution": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string",
+            "enum": ["read", "write"]
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["dry_run", "real"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "started",
+              "ok",
+              "error",
+              "denied",
+              "rate_limited",
+              "pending_approval",
+              "simulated",
+              "simulation_failed"
+            ]
+          },
+          "input": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "resultSummary": {
+            "type": ["string", "null"]
+          },
+          "error": {
+            "type": ["string", "null"]
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "agentName",
+          "missionId",
+          "tool",
+          "capability",
+          "effect",
+          "mode",
+          "status",
+          "input",
+          "resultSummary",
+          "error",
+          "durationMs",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ToolLimit": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "tool": {
+            "type": ["string", "null"]
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "maxPerMinute": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maxPerHour": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "callsLastHour": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deniedLastDay": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "capability",
+          "tool",
+          "isEnabled",
+          "maxPerMinute",
+          "maxPerHour",
+          "callsLastHour",
+          "deniedLastDay"
+        ],
+        "additionalProperties": false
+      },
+      "ToolLog": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolExecution"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolLimit"
+            }
+          }
+        },
+        "required": ["items", "limits"],
+        "additionalProperties": false
+      },
+      "ToolLimitWrite": {
+        "type": "object",
+        "properties": {
+          "maxPerMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "maxPerHour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "isEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["maxPerMinute", "maxPerHour", "isEnabled"],
+        "additionalProperties": false
+      },
+      "ToolSimulationWrite": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "arguments": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["agentId", "tool", "arguments"],
+        "additionalProperties": false
+      },
+      "ToolSimulationResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["simulated", "denied", "error", "ok", "pending_approval"]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["status", "tool", "message", "effects", "warnings"],
+        "additionalProperties": false
+      },
+      "KnowledgeHit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sourceType": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "vectorScore": {
+            "type": "number"
+          },
+          "textScore": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "sourceType", "sourceId", "title", "content", "score"],
+        "additionalProperties": false
+      },
+      "KnowledgeSearch": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeHit"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "KnowledgeStats": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "chunks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lastIndexedAt": {
+            "type": ["string", "null"]
+          },
+          "byType": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "embedder": {
+            "type": "string"
+          }
+        },
+        "required": ["sources", "chunks", "lastIndexedAt", "byType", "embedder"],
+        "additionalProperties": false
+      },
+      "MissionCoordination": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["lead", "contributor", "reviewer"]
+                },
+                "sent": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["agentId", "name", "title", "role", "sent"],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "exchanges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "depth": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "replyToId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "name"],
+                  "additionalProperties": false
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "subject",
+                "content",
+                "depth",
+                "replyToId",
+                "createdAt",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["limits", "team", "total", "exchanges"],
+        "additionalProperties": false
+      },
+      "AiBudget": {
+        "type": "object",
+        "properties": {
+          "monthStart": {
+            "type": "string"
+          },
+          "budgetUsd": {
+            "type": "number"
+          },
+          "spentUsd": {
+            "type": "number"
+          },
+          "percent": {
+            "type": ["number", "null"]
+          },
+          "alertPercent": {
+            "type": "number"
+          },
+          "hardStop": {
+            "type": "boolean"
+          },
+          "warning": {
+            "type": "boolean"
+          },
+          "exceeded": {
+            "type": "boolean"
+          },
+          "projectedUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "monthStart",
+          "budgetUsd",
+          "spentUsd",
+          "percent",
+          "alertPercent",
+          "hardStop",
+          "warning",
+          "exceeded"
+        ],
+        "additionalProperties": false
+      },
+      "AiPrice": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "input_per_million": {
+            "type": "number"
+          },
+          "output_per_million": {
+            "type": "number"
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "source_url": {
+            "type": ["string", "null"]
+          },
+          "verified_at": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "input_per_million",
+          "output_per_million",
+          "note",
+          "source_url",
+          "verified_at"
+        ],
+        "additionalProperties": false
+      },
+      "AiCostsOverview": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/AiBudget"
+          },
+          "periodDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failedCalls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "inputTokens": {
+                "type": "number"
+              },
+              "outputTokens": {
+                "type": "number"
+              },
+              "costUsd": {
+                "type": "number"
+              },
+              "unpricedCalls": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "avgLatencyMs": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "calls",
+              "failedCalls",
+              "inputTokens",
+              "outputTokens",
+              "costUsd",
+              "unpricedCalls",
+              "avgLatencyMs"
+            ],
+            "additionalProperties": false
+          },
+          "monthToDateUsd": {
+            "type": "number"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                }
+              },
+              "required": ["day", "costUsd", "calls", "tokens"],
+              "additionalProperties": false
+            }
+          },
+          "byModel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "inputTokens": {
+                  "type": "number"
+                },
+                "outputTokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "priced": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "provider",
+                "model",
+                "calls",
+                "inputTokens",
+                "outputTokens",
+                "costUsd",
+                "priced"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "byAgent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agentId": {
+                  "type": ["string", "null"]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["agentId", "name", "calls", "tokens", "costUsd"],
+              "additionalProperties": false
+            }
+          },
+          "byOperation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["operation", "calls", "costUsd"],
+              "additionalProperties": false
+            }
+          },
+          "topMissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "missionId": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": ["missionId", "reference", "title", "calls", "costUsd"],
+              "additionalProperties": false
+            }
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiPrice"
+            }
+          }
+        },
+        "required": [
+          "budget",
+          "periodDays",
+          "totals",
+          "monthToDateUsd",
+          "daily",
+          "byModel",
+          "byAgent",
+          "byOperation",
+          "topMissions",
+          "prices"
+        ],
+        "additionalProperties": false
+      },
+      "AiPriceWrite": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "inputPerMillion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "outputPerMillion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": ["provider", "model", "inputPerMillion", "outputPerMillion"],
+        "additionalProperties": false
+      },
+      "GovernanceOk": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["ok"],
+        "additionalProperties": false
+      },
+      "KnowledgeReindexResult": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": ["jobId"],
         "additionalProperties": false
       },
       "JobIdResult": {
@@ -13449,7 +15447,10 @@
                 "missions.read",
                 "missions.manage",
                 "jobs.read",
-                "jobs.manage"
+                "jobs.manage",
+                "approvals.read",
+                "approvals.decide",
+                "costs.read"
               ]
             },
             "in": "path",
@@ -18125,7 +20126,14 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+              "enum": [
+                "orchestrate",
+                "periodic_report",
+                "indicator_watch",
+                "consistency_check",
+                "knowledge_index",
+                "budget_check"
+              ]
             },
             "in": "query",
             "name": "kind",
@@ -18762,7 +20770,14 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["orchestrate", "periodic_report", "indicator_watch", "consistency_check"]
+              "enum": [
+                "orchestrate",
+                "periodic_report",
+                "indicator_watch",
+                "consistency_check",
+                "knowledge_index",
+                "budget_check"
+              ]
             },
             "in": "path",
             "name": "kind",
@@ -19765,6 +21780,1034 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals": {
+      "get": {
+        "summary": "Demandes de validation et escalades",
+        "tags": ["Validations"],
+        "description": "Demandes d'action soumises par les agents et escalades (blocages). Les demandes en attente d'abord par défaut.",
+        "parameters": [
+          {
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": ["pending", "decided", "all"]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approvals/{id}/decision": {
+      "post": {
+        "summary": "Trancher une demande",
+        "tags": ["Validations"],
+        "description": "Approuver, refuser ou demander des modifications. Pour une escalade, la réponse est obligatoire : elle est transmise à l'agent et la mission bloquée reprend.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalDecisionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tool-log": {
+      "get": {
+        "summary": "Journal d'exécution des outils et limites",
+        "tags": ["Outils des agents"],
+        "description": "Chaque appel d'outil (réel ou simulé) avec son issue, et les limites de fréquence par capacité.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "started",
+                "ok",
+                "error",
+                "denied",
+                "rate_limited",
+                "pending_approval",
+                "simulated",
+                "simulation_failed"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "agentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["dry_run", "real"]
+            },
+            "in": "query",
+            "name": "mode",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 60,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolLog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tool-limits/{capability}": {
+      "put": {
+        "summary": "Régler la limite d'un outil",
+        "tags": ["Outils des agents"],
+        "description": "Limites de fréquence (par minute et par heure) et interrupteur d'une capacité.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolLimitWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "in": "path",
+            "name": "capability",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tool-simulations": {
+      "post": {
+        "summary": "Simuler un appel d'outil (dry-run)",
+        "tags": ["Outils des agents"],
+        "description": "Passe par le même mécanisme que l'exécution réelle (périmètre, arguments, limites, journal) mais ne modifie rien : retourne ce que l'action ferait.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolSimulationWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolSimulationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge/search": {
+      "get": {
+        "summary": "Recherche dans la mémoire longue durée",
+        "tags": ["Mémoire longue durée"],
+        "description": "Recherche hybride (similarité vectorielle + plein texte français) dans les conversations, missions, décisions, documents et mémoires indexés. `agentId` : se limite à ce que cet agent peut voir.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 500
+            },
+            "in": "query",
+            "name": "q",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "agentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 8,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSearch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge/stats": {
+      "get": {
+        "summary": "État de l'index de la mémoire longue durée",
+        "tags": ["Mémoire longue durée"],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge/reindex": {
+      "post": {
+        "summary": "Lancer l'indexation maintenant",
+        "tags": ["Mémoire longue durée"],
+        "description": "Met un traitement d'indexation en file (il s'exécute aussi seul toutes les 15 minutes).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeReindexResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/missions/{id}/coordination": {
+      "get": {
+        "summary": "Coordination multi-agents d'une mission",
+        "tags": ["Missions"],
+        "description": "Équipe (coordinateur et contributeurs), limites d'échange et journal des échanges structurés entre agents.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionCoordination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/costs": {
+      "get": {
+        "summary": "Consommation et budget d'IA",
+        "tags": ["Coûts IA"],
+        "description": "Appels, jetons et coût estimé par jour, modèle, agent, usage et mission ; budget du mois et projection. Les coûts sont des ESTIMATIONS calculées avec la table de tarifs.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCostsOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/costs/prices": {
+      "put": {
+        "summary": "Enregistrer le tarif d'un modèle",
+        "tags": ["Coûts IA"],
+        "description": "Tarif en dollars par million de jetons. Les nouveaux appels sont valorisés avec ce tarif.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiPriceWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -25410,6 +28453,22 @@
     {
       "name": "Missions",
       "description": "Missions du PDG : création, tableau de bord, assignation, cycle de vie et historique."
+    },
+    {
+      "name": "Validations",
+      "description": "Demandes de validation et escalades des agents : consultation et décision du PDG."
+    },
+    {
+      "name": "Outils des agents",
+      "description": "Journal d'exécution, limites de fréquence et simulation (dry-run) des outils."
+    },
+    {
+      "name": "Mémoire longue durée",
+      "description": "Index sémantique des conversations, missions, décisions et documents."
+    },
+    {
+      "name": "Coûts IA",
+      "description": "Consommation, coût estimé et budget des appels aux modèles d'IA."
     },
     {
       "name": "Opérations",

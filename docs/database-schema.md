@@ -780,6 +780,19 @@ Fonctions : `job_enqueue`, `job_claim` (`FOR UPDATE SKIP LOCKED`), `job_heartbea
 (pg_cron `primeo-scheduler`, chaque minute), `agent_runtime_overview`, `indicator_evaluate`, `consistency_check`,
 `job_policy_save`, `engine_beat`. Permissions `jobs.read` / `jobs.manage`. Détail : [orchestration](./architecture/orchestration.md).
 
+## 15 ter. Outils sûrs, escalades, mémoire longue durée, coordination, coûts (migration 3200)
+
+Tables : `tool_limits`, `tool_executions` (journal immuable), `knowledge_sources` / `knowledge_chunks`
+(`vector(384)` HNSW + `tsvector` français), `mission_exchanges` (ajout seul), `ai_model_prices` ; `ai_usage` gagne
+`cost_source` (table de tarifs / fourni / inconnu) et `provider_name`. Fonctions : `tool_begin/finish/log_denied/limit_save`,
+`agent_raise_blocker`, `approval_decide`, `agent_decision_feedback`, `knowledge_pending/replace/prune/search/stats`,
+`agent_mission_exchange`, `mission_coordination(_limits)`, `ai_record_usage`, `ai_budget_status`,
+`ai_costs_overview`, `ai_price_save`. Permissions `approvals.read/decide`, `costs.read` ; capacités
+`escalation.raise`, `knowledge.search`, `agents.coordinate` ; traitements planifiés `knowledge_index` (15 min) et
+`budget_check` (60 min). Détail : [tool-execution](./architecture/tool-execution.md),
+[escalation](./architecture/escalation.md), [knowledge-rag](./architecture/knowledge-rag.md),
+[coordination](./architecture/coordination.md), [ai-costs](./architecture/ai-costs.md).
+
 ## 16. Décisions et points ouverts
 
 | Sujet                   | Décision                                          | Justification                                                                                                                      |
@@ -787,7 +800,7 @@ Fonctions : `job_enqueue`, `job_claim` (`FOR UPDATE SKIP LOCKED`), `job_heartbea
 | Chiffrement des secrets | Chiffrement applicatif AES-256-GCM, clé hors base | Portable, testable, indépendant du fournisseur ; une fuite de la base seule ne révèle rien. Alternative possible : Supabase Vault. |
 | File de tâches          | Table `jobs` dans PostgreSQL                      | Pas de service supplémentaire ; transactions communes avec les missions ; `skip locked` suffit au volume attendu.                  |
 | Journal d'activité      | Ajout seul + chaînage SHA-256                     | Exigence de traçabilité du cahier des charges ; falsification détectable.                                                          |
-| Dimension des vecteurs  | 1536                                              | Compatible avec les modèles d'embedding courants ; un changement de modèle imposera une migration.                                 |
+| Dimension des vecteurs  | 384 (mémoire longue durée)                        | Plongement lexical local (sans service externe) ; un modèle neuronal imposera une migration de la colonne et une ré-indexation.    |
 | Suppression des agents  | Retrait (`retired`) plutôt que suppression        | Préserve l'historique et l'audit.                                                                                                  |
 
 **Points ouverts**

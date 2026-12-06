@@ -1,5 +1,6 @@
 import {
   createBuiltinToolRegistry,
+  createMemoryToolJournal,
   evaluateToolPolicy,
   hostAllowed,
   type ToolGrant,
@@ -18,7 +19,16 @@ const ctx = () => {
     }),
     sendNotification: async () => ({ recipients: 1 }),
   });
-  return { calls, context: { agentId: AGENT_ID, missionId: null, conversationId: null, services } };
+  return {
+    calls,
+    context: {
+      agentId: AGENT_ID,
+      missionId: null,
+      conversationId: null,
+      services,
+      journal: createMemoryToolJournal(),
+    },
+  };
 };
 const grant = (capability: string, constraints?: Record<string, unknown>): ToolGrant => ({
   capability,

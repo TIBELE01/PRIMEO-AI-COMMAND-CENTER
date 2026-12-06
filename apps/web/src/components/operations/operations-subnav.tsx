@@ -9,6 +9,9 @@ const ITEMS = [
   { href: "/operations/scheduler", label: "Planificateur" },
   { href: "/operations/agents", label: "Surveillance" },
   { href: "/operations/tools", label: "Outils par agent" },
+  { href: "/operations/tool-log", label: "Journal des outils" },
+  { href: "/operations/knowledge", label: "Mémoire" },
+  { href: "/operations/costs", label: "Coûts IA" },
   { href: "/operations/policies", label: "Relances" },
 ] as const;
 
@@ -22,7 +25,9 @@ export function OperationsSubnav() {
           const active =
             "exact" in item && item.exact
               ? pathname === item.href ||
-                /^\/operations\/(?!scheduler|agents|tools|policies)/.test(pathname)
+                /^\/operations\/(?!scheduler|agents|tools|tool-log|knowledge|costs|policies)/.test(
+                  pathname,
+                )
               : pathname.startsWith(item.href);
           return (
             <li key={item.href}>

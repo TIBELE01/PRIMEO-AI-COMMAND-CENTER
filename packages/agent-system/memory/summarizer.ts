@@ -28,7 +28,17 @@ export function renderEntriesForSummary(entries: MemoryEntry[]): string {
 export function createAiSummarizer(
   engine: AIEngine,
   model: ModelReference,
-  options: { fallbacks?: ModelReference[] } = {},
+  options: {
+    fallbacks?: ModelReference[];
+    /** Appelé après chaque génération réussie (suivi de la consommation d'IA). */
+    onUsage?: (usage: {
+      provider: string;
+      model: string;
+      inputTokens: number;
+      outputTokens: number;
+      latencyMs: number;
+    }) => Promise<void> | void;
+  } = {},
 ): Summarizer {
   return {
     async summarize({ agentName, entries }) {
@@ -45,6 +55,18 @@ export function createAiSummarizer(
           },
         ],
       });
+      // Le suivi de consommation ne doit jamais faire échouer le résumé.
+      try {
+        await options.onUsage?.({
+          provider: result.provider,
+          model: result.model,
+          inputTokens: result.usage.inputTokens,
+          outputTokens: result.usage.outputTokens,
+          latencyMs: result.latencyMs,
+        });
+      } catch {
+        // ignoré : la consommation est une information, pas une condition du résumé
+      }
       const text = result.text.trim();
       if (!text) throw new Error("Le modèle a renvoyé un résumé vide.");
       return text.slice(0, MAX_MEMORY_CONTENT);

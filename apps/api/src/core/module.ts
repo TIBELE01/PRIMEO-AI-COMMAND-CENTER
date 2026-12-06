@@ -53,6 +53,23 @@ export const API_TAGS = [
       "Missions du PDG : création, tableau de bord, assignation, cycle de vie et historique.",
   },
   {
+    name: "Validations",
+    description:
+      "Demandes de validation et escalades des agents : consultation et décision du PDG.",
+  },
+  {
+    name: "Outils des agents",
+    description: "Journal d'exécution, limites de fréquence et simulation (dry-run) des outils.",
+  },
+  {
+    name: "Mémoire longue durée",
+    description: "Index sémantique des conversations, missions, décisions et documents.",
+  },
+  {
+    name: "Coûts IA",
+    description: "Consommation, coût estimé et budget des appels aux modèles d'IA.",
+  },
+  {
     name: "Opérations",
     description:
       "Moteur d'orchestration, file de traitement, planificateur, surveillance des agents et périmètre d'outils.",

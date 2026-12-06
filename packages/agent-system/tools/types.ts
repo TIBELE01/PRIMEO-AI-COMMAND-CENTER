@@ -84,6 +84,112 @@ export interface ToolServices {
     rationale: string | null;
     proposedAction: Record<string, unknown>;
   }): Promise<{ id: string }>;
+  /** Signale un blocage (escalade) : demande d'intervention humaine dans la file d'approbations. */
+  raiseBlocker?(input: {
+    agentId: string;
+    missionId: string | null;
+    kind: BlockerKind;
+    title: string;
+    description: string;
+    question: string;
+    options: string[];
+    blockMission: boolean;
+  }): Promise<{
+    approvalId: string;
+    reference: string;
+    duplicate: boolean;
+    missionBlocked: boolean;
+  }>;
+  /** Recherche dans la mémoire longue durée (conversations, missions, décisions, documents). */
+  searchKnowledge?(input: {
+    agentId: string;
+    query: string;
+    limit: number;
+    types?: string[] | undefined;
+  }): Promise<KnowledgeHit[]>;
+  /** Échange structuré avec le coordinateur ou un contributeur de la mission. */
+  postMissionExchange?(input: {
+    agentId: string;
+    missionId: string;
+    kind: ExchangeKind;
+    toAgent: string | null;
+    subject: string;
+    content: string;
+    replyToId: number | null;
+  }): Promise<{ id: number; remaining: number }>;
+}
+
+export const BLOCKER_KINDS = [
+  "ambiguous",
+  "uncertain",
+  "out_of_scope",
+  "missing_information",
+  "risk",
+  "conflict",
+] as const;
+export type BlockerKind = (typeof BLOCKER_KINDS)[number];
+
+export const EXCHANGE_KINDS = [
+  "assignment",
+  "question",
+  "answer",
+  "report",
+  "handoff",
+  "decision",
+] as const;
+export type ExchangeKind = (typeof EXCHANGE_KINDS)[number];
+
+export interface KnowledgeHit {
+  id: number;
+  sourceType: string;
+  sourceId: string;
+  title: string;
+  content: string;
+  score: number;
+}
+
+/** Résultat d'une simulation : ce que l'action ferait, sans rien modifier. */
+export interface DryRunReport {
+  /** Faux : l'action échouerait ou serait refusée telle quelle ; elle n'est alors pas exécutée. */
+  ok: boolean;
+  summary: string;
+  effects: string[];
+  warnings?: string[];
+}
+
+export type ToolExecutionMode = "dry_run" | "real";
+
+export interface ToolJournalEntry {
+  agentId: string;
+  missionId: string | null;
+  conversationId: string | null;
+  tool: string;
+  capability: string;
+  effect: "read" | "write";
+  input: unknown;
+}
+
+/**
+ * Journal et limites des appels d'outils. TOUT appel passe par là : le registre refuse d'exécuter un
+ * outil sans journal, et refuse l'exécution si l'ouverture du journal échoue (fermé par défaut).
+ */
+export interface ToolJournal {
+  /** Ouvre l'exécution : applique l'interrupteur et la limite de fréquence, puis écrit la ligne de journal. */
+  begin(
+    entry: ToolJournalEntry & { mode: ToolExecutionMode },
+  ): Promise<{ allowed: true; id: number } | { allowed: false; id: number | null; reason: string }>;
+  finish(
+    id: number,
+    result: {
+      status: "ok" | "error" | "denied" | "pending_approval" | "simulated" | "simulation_failed";
+      summary: string;
+      error?: string | undefined;
+      durationMs: number;
+      approvalId?: string | undefined;
+    },
+  ): Promise<void>;
+  /** Appel refusé avant toute exécution (outil inconnu, non autorisé, arguments invalides, hors périmètre). */
+  denied(entry: ToolJournalEntry & { status: "denied" | "error"; message: string }): Promise<void>;
 }
 
 /**
@@ -108,6 +214,12 @@ export interface AgentTool<I = unknown, O = unknown> {
    * Par défaut, le titre de l'outil et ses paramètres.
    */
   describeProposal?: (input: I) => { title: string; summary: string };
+  /**
+   * Simulation (dry-run) : vérifie les préconditions et décrit l'effet SANS rien modifier.
+   * Obligatoire pour tout outil `write` (le registre refuse de l'enregistrer sinon) : elle est
+   * exécutée systématiquement avant l'exécution réelle.
+   */
+  dryRun?: (input: I, context: ToolContext) => Promise<DryRunReport>;
   execute(input: I, context: ToolContext): Promise<O>;
 }
 
@@ -115,6 +227,13 @@ export type ToolOutcome =
   | { status: "ok"; tool: string; output: unknown; summary: string }
   | { status: "error"; tool: string; message: string; summary: string }
   | { status: "denied"; tool: string; message: string; summary: string }
+  | {
+      status: "simulated";
+      tool: string;
+      report: DryRunReport;
+      message: string;
+      summary: string;
+    }
   | {
       status: "pending_approval";
       tool: string;

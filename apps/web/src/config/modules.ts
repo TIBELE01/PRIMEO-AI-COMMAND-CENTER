@@ -88,7 +88,7 @@ export const MODULES = [
       "Les décisions soumises par les agents qui attendent votre accord : approuver, refuser ou demander une modification.",
     icon: "approvals",
     group: "pilotage",
-    status: "soon",
+    status: "available",
     capabilities: [
       "File des décisions de niveau 2 en attente de votre validation",
       "Approuver, refuser ou demander une modification, avec commentaire",

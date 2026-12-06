@@ -36,6 +36,8 @@ Missions — cycle de vie, statuts, interfaces, journalisation : [`architecture/
 
 Orchestration — moteur central, file de traitement, planificateur, surveillance des agents, périmètre d'outils : [`architecture/orchestration.md`](./architecture/orchestration.md).
 
+Sécurité et gouvernance des agents (P56–P60) : [exécution des outils](./architecture/tool-execution.md) · [escalade](./architecture/escalation.md) · [mémoire longue durée](./architecture/knowledge-rag.md) · [coordination](./architecture/coordination.md) · [coûts IA](./architecture/ai-costs.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

@@ -40,6 +40,17 @@ const DG = {
   departmentName: null,
 } as unknown as AgentSummary;
 
+const BUDGET_OK = {
+  monthStart: "2027-01-01",
+  budgetUsd: 20,
+  spentUsd: 1,
+  percent: 5,
+  alertPercent: 80,
+  hardStop: false,
+  warning: false,
+  exceeded: false,
+};
+
 function deps(overrides: Partial<HandlerDeps> = {}, evaluation = { value: 7, breached: true }) {
   const jobs = {
     evaluateIndicator: vi.fn(async () => evaluation),
@@ -63,6 +74,13 @@ function deps(overrides: Partial<HandlerDeps> = {}, evaluation = { value: 7, bre
     notify,
     publishReport,
     listAgents: async () => [DG],
+    knowledge: {
+      pending: async () => [],
+      replace: async () => 0,
+      prune: async () => 0,
+    } as never,
+    readDocument: async () => null,
+    budgetStatus: async () => BUDGET_OK,
     ...overrides,
   };
   return { handlers: createJobHandlers(full), jobs, notify, publishReport };
@@ -158,5 +176,127 @@ describe("exécuteurs de traitements planifiés", () => {
     await expect(
       handlers.periodic_report({ job: job("periodic_report", {}), trace, signal }),
     ).rejects.toMatchObject({ retryable: false });
+  });
+
+  const source = (id: string, text: string | null, fileId: string | null = null) => ({
+    source_type: "mission",
+    source_id: id,
+    source_hash: `h-${id}`,
+    title: `Mission ${id}`,
+    text,
+    file_id: fileId,
+    agent_ids: ["00000000-0000-4000-8000-000000000001"],
+  });
+
+  it("indexation de la mémoire : découpe, vectorise (384 dim.) et enregistre chaque source", async () => {
+    const replace = vi.fn(async (input: { chunks: unknown[] }) => input.chunks.length);
+    const { handlers } = deps({
+      knowledge: {
+        pending: async () => [source("1", "Budget Q2 gelé. ".repeat(200)), source("2", null)],
+        replace,
+        prune: async () => 3,
+      } as never,
+    });
+    const result = await handlers.knowledge_index({ job: job("knowledge_index"), trace, signal });
+    expect(result).toMatchObject({ indexed: 2, pruned: 3, failed: 0, embedder: "hashing-fr-384" });
+    const first = replace.mock.calls[0]![0] as unknown as {
+      chunks: { embedding: string }[];
+    };
+    expect(first.chunks.length).toBeGreaterThan(1);
+    expect(first.chunks[0]!.embedding.split(",")).toHaveLength(384);
+    // Source sans texte : enregistrée avec 0 fragment pour ne pas revenir à chaque passage.
+    expect((replace.mock.calls[1]![0] as unknown as { chunks: unknown[] }).chunks).toEqual([]);
+  });
+
+  it("indexation : lit le texte des documents depuis le stockage", async () => {
+    const replace = vi.fn(async () => 1);
+    const readDocument = vi.fn(async () => ({ text: "Contenu du contrat signé." }));
+    const { handlers } = deps({
+      knowledge: {
+        pending: async () => [source("9", null, "00000000-0000-4000-8000-0000000000ff")],
+        replace,
+        prune: async () => 0,
+      } as never,
+      readDocument,
+    });
+    await handlers.knowledge_index({ job: job("knowledge_index"), trace, signal });
+    expect(readDocument).toHaveBeenCalledWith("00000000-0000-4000-8000-0000000000ff", 60_000);
+  });
+
+  it("indexation : une source en échec n'empêche pas les autres ; tout échouer est une erreur à réessayer", async () => {
+    const replace = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("base occupée"))
+      .mockResolvedValueOnce(2);
+    const { handlers } = deps({
+      knowledge: {
+        pending: async () => [source("1", "a"), source("2", "b")],
+        replace,
+        prune: async () => 0,
+      } as never,
+    });
+    const partial = await handlers.knowledge_index({ job: job("knowledge_index"), trace, signal });
+    expect(partial).toMatchObject({ indexed: 1, failed: 1 });
+
+    const failing = deps({
+      knowledge: {
+        pending: async () => [source("1", "a")],
+        replace: async () => {
+          throw new Error("base occupée");
+        },
+        prune: async () => 0,
+      } as never,
+    });
+    await expect(
+      failing.handlers.knowledge_index({ job: job("knowledge_index"), trace, signal }),
+    ).rejects.toMatchObject({ retryable: true });
+  });
+
+  it("contrôle du budget : silencieux sous le seuil", async () => {
+    const { handlers, notify } = deps();
+    const result = await handlers.budget_check({ job: job("budget_check"), trace, signal });
+    expect(result).toMatchObject({ alerted: "none" });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("contrôle du budget : avertissement au seuil, alerte critique au dépassement, dédoublonnées par mois", async () => {
+    const warn = deps({
+      budgetStatus: async () => ({ ...BUDGET_OK, spentUsd: 17, percent: 85, warning: true }),
+    });
+    await warn.handlers.budget_check({ job: job("budget_check"), trace, signal });
+    expect(warn.notify.mock.calls[0]![0]).toMatchObject({
+      severity: "warning",
+      dedupeKey: "ai-budget:warning:2027-01",
+      linkPath: "/operations/costs",
+    });
+
+    const over = deps({
+      budgetStatus: async () => ({
+        ...BUDGET_OK,
+        spentUsd: 25,
+        percent: 125,
+        warning: true,
+        exceeded: true,
+        hardStop: true,
+      }),
+    });
+    const result = await over.handlers.budget_check({ job: job("budget_check"), trace, signal });
+    expect(result).toMatchObject({ alerted: "exceeded" });
+    const draft = over.notify.mock.calls[0]![0] as {
+      severity: string;
+      dedupeKey: string;
+      body: string;
+    };
+    expect(draft).toMatchObject({ severity: "critical", dedupeKey: "ai-budget:exceeded:2027-01" });
+    expect(draft.body).toContain("arrêt strict");
+  });
+
+  it("contrôle du budget : sans budget défini (0), aucune alerte", async () => {
+    const { handlers, notify } = deps({
+      budgetStatus: async () => ({ ...BUDGET_OK, budgetUsd: 0, percent: null, exceeded: true }),
+    });
+    const result = await handlers.budget_check({ job: job("budget_check"), trace, signal });
+    expect(result).toMatchObject({ alerted: "none" });
+    expect(notify).not.toHaveBeenCalled();
   });
 });

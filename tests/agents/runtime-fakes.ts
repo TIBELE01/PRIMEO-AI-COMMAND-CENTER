@@ -4,7 +4,12 @@ import {
   type GenerateRequest,
   type GenerateResult,
 } from "@primeo/ai-engine";
-import type { InvocationRuntime, LoadedAttachment, ToolServices } from "@primeo/agent-system";
+import {
+  createMemoryToolJournal,
+  type InvocationRuntime,
+  type LoadedAttachment,
+  type ToolServices,
+} from "@primeo/agent-system";
 import type { Agent, AttachmentRef } from "@primeo/shared";
 
 export const AGENT_ID = "11111111-1111-4111-8111-111111111111";
@@ -108,7 +113,11 @@ export function fakeRuntime(
   const names = new Map((options.agents ?? []).map((agent) => [agent.id, agent.displayName]));
   let n = 0;
   const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+  const journal = createMemoryToolJournal();
   const runtime: InvocationRuntime = {
+    toolJournal: () => journal,
+    getDecisionFeedback: async () => [],
+    getCoordination: async () => null,
     async startConversation({ missionId }) {
       const conversationId = id();
       conversations.push({ id: conversationId, missionId });
@@ -183,7 +192,7 @@ export function fakeRuntime(
       events.push(input);
     },
   };
-  return { runtime, messages, events, usage, conversations, titles, deliverables };
+  return { runtime, journal, messages, events, usage, conversations, titles, deliverables };
 }
 
 export function fakeServices(overrides: Partial<ToolServices> = {}) {

@@ -1,6 +1,10 @@
 export { resolveAgentModel, type ResolvedModel } from "./model";
 export {
   invokeAgent,
+  type BudgetGuard,
+  type CoordinationView,
+  type DecisionFeedback,
+  type KnowledgePort,
   type InvocationOptions,
   type InvocationOutcome,
   type InvocationPorts,
@@ -13,3 +17,4 @@ export {
   type RoomPeer,
   type StoredMessage,
 } from "./invoke";
+export { createRuntimeExtensions } from "./extensions";
