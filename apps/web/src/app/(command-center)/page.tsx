@@ -26,7 +26,7 @@ export default async function HomePage() {
       <PageHeader
         eyebrow="Executive Dashboard"
         title={`Bonjour${firstName ? ` ${firstName}` : ""}.`}
-        description="Le socle technique est en place. Les modules du centre de commandement seront activés phase par phase."
+        description="Pilotez vos directeurs IA, vos missions et vos échanges. Les modules restants seront activés phase par phase."
       />
 
       <Card aria-label="État du système">
