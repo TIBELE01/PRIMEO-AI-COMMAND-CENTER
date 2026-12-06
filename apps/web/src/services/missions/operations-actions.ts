@@ -200,3 +200,20 @@ export async function deleteThreadCommentAction(
   if (result.ok) refresh(`/missions/${missionId}`);
   return result;
 }
+
+// Variantes à « mission d'abord », pour les lier (`bind`) depuis la page d'une mission : une fonction
+// anonyme ne peut pas être transmise à un composant client, seule une action serveur le peut.
+export async function reviewMissionDeliverableAction(
+  missionId: string,
+  deliverableId: string,
+  input: MissionDeliverableReview,
+): Promise<ActionResult<null>> {
+  return reviewDeliverableAction(deliverableId, missionId, input);
+}
+
+export async function deleteMissionThreadCommentAction(
+  missionId: string,
+  commentId: string,
+): Promise<ActionResult<null>> {
+  return deleteThreadCommentAction(commentId, missionId);
+}
