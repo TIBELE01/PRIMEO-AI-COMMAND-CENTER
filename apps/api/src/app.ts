@@ -21,6 +21,7 @@ import {
   createConversationStore,
   createWorkspaceStore,
   createAgentStore,
+  createMissionStore,
   createAgentTemplateStore,
   createFileStore,
   createNotificationReader,
@@ -66,6 +67,10 @@ import {
   registerWorkspaceRoutes,
   type WorkspaceStoreFactory,
 } from "./modules/communication/workspace.routes";
+import {
+  registerMissionRoutes,
+  type MissionStoreFactory,
+} from "./modules/missions/missions.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
@@ -110,6 +115,7 @@ export interface AppDependencies {
   /** Fichiers et stockage (au nom de la personne connectée). */
   createFileStore: FileStoreFactory;
   createAgentStore: AgentStoreFactory;
+  createMissionStore: MissionStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
   createConversationStore: ConversationStoreFactory;
@@ -164,6 +170,9 @@ export async function buildApp(
     createAgentStore:
       overrides.createAgentStore ??
       ((accessToken, userId) => createAgentStore(userClient(accessToken), userId)),
+    createMissionStore:
+      overrides.createMissionStore ??
+      ((accessToken) => createMissionStore(userClient(accessToken))),
     createAgentMemoryStore:
       overrides.createAgentMemoryStore ??
       ((accessToken) => createAgentMemoryStore(userClient(accessToken))),
@@ -269,6 +278,10 @@ export async function buildApp(
     createSettingsReader: dependencies.createAppSettingsStore,
   });
   registerAgentRoutes(typed, context, { createStore: dependencies.createAgentStore });
+  registerMissionRoutes(typed, context, {
+    createStore: dependencies.createMissionStore,
+    createAgentStore: dependencies.createAgentStore,
+  });
   registerAgentMemoryRoutes(typed, context, {
     createStore: dependencies.createAgentStore,
     createMemoryStore: dependencies.createAgentMemoryStore,

@@ -20,3 +20,4 @@ export * from "./schemas/communication";
 export * from "./schemas/workspace";
 export * from "./utilities/csv";
 export * from "./schemas/voice";
+export * from "./schemas/missions";

@@ -23,6 +23,8 @@ export function fromDatabaseError(error: DatabaseError): AppError {
       return new AppError("not_found", "Introuvable (base).", options(curated));
     case "23505":
       return new AppError("conflict", "Doublon (base).", options(curated));
+    case "55000":
+      return new AppError("conflict", "État incompatible (base).", options(curated));
     case "23503":
       return new AppError("conflict", "Référence invalide (base).", options(curated));
     case "23514":

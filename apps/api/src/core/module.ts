@@ -48,6 +48,11 @@ export const API_TAGS = [
       "Conversations avec les directeurs : streaming, historique, recherche, groupes, missions multi-directeurs.",
   },
   {
+    name: "Missions",
+    description:
+      "Missions du PDG : création, tableau de bord, assignation, cycle de vie et historique.",
+  },
+  {
     name: "Voix",
     description:
       "Messages vocaux (transcription) et lecture des réponses à voix haute (ElevenLabs).",

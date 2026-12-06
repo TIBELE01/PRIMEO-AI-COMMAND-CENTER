@@ -6,3 +6,4 @@ export * from "./collaboration";
 export * from "./personalities";
 export * from "./definitions";
 export * from "./tools";
+export * from "./missions";
