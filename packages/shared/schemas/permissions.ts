@@ -55,6 +55,12 @@ export const PERMISSION_DEFINITIONS = [
     label: "Consulter les demandes de validation et les escalades des agents",
   },
   {
+    code: "approvals.configure",
+    category: "Gouvernance",
+    label: "Définir les règles de validation (double validation, approbateur désigné)",
+  },
+  { code: "audit.export", category: "Audit", label: "Exporter le journal d'audit de sécurité" },
+  {
     code: "approvals.decide",
     category: "Gouvernance",
     label: "Trancher une demande de validation ou une escalade",

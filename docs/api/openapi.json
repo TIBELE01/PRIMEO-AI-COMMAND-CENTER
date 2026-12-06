@@ -273,6 +273,8 @@
                 "jobs.read",
                 "jobs.manage",
                 "approvals.read",
+                "approvals.configure",
+                "audit.export",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -387,6 +389,8 @@
                       "jobs.read",
                       "jobs.manage",
                       "approvals.read",
+                      "approvals.configure",
+                      "audit.export",
                       "approvals.decide",
                       "costs.read"
                     ]
@@ -4725,7 +4729,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "status": {
@@ -4991,7 +4996,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "title": {
@@ -5037,7 +5043,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "title": {
@@ -5173,7 +5180,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "payload": {
@@ -5236,7 +5244,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "payload": {
@@ -5704,6 +5713,68 @@
         },
         "required": ["tools", "agents"]
       },
+      "PermissionLevelInput": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "slug": {
+            "type": "string",
+            "enum": ["autonomous", "pdg_validation", "human_decision"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          },
+          "requiresJustification": {
+            "type": "boolean"
+          },
+          "requiresHuman": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "slug",
+          "label",
+          "description",
+          "requiresApproval",
+          "requiresJustification",
+          "requiresHuman"
+        ]
+      },
+      "ApprovalVoteInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["approved", "rejected", "changes_requested"]
+          },
+          "comment": {
+            "type": ["string", "null"]
+          },
+          "decidedAt": {
+            "type": "string"
+          }
+        },
+        "required": ["userId", "userName", "decision", "comment", "decidedAt"]
+      },
       "ApprovalInput": {
         "type": "object",
         "properties": {
@@ -5775,6 +5846,9 @@
           "capability": {
             "type": ["string", "null"]
           },
+          "actionTool": {
+            "type": ["string", "null"]
+          },
           "proposedAction": {
             "type": "object",
             "propertyNames": {
@@ -5782,10 +5856,72 @@
             },
             "additionalProperties": {}
           },
+          "level": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 3
+          },
+          "urgency": {
+            "type": "string",
+            "enum": ["critical", "high", "normal", "low"]
+          },
+          "recommendation": {
+            "type": ["string", "null"]
+          },
+          "recommendedDecision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["approve", "reject", "changes"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendationSource": {
+            "type": "string",
+            "enum": ["agent", "simulation", "none"]
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designatedUserName": {
+            "type": ["string", "null"]
+          },
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalVoteInput"
+            }
+          },
           "decisionComment": {
             "type": ["string", "null"]
           },
           "decidedAt": {
+            "type": ["string", "null"]
+          },
+          "executedAt": {
+            "type": ["string", "null"]
+          },
+          "executionSummary": {
+            "type": ["string", "null"]
+          },
+          "executionError": {
             "type": ["string", "null"]
           },
           "createdAt": {
@@ -5807,9 +5943,22 @@
           "missionId",
           "missionReference",
           "capability",
+          "actionTool",
           "proposedAction",
+          "level",
+          "urgency",
+          "recommendation",
+          "recommendedDecision",
+          "recommendationSource",
+          "requiredApprovals",
+          "designatedUserId",
+          "designatedUserName",
+          "votes",
           "decisionComment",
           "decidedAt",
+          "executedAt",
+          "executionSummary",
+          "executionError",
           "createdAt"
         ]
       },
@@ -5848,22 +5997,344 @@
         "type": "object",
         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected",
-              "changes_requested",
-              "expired",
-              "cancelled",
-              "executed"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected",
+                  "changes_requested",
+                  "expired",
+                  "cancelled",
+                  "executed"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "pending"
+              }
             ]
           },
           "missionResumed": {
             "type": "boolean"
+          },
+          "executionQueued": {
+            "type": "boolean"
+          },
+          "approvals": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "required": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
-        "required": ["status", "missionResumed"]
+        "required": [
+          "status",
+          "missionResumed",
+          "executionQueued",
+          "approvals",
+          "required",
+          "remaining"
+        ]
+      },
+      "ApprovalPolicyInput": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "capabilityName": {
+            "type": "string"
+          },
+          "defaultLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designatedUserName": {
+            "type": ["string", "null"]
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "updatedAt": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "capability",
+          "capabilityName",
+          "defaultLevel",
+          "requiredApprovals",
+          "designatedUserId",
+          "designatedUserName",
+          "note",
+          "updatedAt"
+        ]
+      },
+      "ApproverInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "role"]
+      },
+      "ApprovalRulesInput": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionLevelInput"
+            }
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalPolicyInput"
+            }
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApproverInput"
+            }
+          }
+        },
+        "required": ["levels", "policies", "approvers"]
+      },
+      "ApprovalPolicyWriteInput": {
+        "type": "object",
+        "properties": {
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["requiredApprovals"]
+      },
+      "AuditEventInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["activity", "tool"]
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": ["string", "null"]
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "decision": {
+            "type": ["string", "null"]
+          },
+          "justification": {
+            "type": ["string", "null"]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missionId": {
+            "type": ["string", "null"]
+          },
+          "missionReference": {
+            "type": ["string", "null"]
+          },
+          "approvalId": {
+            "type": ["string", "null"]
+          },
+          "approvalReference": {
+            "type": ["string", "null"]
+          },
+          "details": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "rowHash": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "source",
+          "actorType",
+          "actorId",
+          "actorName",
+          "action",
+          "outcome",
+          "decision",
+          "justification",
+          "level",
+          "missionId",
+          "missionReference",
+          "approvalId",
+          "approvalReference",
+          "details",
+          "rowHash"
+        ]
+      },
+      "AuditListInput": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventInput"
+            }
+          }
+        },
+        "required": ["total", "items"]
+      },
+      "AuditIntegrityInput": {
+        "type": "object",
+        "properties": {
+          "intact": {
+            "type": "boolean"
+          },
+          "checked": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "brokenIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "headHash": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["intact", "checked", "brokenIds", "headHash"]
+      },
+      "AuditExportRecordWriteInput": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": ["csv", "json"]
+          },
+          "filters": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "truncated": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": ["format", "rows", "sha256"]
       },
       "ToolExecutionInput": {
         "type": "object",
@@ -6953,6 +7424,8 @@
                 "jobs.read",
                 "jobs.manage",
                 "approvals.read",
+                "approvals.configure",
+                "audit.export",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -7070,6 +7543,8 @@
                       "jobs.read",
                       "jobs.manage",
                       "approvals.read",
+                      "approvals.configure",
+                      "audit.export",
                       "approvals.decide",
                       "costs.read"
                     ]
@@ -11533,7 +12008,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "status": {
@@ -11804,7 +12280,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "title": {
@@ -11851,7 +12328,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "title": {
@@ -11990,7 +12468,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "payload": {
@@ -12054,7 +12533,8 @@
               "indicator_watch",
               "consistency_check",
               "knowledge_index",
-              "budget_check"
+              "budget_check",
+              "approval_execute"
             ]
           },
           "payload": {
@@ -12533,6 +13013,70 @@
         "required": ["tools", "agents"],
         "additionalProperties": false
       },
+      "PermissionLevel": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "slug": {
+            "type": "string",
+            "enum": ["autonomous", "pdg_validation", "human_decision"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          },
+          "requiresJustification": {
+            "type": "boolean"
+          },
+          "requiresHuman": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "slug",
+          "label",
+          "description",
+          "requiresApproval",
+          "requiresJustification",
+          "requiresHuman"
+        ],
+        "additionalProperties": false
+      },
+      "ApprovalVote": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["approved", "rejected", "changes_requested"]
+          },
+          "comment": {
+            "type": ["string", "null"]
+          },
+          "decidedAt": {
+            "type": "string"
+          }
+        },
+        "required": ["userId", "userName", "decision", "comment", "decidedAt"],
+        "additionalProperties": false
+      },
       "Approval": {
         "type": "object",
         "properties": {
@@ -12604,6 +13148,9 @@
           "capability": {
             "type": ["string", "null"]
           },
+          "actionTool": {
+            "type": ["string", "null"]
+          },
           "proposedAction": {
             "type": "object",
             "propertyNames": {
@@ -12611,10 +13158,72 @@
             },
             "additionalProperties": {}
           },
+          "level": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 3
+          },
+          "urgency": {
+            "type": "string",
+            "enum": ["critical", "high", "normal", "low"]
+          },
+          "recommendation": {
+            "type": ["string", "null"]
+          },
+          "recommendedDecision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["approve", "reject", "changes"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendationSource": {
+            "type": "string",
+            "enum": ["agent", "simulation", "none"]
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designatedUserName": {
+            "type": ["string", "null"]
+          },
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalVote"
+            }
+          },
           "decisionComment": {
             "type": ["string", "null"]
           },
           "decidedAt": {
+            "type": ["string", "null"]
+          },
+          "executedAt": {
+            "type": ["string", "null"]
+          },
+          "executionSummary": {
+            "type": ["string", "null"]
+          },
+          "executionError": {
             "type": ["string", "null"]
           },
           "createdAt": {
@@ -12636,9 +13245,22 @@
           "missionId",
           "missionReference",
           "capability",
+          "actionTool",
           "proposedAction",
+          "level",
+          "urgency",
+          "recommendation",
+          "recommendedDecision",
+          "recommendationSource",
+          "requiredApprovals",
+          "designatedUserId",
+          "designatedUserName",
+          "votes",
           "decisionComment",
           "decidedAt",
+          "executedAt",
+          "executionSummary",
+          "executionError",
           "createdAt"
         ],
         "additionalProperties": false
@@ -12680,22 +13302,352 @@
         "type": "object",
         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected",
-              "changes_requested",
-              "expired",
-              "cancelled",
-              "executed"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected",
+                  "changes_requested",
+                  "expired",
+                  "cancelled",
+                  "executed"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "pending"
+              }
             ]
           },
           "missionResumed": {
             "type": "boolean"
+          },
+          "executionQueued": {
+            "type": "boolean"
+          },
+          "approvals": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "required": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
-        "required": ["status", "missionResumed"],
+        "required": [
+          "status",
+          "missionResumed",
+          "executionQueued",
+          "approvals",
+          "required",
+          "remaining"
+        ],
+        "additionalProperties": false
+      },
+      "ApprovalPolicy": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "capabilityName": {
+            "type": "string"
+          },
+          "defaultLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designatedUserName": {
+            "type": ["string", "null"]
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "updatedAt": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "capability",
+          "capabilityName",
+          "defaultLevel",
+          "requiredApprovals",
+          "designatedUserId",
+          "designatedUserName",
+          "note",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Approver": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "role"],
+        "additionalProperties": false
+      },
+      "ApprovalRules": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionLevel"
+            }
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalPolicy"
+            }
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            }
+          }
+        },
+        "required": ["levels", "policies", "approvers"],
+        "additionalProperties": false
+      },
+      "ApprovalPolicyWrite": {
+        "type": "object",
+        "properties": {
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "designatedUserId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["requiredApprovals", "designatedUserId", "note"],
+        "additionalProperties": false
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["activity", "tool"]
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": ["string", "null"]
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "decision": {
+            "type": ["string", "null"]
+          },
+          "justification": {
+            "type": ["string", "null"]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missionId": {
+            "type": ["string", "null"]
+          },
+          "missionReference": {
+            "type": ["string", "null"]
+          },
+          "approvalId": {
+            "type": ["string", "null"]
+          },
+          "approvalReference": {
+            "type": ["string", "null"]
+          },
+          "details": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "rowHash": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "source",
+          "actorType",
+          "actorId",
+          "actorName",
+          "action",
+          "outcome",
+          "decision",
+          "justification",
+          "level",
+          "missionId",
+          "missionReference",
+          "approvalId",
+          "approvalReference",
+          "details",
+          "rowHash"
+        ],
+        "additionalProperties": false
+      },
+      "AuditList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        },
+        "required": ["total", "items"],
+        "additionalProperties": false
+      },
+      "AuditIntegrity": {
+        "type": "object",
+        "properties": {
+          "intact": {
+            "type": "boolean"
+          },
+          "checked": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "brokenIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "headHash": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["intact", "checked", "brokenIds", "headHash"],
+        "additionalProperties": false
+      },
+      "AuditExportRecordWrite": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": ["csv", "json"]
+          },
+          "filters": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "truncated": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": ["format", "filters", "rows", "sha256", "truncated"],
         "additionalProperties": false
       },
       "ToolExecution": {
@@ -15449,6 +16401,8 @@
                 "jobs.read",
                 "jobs.manage",
                 "approvals.read",
+                "approvals.configure",
+                "audit.export",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -20132,7 +21086,8 @@
                 "indicator_watch",
                 "consistency_check",
                 "knowledge_index",
-                "budget_check"
+                "budget_check",
+                "approval_execute"
               ]
             },
             "in": "query",
@@ -20776,7 +21731,8 @@
                 "indicator_watch",
                 "consistency_check",
                 "knowledge_index",
-                "budget_check"
+                "budget_check",
+                "approval_execute"
               ]
             },
             "in": "path",
@@ -21993,6 +22949,613 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approval-rules": {
+      "get": {
+        "summary": "Niveaux de permission et règles de validation",
+        "tags": ["Validations"],
+        "description": "Les trois niveaux (autonome, validation du PDG, décision humaine), les règles de validation par capacité (double validation, approbateur désigné) et les approbateurs possibles.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRules"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approval-rules/{capability}": {
+      "put": {
+        "summary": "Définir la règle de validation d'une capacité",
+        "tags": ["Validations"],
+        "description": "Nombre de validations distinctes exigées (1 à 3) et, au besoin, personne désignée dont l'accord est indispensable. Figée sur chaque demande à sa création.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalPolicyWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "in": "path",
+            "name": "capability",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Supprimer la règle de validation d'une capacité",
+        "tags": ["Validations"],
+        "description": "Retour au comportement par défaut : une validation, par tout approbateur.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "in": "path",
+            "name": "capability",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceOk"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/events": {
+      "get": {
+        "summary": "Actions sensibles",
+        "tags": ["Audit de sécurité"],
+        "description": "Journal d'audit : horodatage, agent, nature de l'action, validation ou refus, justification. Filtres stricts (période, agent, action, issue, décision, niveau, mission, demande). Du plus récent au plus ancien ; en lecture seule : le journal est immuable.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "agentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["user", "agent", "system", "integration"]
+            },
+            "in": "query",
+            "name": "actorType",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z_]+(\\.[a-z_]+)*$"
+            },
+            "in": "query",
+            "name": "action",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["success", "denied", "failed", "pending_approval"]
+            },
+            "in": "query",
+            "name": "outcome",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["validated", "refused", "modification_requested", "pending", "executed"]
+            },
+            "in": "query",
+            "name": "decision",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "in": "query",
+            "name": "level",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "missionId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "approvalId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/integrity": {
+      "get": {
+        "summary": "Vérifier l'intégrité du journal",
+        "tags": ["Audit de sécurité"],
+        "description": "Recalcule la chaîne d'empreintes SHA-256 du journal d'activité : toute modification ou suppression d'une ligne est détectée.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditIntegrity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/exports": {
+      "post": {
+        "summary": "Tracer un export du journal",
+        "tags": ["Audit de sécurité"],
+        "description": "À appeler quand un export a été produit : écrit au journal qui l'a demandé, avec quels filtres, combien de lignes et l'empreinte SHA-256 du fichier remis.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditExportRecordWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -28457,6 +30020,10 @@
     {
       "name": "Validations",
       "description": "Demandes de validation et escalades des agents : consultation et décision du PDG."
+    },
+    {
+      "name": "Audit de sécurité",
+      "description": "Journal d'audit des actions sensibles : consultation filtrée, vérification d'intégrité, export tracé."
     },
     {
       "name": "Outils des agents",

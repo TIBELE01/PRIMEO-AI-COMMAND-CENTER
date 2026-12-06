@@ -38,6 +38,8 @@ Orchestration — moteur central, file de traitement, planificateur, surveillanc
 
 Sécurité et gouvernance des agents (P56–P60) : [exécution des outils](./architecture/tool-execution.md) · [escalade](./architecture/escalation.md) · [mémoire longue durée](./architecture/knowledge-rag.md) · [coordination](./architecture/coordination.md) · [coûts IA](./architecture/ai-costs.md).
 
+Gouvernance et validation (P61–P65) : [niveaux de permission](./architecture/permission-levels.md) · [Approval Center et workflow](./architecture/approval-workflow.md) · [approbations multi-niveaux](./architecture/multi-level-approvals.md) · [audit de sécurité](./architecture/security-audit.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

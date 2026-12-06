@@ -4,12 +4,18 @@ import {
   aiCostsOverviewSchema,
   approvalDecisionResultSchema,
   approvalListSchema,
+  approvalRulesSchema,
+  auditIntegritySchema,
+  auditListSchema,
   knowledgeSearchSchema,
   knowledgeStatsSchema,
   missionCoordinationSchema,
   toolLogSchema,
   toolSimulationResultSchema,
   type ApprovalDecision,
+  type ApprovalPolicyWrite,
+  type AuditExportRecord,
+  type AuditFilters,
 } from "@primeo/shared";
 import { z } from "zod";
 import { callApi } from "@/services/api/client";
@@ -24,6 +30,28 @@ export const decideApproval = (id: string, body: ApprovalDecision) =>
     method: "POST",
     body,
   });
+
+export const fetchApprovalRules = () => callApi("/approval-rules", { schema: approvalRulesSchema });
+export const saveApprovalPolicy = (capability: string, body: ApprovalPolicyWrite) =>
+  callApi(`/approval-rules/${encodeURIComponent(capability)}`, {
+    schema: ok,
+    method: "PUT",
+    body,
+  });
+export const deleteApprovalPolicy = (capability: string) =>
+  callApi(`/approval-rules/${encodeURIComponent(capability)}`, { schema: ok, method: "DELETE" });
+
+export const fetchAuditEvents = (query: AuditFilters & { limit?: number; offset?: number } = {}) =>
+  callApi("/audit/events", {
+    schema: auditListSchema,
+    query: Object.fromEntries(
+      Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+    ) as Record<string, string | number>,
+  });
+export const fetchAuditIntegrity = () =>
+  callApi("/audit/integrity", { schema: auditIntegritySchema });
+export const recordAuditExport = (body: AuditExportRecord) =>
+  callApi("/audit/exports", { schema: ok, method: "POST", body });
 
 export const fetchToolLog = (query: Record<string, string | number> = {}) =>
   callApi("/tool-log", { schema: toolLogSchema, query });

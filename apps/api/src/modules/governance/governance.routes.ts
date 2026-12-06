@@ -13,6 +13,12 @@ import {
   AppError,
   approvalDecisionResultSchema,
   approvalDecisionSchema,
+  approvalPolicyWriteSchema,
+  approvalRulesSchema,
+  auditExportRecordSchema,
+  auditIntegritySchema,
+  auditListSchema,
+  auditQuerySchema,
   approvalListQuerySchema,
   approvalListSchema,
   idParamsSchema,
@@ -99,6 +105,121 @@ export const registerGovernanceRoutes: ApiModule<{
     },
     async (request) =>
       createStore(request.currentUser!.accessToken).decideApproval(request.params.id, request.body),
+  );
+
+  app.get(
+    "/approval-rules",
+    {
+      onRequest: guard("approvals.read"),
+      schema: {
+        tags: ["Validations"],
+        summary: "Niveaux de permission et règles de validation",
+        description:
+          "Les trois niveaux (autonome, validation du PDG, décision humaine), les règles de validation par capacité (double validation, approbateur désigné) et les approbateurs possibles.",
+        security,
+        response: { 200: approvalRulesSchema, ...privateErrorResponses() },
+      },
+    },
+    async (request) => createStore(request.currentUser!.accessToken).approvalRules(),
+  );
+
+  app.put(
+    "/approval-rules/:capability",
+    {
+      onRequest: guard("approvals.configure"),
+      schema: {
+        tags: ["Validations"],
+        summary: "Définir la règle de validation d'une capacité",
+        description:
+          "Nombre de validations distinctes exigées (1 à 3) et, au besoin, personne désignée dont l'accord est indispensable. Figée sur chaque demande à sa création.",
+        security,
+        params: capabilityParamsSchema,
+        body: approvalPolicyWriteSchema,
+        response: { 200: okSchema, ...privateErrorResponses(400, 403, 404) },
+      },
+    },
+    async (request) => {
+      await createStore(request.currentUser!.accessToken).saveApprovalPolicy(
+        request.params.capability,
+        request.body,
+      );
+      return { ok: true as const };
+    },
+  );
+
+  app.delete(
+    "/approval-rules/:capability",
+    {
+      onRequest: guard("approvals.configure"),
+      schema: {
+        tags: ["Validations"],
+        summary: "Supprimer la règle de validation d'une capacité",
+        description: "Retour au comportement par défaut : une validation, par tout approbateur.",
+        security,
+        params: capabilityParamsSchema,
+        response: { 200: okSchema, ...privateErrorResponses(403, 404) },
+      },
+    },
+    async (request) => {
+      await createStore(request.currentUser!.accessToken).deleteApprovalPolicy(
+        request.params.capability,
+      );
+      return { ok: true as const };
+    },
+  );
+
+  // ------------------------------------------------------------------ Audit de sécurité (P65)
+  app.get(
+    "/audit/events",
+    {
+      onRequest: guard("audit.read"),
+      schema: {
+        tags: ["Audit de sécurité"],
+        summary: "Actions sensibles",
+        description:
+          "Journal d'audit : horodatage, agent, nature de l'action, validation ou refus, justification. Filtres stricts (période, agent, action, issue, décision, niveau, mission, demande). Du plus récent au plus ancien ; en lecture seule : le journal est immuable.",
+        security,
+        querystring: auditQuerySchema,
+        response: { 200: auditListSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) => createStore(request.currentUser!.accessToken).auditEvents(request.query),
+  );
+
+  app.get(
+    "/audit/integrity",
+    {
+      onRequest: guard("audit.read"),
+      schema: {
+        tags: ["Audit de sécurité"],
+        summary: "Vérifier l'intégrité du journal",
+        description:
+          "Recalcule la chaîne d'empreintes SHA-256 du journal d'activité : toute modification ou suppression d'une ligne est détectée.",
+        security,
+        response: { 200: auditIntegritySchema, ...privateErrorResponses() },
+      },
+    },
+    async (request) => createStore(request.currentUser!.accessToken).auditIntegrity(),
+  );
+
+  app.post(
+    "/audit/exports",
+    {
+      onRequest: guard("audit.export"),
+      schema: {
+        tags: ["Audit de sécurité"],
+        summary: "Tracer un export du journal",
+        description:
+          "À appeler quand un export a été produit : écrit au journal qui l'a demandé, avec quels filtres, combien de lignes et l'empreinte SHA-256 du fichier remis.",
+        security,
+        body: auditExportRecordSchema,
+        response: { 200: okSchema, ...privateErrorResponses(400, 403) },
+      },
+    },
+    async (request) => {
+      await createStore(request.currentUser!.accessToken).recordAuditExport(request.body);
+      return { ok: true as const };
+    },
   );
 
   // ------------------------------------------------------------------ Outils

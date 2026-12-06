@@ -41,6 +41,51 @@ export const BLOCKER_KIND_LABELS: Record<(typeof BLOCKER_KIND_VALUES)[number], s
   conflict: "Consignes contradictoires",
 };
 
+// ---------------------------------------------------------------------------
+// Niveaux de permission (P61)
+// ---------------------------------------------------------------------------
+export const PERMISSION_LEVEL_VALUES = [1, 2, 3] as const;
+export const permissionLevelSchema = z
+  .object({
+    level: z.number().int().min(1).max(3),
+    slug: z.enum(["autonomous", "pdg_validation", "human_decision"]),
+    label: z.string(),
+    description: z.string(),
+    requiresApproval: z.boolean(),
+    requiresJustification: z.boolean(),
+    requiresHuman: z.boolean(),
+  })
+  .meta({ id: "PermissionLevel" });
+export type PermissionLevelInfo = z.infer<typeof permissionLevelSchema>;
+
+/** Libellés courts, utilisables dans l'interface sans appel réseau. */
+export const PERMISSION_LEVEL_LABELS: Record<1 | 2 | 3, string> = {
+  1: "Niveau 1 · Autonome",
+  2: "Niveau 2 · Validation du PDG",
+  3: "Niveau 3 · Décision humaine",
+};
+
+export const APPROVAL_URGENCIES = ["critical", "high", "normal", "low"] as const;
+export const approvalUrgencySchema = z.enum(APPROVAL_URGENCIES);
+export type ApprovalUrgency = z.infer<typeof approvalUrgencySchema>;
+export const APPROVAL_URGENCY_LABELS: Record<ApprovalUrgency, string> = {
+  critical: "Critique",
+  high: "Élevée",
+  normal: "Normale",
+  low: "Faible",
+};
+
+export const approvalVoteSchema = z
+  .object({
+    userId: z.uuid(),
+    userName: z.string(),
+    decision: z.enum(["approved", "rejected", "changes_requested"]),
+    comment: z.string().nullable(),
+    decidedAt: z.string(),
+  })
+  .meta({ id: "ApprovalVote" });
+export type ApprovalVote = z.infer<typeof approvalVoteSchema>;
+
 export const approvalSchema = z
   .object({
     id: z.uuid(),
@@ -57,9 +102,24 @@ export const approvalSchema = z
     missionId: z.uuid().nullable(),
     missionReference: z.string().nullable(),
     capability: z.string().nullable(),
+    /** Nom de l'outil proposé (`create_task`…), nul pour une décision ou une escalade. */
+    actionTool: z.string().nullable(),
     proposedAction: z.record(z.string(), z.unknown()),
+    level: z.number().int().min(2).max(3),
+    urgency: approvalUrgencySchema,
+    recommendation: z.string().nullable(),
+    recommendedDecision: z.enum(["approve", "reject", "changes"]).nullable(),
+    /** D'où vient la recommandation : l'agent, la simulation préalable, ou aucune. */
+    recommendationSource: z.enum(["agent", "simulation", "none"]),
+    requiredApprovals: z.number().int().min(1).max(3),
+    designatedUserId: z.uuid().nullable(),
+    designatedUserName: z.string().nullable(),
+    votes: z.array(approvalVoteSchema),
     decisionComment: z.string().nullable(),
     decidedAt: z.string().nullable(),
+    executedAt: z.string().nullable(),
+    executionSummary: z.string().nullable(),
+    executionError: z.string().nullable(),
     createdAt: z.string(),
   })
   .meta({ id: "Approval" });
@@ -82,9 +142,172 @@ export const approvalDecisionSchema = z
   .meta({ id: "ApprovalDecisionWrite" });
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>;
 export const approvalDecisionResultSchema = z
-  .object({ status: approvalStatusSchema, missionResumed: z.boolean() })
+  .object({
+    /** `pending` : validation intermédiaire enregistrée, une autre personne doit encore se prononcer. */
+    status: z.union([approvalStatusSchema, z.literal("pending")]),
+    missionResumed: z.boolean(),
+    executionQueued: z.boolean(),
+    approvals: z.number().int(),
+    required: z.number().int(),
+    remaining: z.number().int(),
+  })
   .meta({ id: "ApprovalDecisionResult" });
 export type ApprovalDecisionResult = z.infer<typeof approvalDecisionResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Règles de validation (P64)
+// ---------------------------------------------------------------------------
+export const approvalPolicySchema = z
+  .object({
+    capability: z.string(),
+    capabilityName: z.string(),
+    /** Niveau plancher de la capacité (jamais plus autonome que cela). */
+    defaultLevel: z.number().int().min(1).max(3),
+    requiredApprovals: z.number().int().min(1).max(3),
+    designatedUserId: z.uuid().nullable(),
+    designatedUserName: z.string().nullable(),
+    note: z.string().nullable(),
+    updatedAt: z.string().nullable(),
+  })
+  .meta({ id: "ApprovalPolicy" });
+export type ApprovalPolicy = z.infer<typeof approvalPolicySchema>;
+export const approverSchema = z
+  .object({ id: z.uuid(), name: z.string(), role: z.string() })
+  .meta({ id: "Approver" });
+export const approvalRulesSchema = z
+  .object({
+    levels: z.array(permissionLevelSchema),
+    policies: z.array(approvalPolicySchema),
+    approvers: z.array(approverSchema),
+  })
+  .meta({ id: "ApprovalRules" });
+export type ApprovalRules = z.infer<typeof approvalRulesSchema>;
+export const approvalPolicyWriteSchema = z
+  .object({
+    requiredApprovals: z.number().int().min(1).max(3),
+    designatedUserId: z.uuid().nullable().default(null),
+    note: z.string().trim().max(500).nullable().default(null),
+  })
+  .meta({ id: "ApprovalPolicyWrite" });
+export type ApprovalPolicyWrite = z.infer<typeof approvalPolicyWriteSchema>;
+
+// ---------------------------------------------------------------------------
+// Tableau de bord de sécurité / audit (P65)
+// ---------------------------------------------------------------------------
+export const AUDIT_DECISIONS = [
+  "validated",
+  "refused",
+  "modification_requested",
+  "pending",
+  "executed",
+] as const;
+export const AUDIT_DECISION_LABELS: Record<(typeof AUDIT_DECISIONS)[number], string> = {
+  validated: "Validée",
+  refused: "Refusée",
+  modification_requested: "Modification demandée",
+  pending: "En attente",
+  executed: "Exécutée",
+};
+export const AUDIT_OUTCOMES = ["success", "denied", "failed", "pending_approval"] as const;
+export const AUDIT_OUTCOME_LABELS: Record<(typeof AUDIT_OUTCOMES)[number], string> = {
+  success: "Réussie",
+  denied: "Refusée",
+  failed: "Échec",
+  pending_approval: "En attente de validation",
+};
+
+const ACTION_PATTERN = /^[a-z_]+(\.[a-z_]+)*$/;
+const isoDate = z.iso.datetime({ offset: true });
+
+/** Filtres de consultation et d'export : tous validés, aucun texte libre n'atteint le SQL tel quel. */
+export const auditFilterSchema = z.object({
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  agentId: z.uuid().optional(),
+  actorType: z.enum(["user", "agent", "system", "integration"]).optional(),
+  action: z.string().max(80).regex(ACTION_PATTERN, "Action invalide.").optional(),
+  outcome: z.enum(AUDIT_OUTCOMES).optional(),
+  decision: z.enum(AUDIT_DECISIONS).optional(),
+  level: z.coerce.number().int().min(1).max(3).optional(),
+  missionId: z.uuid().optional(),
+  approvalId: z.uuid().optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+});
+export type AuditFilters = z.infer<typeof auditFilterSchema>;
+export const auditQuerySchema = auditFilterSchema.extend({
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  offset: z.coerce.number().int().min(0).max(100000).default(0),
+});
+export type AuditQuery = z.infer<typeof auditQuerySchema>;
+
+export const auditEventSchema = z
+  .object({
+    id: z.string(),
+    occurredAt: z.string(),
+    source: z.enum(["activity", "tool"]),
+    actorType: z.string(),
+    actorId: z.string().nullable(),
+    actorName: z.string(),
+    action: z.string(),
+    outcome: z.string(),
+    decision: z.string().nullable(),
+    justification: z.string().nullable(),
+    level: z.number().int().nullable(),
+    missionId: z.string().nullable(),
+    missionReference: z.string().nullable(),
+    approvalId: z.string().nullable(),
+    approvalReference: z.string().nullable(),
+    details: z.record(z.string(), z.unknown()),
+    rowHash: z.string().nullable(),
+  })
+  .meta({ id: "AuditEvent" });
+export type AuditEvent = z.infer<typeof auditEventSchema>;
+export const auditListSchema = z
+  .object({ total: z.number().int(), items: z.array(auditEventSchema) })
+  .meta({ id: "AuditList" });
+export type AuditList = z.infer<typeof auditListSchema>;
+
+export const auditIntegritySchema = z
+  .object({
+    intact: z.boolean(),
+    checked: z.number().int(),
+    brokenIds: z.array(z.number()),
+    headHash: z.string().nullable(),
+  })
+  .meta({ id: "AuditIntegrity" });
+export type AuditIntegrity = z.infer<typeof auditIntegritySchema>;
+
+export const auditExportRecordSchema = z
+  .object({
+    format: z.enum(["csv", "json"]),
+    filters: z.record(z.string(), z.unknown()).default({}),
+    rows: z.number().int().min(0),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    truncated: z.boolean().default(false),
+  })
+  .meta({ id: "AuditExportRecordWrite" });
+export type AuditExportRecord = z.infer<typeof auditExportRecordSchema>;
+
+/** Nature de l'action, lisible par le PDG. */
+export function describeAuditAction(action: string): string {
+  const known: Record<string, string> = {
+    "approval.requested": "Demande de validation",
+    "approval.vote_recorded": "Validation intermédiaire",
+    "approval.decided": "Décision du PDG",
+    "approval.executed": "Action approuvée exécutée",
+    "approval.execution_failed": "Échec d'exécution d'une action approuvée",
+    "approval.cancelled": "Demande annulée",
+    "approval.policy_changed": "Règle de validation modifiée",
+    "agent.escalation_raised": "Blocage signalé par un agent",
+    "audit.exported": "Export du journal d'audit",
+    "users.role_changed": "Changement de rôle",
+    "users.activation_changed": "Activation ou désactivation d'un compte",
+    "files.downloaded": "Téléchargement d'un fichier",
+  };
+  if (known[action]) return known[action];
+  if (action.startsWith("tool.")) return `Outil « ${action.slice(5)} »`;
+  return action;
+}
 
 // ---------------------------------------------------------------------------
 // Exécution des outils (P56)

@@ -49,6 +49,21 @@ export type RuntimeAttachment =
  * missions et validations. Les écritures passent par des fonctions SECURITY DEFINER qui
  * exigent la permission `agents.invoke` (voir la migration 2500) ; les lectures sont sous RLS.
  */
+/** Action approuvée prête à être exécutée (renvoyée par `approval_execution_claim`). */
+export type ApprovedActionClaim =
+  | { alreadyExecuted: true }
+  | {
+      alreadyExecuted: false;
+      agentId: string;
+      missionId: string | null;
+      level: 2 | 3;
+      reference: string;
+      title: string;
+      capability: string | null;
+      tool: string | null;
+      input: Record<string, unknown>;
+    };
+
 export interface AgentRuntimeStore {
   startConversation(input: {
     agentId: string;
@@ -127,7 +142,19 @@ export interface AgentRuntimeStore {
     summary: string;
     rationale: string | null;
     proposedAction: Record<string, unknown>;
+    recommendation?: string | null | undefined;
+    recommendedDecision?: "approve" | "reject" | "changes" | null | undefined;
+    recommendationSource?: "agent" | "simulation" | undefined;
+    urgency?: "critical" | "high" | "normal" | "low" | null | undefined;
   }): Promise<{ id: string }>;
+  /** Exécution après approbation (P63) : réservé au moteur (clé de service). */
+  claimApprovedAction(approvalId: string): Promise<ApprovedActionClaim>;
+  finishApprovedAction(input: {
+    approvalId: string;
+    ok: boolean;
+    summary: string;
+    output?: unknown;
+  }): Promise<void>;
   /** Journal et limites des appels d'outils (P56). */
   toolJournal(): RuntimeToolJournal;
   raiseBlocker(input: {
@@ -566,19 +593,38 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
     },
 
     async requestApproval(input) {
-      const id = unwrap(
-        await client.rpc("agent_request_approval", {
-          p_agent_id: input.agentId,
-          p_title: input.title,
-          p_summary: input.summary,
-          p_rationale: input.rationale ?? "",
-          p_proposed_action: input.proposedAction as Json,
-          p_level: input.level,
-          ...(input.missionId ? { p_mission_id: input.missionId } : {}),
-          p_capability: input.capability,
-        }),
-      );
-      return { id: id as string };
+      const id = await callRpc<string>(client, "agent_request_approval", {
+        p_agent_id: input.agentId,
+        p_title: input.title,
+        p_summary: input.summary,
+        p_rationale: input.rationale ?? "",
+        p_proposed_action: input.proposedAction as Json,
+        p_level: input.level,
+        ...(input.missionId ? { p_mission_id: input.missionId } : {}),
+        p_capability: input.capability,
+        ...(input.recommendation ? { p_recommendation: input.recommendation } : {}),
+        ...(input.recommendedDecision ? { p_recommended_decision: input.recommendedDecision } : {}),
+        ...(input.recommendationSource
+          ? { p_recommendation_source: input.recommendationSource }
+          : {}),
+        ...(input.urgency ? { p_urgency: input.urgency } : {}),
+      });
+      return { id };
+    },
+
+    async claimApprovedAction(approvalId) {
+      return callRpc<ApprovedActionClaim>(client, "approval_execution_claim", {
+        p_id: approvalId,
+      });
+    },
+
+    async finishApprovedAction({ approvalId, ok, summary, output }) {
+      await callRpc(client, "approval_execution_finish", {
+        p_id: approvalId,
+        p_ok: ok,
+        p_summary: summary.slice(0, 2000),
+        p_result: (output ?? null) as Json,
+      });
     },
 
     toolJournal() {

@@ -793,6 +793,17 @@ Tables : `tool_limits`, `tool_executions` (journal immuable), `knowledge_sources
 [escalation](./architecture/escalation.md), [knowledge-rag](./architecture/knowledge-rag.md),
 [coordination](./architecture/coordination.md), [ai-costs](./architecture/ai-costs.md).
 
+## 15 quater. Niveaux de permission, workflow d'approbation, audit (migration 3300)
+
+Tables : `permission_levels` (3 niveaux, ajout seul), `approval_policies` (par capacité : validations requises,
+approbateur désigné), `approval_decisions` (votes, ajout seul) ; `approval_requests` gagne urgence, recommandation
+(+ décision et source), validations requises, approbateur désigné, résultat/erreur d'exécution. Vue
+`security_audit_log`. Fonctions : `approval_policy_save/delete`, `approval_rules`, `approval_decide` (réécrite),
+`approval_cancel`, `approval_execution_claim/finish` (service seul), `audit_events`, `audit_verify_chain`,
+`audit_record_export`. Permissions `approvals.configure`, `audit.export` ; job `approval_execute`. Détail :
+[permission-levels](./architecture/permission-levels.md), [approval-workflow](./architecture/approval-workflow.md),
+[multi-level-approvals](./architecture/multi-level-approvals.md), [security-audit](./architecture/security-audit.md).
+
 ## 16. Décisions et points ouverts
 
 | Sujet                   | Décision                                          | Justification                                                                                                                      |

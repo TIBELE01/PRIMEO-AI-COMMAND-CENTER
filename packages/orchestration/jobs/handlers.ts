@@ -1,5 +1,6 @@
 import {
   INDICATOR_LABELS,
+  approvalExecutePayloadSchema,
   indicatorWatchPayloadSchema,
   periodicReportPayloadSchema,
   type Indicator,
@@ -13,6 +14,7 @@ import type {
   KnowledgeIndexStore,
   RuntimeBudgetStatus,
 } from "@primeo/integrations/supabase";
+import type { ApprovedActionResult } from "@primeo/agent-system";
 import { OrchestrationError, type Orchestrator } from "../engine/orchestrator";
 import { findGeneralDirector } from "../engine/router";
 import type { JobHandler } from "./runner";
@@ -37,6 +39,8 @@ export interface HandlerDeps {
   embedder?: Embedder;
   /** Budget IA du mois (P60). */
   budgetStatus(): Promise<RuntimeBudgetStatus>;
+  /** Exécute une action approuvée par le PDG (P63). */
+  executeApproval(approvalId: string): Promise<ApprovedActionResult>;
 }
 
 const KNOWLEDGE_BATCH = 25;
@@ -243,6 +247,18 @@ export function createJobHandlers(deps: HandlerDeps): Record<JobKind, JobHandler
         backlog: pending.length === KNOWLEDGE_BATCH,
         embedder: embedder.name,
       };
+    },
+
+    async approval_execute({ job, trace }) {
+      const { approvalId } = approvalExecutePayloadSchema.parse(job.payload);
+      await trace.info("approbation", `Exécution de l'action approuvée ${approvalId}.`);
+      const result = await deps.executeApproval(approvalId);
+      if (result.status === "failed") {
+        await trace.error("approbation", result.summary);
+        throw new OrchestrationError(result.summary, result.retryable);
+      }
+      await trace.info("approbation", result.summary);
+      return { status: result.status, summary: result.summary };
     },
 
     async budget_check({ trace }) {

@@ -39,6 +39,19 @@ const approval = {
   missionId: null,
   missionReference: null,
   capability: "escalation.raise",
+  actionTool: null,
+  level: 3 as const,
+  urgency: "normal" as const,
+  recommendation: null,
+  recommendedDecision: null,
+  recommendationSource: "none" as const,
+  requiredApprovals: 1,
+  designatedUserId: null,
+  designatedUserName: null,
+  votes: [],
+  executedAt: null,
+  executionSummary: null,
+  executionError: null,
   proposedAction: {},
   decisionComment: null,
   decidedAt: null,
@@ -77,7 +90,14 @@ const costs = {
 
 const governance = {
   listApprovals: record("listApprovals", { items: [approval], pendingCount: 1 }),
-  decideApproval: record("decideApproval", { status: "approved", missionResumed: false }),
+  decideApproval: record("decideApproval", {
+    status: "approved",
+    missionResumed: false,
+    executionQueued: false,
+    approvals: 1,
+    required: 1,
+    remaining: 0,
+  }),
   toolLog: record("toolLog", { items: [], limits: [] }),
   saveToolLimit: record("saveToolLimit", undefined),
   missionCoordination: record("missionCoordination", {
@@ -94,6 +114,17 @@ const governance = {
   }),
   costsOverview: record("costsOverview", costs),
   savePrice: record("savePrice", undefined),
+  approvalRules: record("approvalRules", { levels: [], policies: [], approvers: [] }),
+  saveApprovalPolicy: record("saveApprovalPolicy", undefined),
+  deleteApprovalPolicy: record("deleteApprovalPolicy", undefined),
+  auditEvents: record("auditEvents", { total: 0, items: [] }),
+  auditIntegrity: record("auditIntegrity", {
+    intact: true,
+    checked: 12,
+    brokenIds: [],
+    headHash: "a".repeat(64),
+  }),
+  recordAuditExport: record("recordAuditExport", undefined),
 } as unknown as GovernanceStore;
 
 const journal = createMemoryToolJournal();
@@ -115,6 +146,9 @@ const access = (executive: boolean): AccessStore =>
         ? [
             "approvals.read",
             "approvals.decide",
+            "approvals.configure",
+            "audit.read",
+            "audit.export",
             "costs.read",
             "agents.read",
             "agents.invoke",
@@ -154,7 +188,7 @@ describe("API — validations, outils, mémoire longue durée, coordination, co�
   });
 
   const send = async (
-    method: "GET" | "POST" | "PUT",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     url: string,
     payload?: unknown,
     userId = EXECUTIVE_ID,
@@ -169,6 +203,11 @@ describe("API — validations, outils, mémoire longue durée, coordination, co�
   const PROTECTED: [string, string, unknown?][] = [
     ["GET", "/approvals"],
     ["POST", `/approvals/${ID}/decision`, { decision: "approved" }],
+    ["GET", "/approval-rules"],
+    ["PUT", "/approval-rules/tasks.create", { requiredApprovals: 2 }],
+    ["GET", "/audit/events"],
+    ["GET", "/audit/integrity"],
+    ["POST", "/audit/exports", { format: "csv", rows: 0, sha256: "c".repeat(64) }],
     ["GET", "/tool-log"],
     ["PUT", "/tool-limits/database.query", { maxPerMinute: 5, maxPerHour: 50, isEnabled: true }],
     ["POST", "/tool-simulations", { agentId: AGENT, tool: "database_query" }],
@@ -230,6 +269,82 @@ describe("API — validations, outils, mémoire longue durée, coordination, co�
       ID,
       { decision: "approved", comment: "Cible A." },
     ]);
+  });
+
+  it("P64 — règles de validation : lecture, enregistrement validé, suppression", async () => {
+    expect((await send("GET", "/approval-rules")).statusCode).toBe(200);
+    const bad = await send("PUT", "/approval-rules/tasks.create", { requiredApprovals: 4 });
+    expect(bad.statusCode).toBe(400);
+    const ok = await send("PUT", "/approval-rules/tasks.create", {
+      requiredApprovals: 2,
+      designatedUserId: EXECUTIVE_ID,
+      note: "Double validation",
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(calls.findLast(([n]) => n === "saveApprovalPolicy")?.[1]).toEqual([
+      "tasks.create",
+      { requiredApprovals: 2, designatedUserId: EXECUTIVE_ID, note: "Double validation" },
+    ]);
+    expect((await send("DELETE", "/approval-rules/tasks.create")).statusCode).toBe(200);
+    expect(
+      (await send("PUT", "/approval-rules/tasks.create", { requiredApprovals: 2 }, OBSERVER_ID))
+        .statusCode,
+    ).toBe(403);
+  });
+
+  it("P65 — audit : filtres stricts validés, intégrité, export tracé", async () => {
+    const query = `from=2026-06-01T00:00:00.000Z&decision=refused&level=3&agentId=${AGENT}&action=approval.decided&q=budget&limit=20`;
+    expect((await send("GET", `/audit/events?${query}`)).statusCode).toBe(200);
+    expect(calls.findLast(([n]) => n === "auditEvents")?.[1][0]).toMatchObject({
+      decision: "refused",
+      level: 3,
+      agentId: AGENT,
+      action: "approval.decided",
+      q: "budget",
+      limit: 20,
+      offset: 0,
+    });
+    for (const bad of [
+      "decision=peut-etre",
+      "level=9",
+      "agentId=pas-un-uuid",
+      "action=DROP%20TABLE",
+      "from=hier",
+      "limit=501",
+      `q=${"x".repeat(101)}`,
+    ]) {
+      expect((await send("GET", `/audit/events?${bad}`)).statusCode, bad).toBe(400);
+    }
+    const integrity = await send("GET", "/audit/integrity");
+    expect(integrity.json()).toMatchObject({ intact: true, checked: 12 });
+
+    const sha = "b".repeat(64);
+    expect(
+      (
+        await send("POST", "/audit/exports", {
+          format: "csv",
+          filters: { decision: "refused" },
+          rows: 3,
+          sha256: sha,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(calls.findLast(([n]) => n === "recordAuditExport")?.[1][0]).toMatchObject({
+      format: "csv",
+      rows: 3,
+      sha256: sha,
+      truncated: false,
+    });
+    expect(
+      (await send("POST", "/audit/exports", { format: "csv", rows: 1, sha256: "court" }))
+        .statusCode,
+    ).toBe(400);
+    // Sans les droits : ni lecture ni export.
+    expect((await send("GET", "/audit/events", undefined, OBSERVER_ID)).statusCode).toBe(403);
+    expect(
+      (await send("POST", "/audit/exports", { format: "json", rows: 0, sha256: sha }, OBSERVER_ID))
+        .statusCode,
+    ).toBe(403);
   });
 
   it("limite d'outil : capacité inconnue → 404, minute > heure → 400, valide → 200", async () => {

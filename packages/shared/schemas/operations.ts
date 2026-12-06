@@ -12,6 +12,7 @@ export const JOB_KINDS = [
   "consistency_check",
   "knowledge_index",
   "budget_check",
+  "approval_execute",
 ] as const;
 export const jobKindSchema = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof jobKindSchema>;
@@ -22,6 +23,7 @@ export const JOB_KIND_LABELS: Record<JobKind, string> = {
   consistency_check: "Contrôle de cohérence",
   knowledge_index: "Indexation de la mémoire",
   budget_check: "Contrôle du budget IA",
+  approval_execute: "Exécution d'une action approuvée",
 };
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;
@@ -169,6 +171,8 @@ export const reportPeriodSchema = z.enum(REPORT_PERIODS);
 export const periodicReportPayloadSchema = z.object({
   period: reportPeriodSchema.default("weekly"),
 });
+
+export const approvalExecutePayloadSchema = z.object({ approvalId: z.uuid() });
 
 export const INDICATORS = [
   "late_missions",

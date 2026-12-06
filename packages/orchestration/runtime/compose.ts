@@ -1,6 +1,7 @@
 import type { AIEngine } from "@primeo/ai-engine";
 import {
   createRuntimeExtensions,
+  executeApprovedAction,
   invokeAgent,
   type InvocationPorts,
   type ToolRegistry,
@@ -139,6 +140,16 @@ export function createJobRuntime(deps: {
     knowledge: createKnowledgeIndexStore(client),
     readDocument: async (fileId, maxChars) => runtimeStore.readFileText(fileId, maxChars),
     budgetStatus: () => runtimeStore.budgetStatus(),
+    executeApproval: (approvalId) =>
+      executeApprovedAction(
+        {
+          registry,
+          getGrants: (agentId) => runtimeStore.getGrants(agentId),
+          runtime: runtimeStore,
+          services: ports.services,
+        },
+        approvalId,
+      ),
   });
   const runner = new JobRunner(jobs, handlers, {
     workerId: deps.workerId,

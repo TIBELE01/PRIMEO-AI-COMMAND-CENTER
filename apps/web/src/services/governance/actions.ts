@@ -3,6 +3,8 @@
 import {
   aiPriceWriteSchema,
   approvalDecisionSchema,
+  approvalPolicyWriteSchema,
+  auditQuerySchema,
   idParamsSchema,
   knowledgeSearchQuerySchema,
   toolLimitWriteSchema,
@@ -11,6 +13,11 @@ import {
   type ApprovalDecision,
   type ApprovalDecisionResult,
   type ApprovalList,
+  type ApprovalPolicyWrite,
+  type ApprovalRules,
+  type AuditIntegrity,
+  type AuditList,
+  type AuditQuery,
   type KnowledgeHitView,
   type ToolLog,
   type ToolSimulationResult,
@@ -53,6 +60,46 @@ export async function decideApprovalAction(
     revalidatePath("/missions");
   }
   return result;
+}
+
+export async function refreshApprovalRulesAction(): Promise<ActionResult<ApprovalRules>> {
+  return runAction("approvals", "Actualisation impossible.", () => api.fetchApprovalRules());
+}
+
+export async function saveApprovalPolicyAction(
+  capability: string,
+  input: ApprovalPolicyWrite,
+): Promise<ActionResult<unknown>> {
+  if (!/^[a-z][a-z0-9._-]{1,79}$/.test(capability)) return invalid("Capacité invalide.");
+  const parsed = approvalPolicyWriteSchema.safeParse(input);
+  if (!parsed.success) return firstIssue(parsed.error);
+  const result = await runAction("approvals", "Impossible d'enregistrer la règle.", () =>
+    api.saveApprovalPolicy(capability, parsed.data),
+  );
+  if (result.ok) revalidatePath("/approvals");
+  return result;
+}
+
+export async function deleteApprovalPolicyAction(
+  capability: string,
+): Promise<ActionResult<unknown>> {
+  if (!/^[a-z][a-z0-9._-]{1,79}$/.test(capability)) return invalid("Capacité invalide.");
+  const result = await runAction("approvals", "Impossible de supprimer la règle.", () =>
+    api.deleteApprovalPolicy(capability),
+  );
+  if (result.ok) revalidatePath("/approvals");
+  return result;
+}
+
+// ------------------------------------------------------------------ Audit de sécurité
+export async function refreshAuditAction(query: AuditQuery): Promise<ActionResult<AuditList>> {
+  const parsed = auditQuerySchema.safeParse(query);
+  if (!parsed.success) return firstIssue(parsed.error);
+  return runAction("audit", "Actualisation impossible.", () => api.fetchAuditEvents(parsed.data));
+}
+
+export async function verifyAuditAction(): Promise<ActionResult<AuditIntegrity>> {
+  return runAction("audit", "La vérification a échoué.", () => api.fetchAuditIntegrity());
 }
 
 // ------------------------------------------------------------------ Outils

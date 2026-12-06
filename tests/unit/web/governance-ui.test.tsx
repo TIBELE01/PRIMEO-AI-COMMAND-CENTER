@@ -36,6 +36,19 @@ const item = (over: Partial<Approval> = {}): Approval => ({
   missionId: null,
   missionReference: null,
   capability: "escalation.raise",
+  actionTool: null,
+  level: 2,
+  urgency: "normal",
+  recommendation: null,
+  recommendedDecision: null,
+  recommendationSource: "none",
+  requiredApprovals: 1,
+  designatedUserId: null,
+  designatedUserName: null,
+  votes: [],
+  executedAt: null,
+  executionSummary: null,
+  executionError: null,
   proposedAction: {},
   decisionComment: null,
   decidedAt: null,
@@ -63,7 +76,14 @@ describe("centre de validation", () => {
   it("répondre à une escalade envoie la décision et le commentaire, puis recharge", async () => {
     const decide = vi.fn(async () => ({
       ok: true as const,
-      data: { status: "approved" as const, missionResumed: true },
+      data: {
+        status: "approved" as const,
+        missionResumed: true,
+        executionQueued: false,
+        approvals: 1,
+        required: 1,
+        remaining: 0,
+      },
     }));
     const refresh = vi.fn(async () => ({ ok: true as const, data: list([]) }));
     wrap(<ApprovalsBoard initial={list([item()])} canDecide actions={{ refresh, decide }} />);
@@ -124,8 +144,160 @@ describe("centre de validation", () => {
         actions={{ refresh: vi.fn(), decide: decide as never }}
       />,
     );
+    expect(screen.getByRole("button", { name: "Refuser" }).hasAttribute("disabled")).toBe(true);
+    await userEvent.type(screen.getByLabelText(/Votre réponse à l'agent/), "Non.");
     await userEvent.click(screen.getByRole("button", { name: "Refuser" }));
     expect(await screen.findByText("Déjà tranchée.")).toBeTruthy();
     expect(screen.getByText("Quelle cible pour la campagne ?")).toBeTruthy();
+  });
+});
+
+describe("Approval Center (P62–P64)", () => {
+  const action = (over: Partial<Approval> = {}) =>
+    item({
+      kind: "action",
+      blockerKind: null,
+      question: null,
+      options: [],
+      actionTool: "create_task",
+      capability: "tasks.create",
+      title: "Créer une tâche",
+      proposedAction: {
+        tool: "create_task",
+        input: { title: "Relancer les impayés" },
+        simulation: { summary: "Aucun effet de bord.", effects: ["Mission créée"] },
+      },
+      recommendation: "Simulation préalable réussie. Je recommande d'approuver.",
+      recommendedDecision: "approve",
+      recommendationSource: "simulation",
+      ...over,
+    });
+
+  it("montre l'urgence, le niveau, le contexte complet et la recommandation de l'agent", () => {
+    wrap(
+      <ApprovalsBoard
+        initial={list([action({ urgency: "critical" })])}
+        canDecide
+        actions={{ refresh: vi.fn(), decide: vi.fn() }}
+      />,
+    );
+    expect(screen.getAllByText(/Urgence critique/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/Niveau 2 · Validation du PDG/)).toBeTruthy();
+    expect(screen.getByText("Contexte complet de l'action")).toBeTruthy();
+    expect(screen.getByText(/Recommandation issue de la simulation préalable/)).toBeTruthy();
+    expect(screen.getByText("Recommande d'approuver")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approuver" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Demander une modification" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refuser" })).toBeTruthy();
+    expect(screen.getByText(/1 demande critique à traiter en priorité/)).toBeTruthy();
+  });
+
+  it("niveau 3 : la justification est obligatoire avant d'approuver", async () => {
+    const decide = vi.fn(async () => ({
+      ok: true as const,
+      data: {
+        status: "approved" as const,
+        missionResumed: false,
+        executionQueued: true,
+        approvals: 1,
+        required: 1,
+        remaining: 0,
+      },
+    }));
+    const refresh = vi.fn(async () => ({ ok: true as const, data: list([]) }));
+    wrap(
+      <ApprovalsBoard
+        initial={list([action({ level: 3 })])}
+        canDecide
+        actions={{ refresh, decide }}
+      />,
+    );
+    const approve = screen.getByRole("button", { name: "Approuver" });
+    expect(approve.hasAttribute("disabled")).toBe(true);
+    await userEvent.type(
+      screen.getByLabelText(/Justification de votre décision/),
+      "Budget validé.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Approuver" }));
+    await waitFor(() =>
+      expect(decide).toHaveBeenCalledWith("11111111-2222-4333-8444-555555555555", {
+        decision: "approved",
+        comment: "Budget validé.",
+      }),
+    );
+  });
+
+  it("double validation : progression, approbateur désigné et votes affichés", () => {
+    wrap(
+      <ApprovalsBoard
+        initial={list([
+          action({
+            requiredApprovals: 2,
+            designatedUserName: "Awa Directrice financière",
+            votes: [
+              {
+                userId: "6f1c2a8e-3b7d-4c55-9a1e-2f0b8d4e7a11",
+                userName: "Moussa PDG",
+                decision: "approved",
+                comment: "D'accord",
+                decidedAt: iso,
+              },
+            ],
+          }),
+        ])}
+        canDecide
+        actions={{ refresh: vi.fn(), decide: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText(/2 personnes distinctes doivent approuver/)).toBeTruthy();
+    expect(screen.getByText(/l'accord de Awa Directrice financière \(désigné\)/)).toBeTruthy();
+    expect(screen.getByText(/1\/2 reçue/)).toBeTruthy();
+    expect(screen.getByText(/Moussa PDG a approuvé/)).toBeTruthy();
+  });
+
+  it("organise par agent émetteur à la demande", async () => {
+    wrap(
+      <ApprovalsBoard
+        initial={list([
+          action(),
+          action({
+            id: "11111111-2222-4333-8444-555555555556",
+            agentName: "Bruno",
+            agentId: "6f1c2a8e-3b7d-4c55-9a1e-2f0b8d4e7a12",
+          }),
+        ])}
+        canDecide
+        actions={{ refresh: vi.fn(), decide: vi.fn() }}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Par agent émetteur" }));
+    expect(screen.getByRole("region", { name: "Clara" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Bruno" })).toBeTruthy();
+  });
+
+  it("après décision : suite donnée (exécution réussie ou en échec)", () => {
+    wrap(
+      <ApprovalsBoard
+        initial={list([
+          action({
+            id: "11111111-2222-4333-8444-555555555557",
+            status: "executed",
+            decidedAt: iso,
+            executedAt: iso,
+            executionSummary: "Créer une tâche : exécutée après approbation.",
+          }),
+          action({
+            id: "11111111-2222-4333-8444-555555555558",
+            status: "approved",
+            decidedAt: iso,
+            executionError: "Service indisponible.",
+          }),
+        ])}
+        canDecide
+        actions={{ refresh: vi.fn(), decide: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText(/exécutée après approbation/)).toBeTruthy();
+    expect(screen.getByText(/Exécution en échec : Service indisponible/)).toBeTruthy();
   });
 });

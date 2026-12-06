@@ -81,6 +81,7 @@ function deps(overrides: Partial<HandlerDeps> = {}, evaluation = { value: 7, bre
     } as never,
     readDocument: async () => null,
     budgetStatus: async () => BUDGET_OK,
+    executeApproval: async () => ({ status: "executed" as const, summary: "ok" }),
     ...overrides,
   };
   return { handlers: createJobHandlers(full), jobs, notify, publishReport };

@@ -133,14 +133,38 @@ describe("registre d'outils", () => {
   });
 
   it("outil d'écriture + autonomie 1 : exécuté", async () => {
+    const sent: unknown[] = [];
+    const { services } = fakeServices({
+      sendNotification: async (input) => {
+        sent.push(input);
+        return { recipients: 1 };
+      },
+    });
+    const outcome = await registry.execute(
+      toolCall("send_notification", { title: "Alerte", body: "Un point à signaler" }),
+      [{ capability: "notifications.send", authorizationLevel: 1 }],
+      {
+        agentId: AGENT_ID,
+        missionId: null,
+        conversationId: null,
+        services,
+        journal: createMemoryToolJournal(),
+      },
+    );
+    expect(outcome).toMatchObject({ status: "ok" });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("P61 — plancher de l'outil : create_task n'est jamais autonome, même si le niveau 1 est accordé", async () => {
     const { context: ctx, calls } = context();
     const outcome = await registry.execute(
       toolCall("create_task", { title: "Relancer les impayés", priority: "high" }),
       [{ capability: "tasks.create", authorizationLevel: 1 }],
       ctx,
     );
-    expect(outcome).toMatchObject({ status: "ok", output: { reference: "M-2027-000002" } });
-    expect(calls[0]?.name).toBe("createMission");
+    expect(outcome).toMatchObject({ status: "pending_approval" });
+    expect(calls.map((c) => c.name)).toEqual(["requestApproval"]);
+    expect(calls[0]?.input).toMatchObject({ level: 2, recommendationSource: "simulation" });
   });
 
   it("vérifie le contrat de sortie et convertit les exceptions en erreurs lisibles", async () => {

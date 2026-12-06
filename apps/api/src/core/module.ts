@@ -58,6 +58,11 @@ export const API_TAGS = [
       "Demandes de validation et escalades des agents : consultation et décision du PDG.",
   },
   {
+    name: "Audit de sécurité",
+    description:
+      "Journal d'audit des actions sensibles : consultation filtrée, vérification d'intégrité, export tracé.",
+  },
+  {
     name: "Outils des agents",
     description: "Journal d'exécution, limites de fréquence et simulation (dry-run) des outils.",
   },

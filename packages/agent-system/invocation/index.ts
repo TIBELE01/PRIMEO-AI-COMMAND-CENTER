@@ -18,3 +18,8 @@ export {
   type StoredMessage,
 } from "./invoke";
 export { createRuntimeExtensions } from "./extensions";
+export {
+  executeApprovedAction,
+  type ApprovedActionPorts,
+  type ApprovedActionResult,
+} from "./approved";

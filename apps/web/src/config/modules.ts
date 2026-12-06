@@ -179,18 +179,18 @@ export const MODULES = [
   {
     id: "activity",
     href: "/activity",
-    label: "Journal d'activité",
-    eyebrow: "Activity Logs",
+    label: "Audit de sécurité",
+    eyebrow: "Security Audit",
     description:
-      "La trace complète et infalsifiable de ce que font les agents : missions, données consultées, outils utilisés, décisions.",
+      "Toutes les actions sensibles des agents et du PDG : horodatage, auteur, nature, validation ou refus, justification. Journal immuable, exportable, filtrable.",
     icon: "activity",
     group: "supervision",
-    status: "soon",
+    status: "available",
     capabilities: [
-      "Actions réalisées par chaque agent, avec leur résultat",
-      "Données consultées et outils utilisés",
-      "Décisions proposées et opérations effectuées",
-      "Vérification de l'intégrité du journal",
+      "Actions sensibles, validations et refus, avec leur justification",
+      "Filtres stricts : période, agent, action, issue, décision, niveau, mission",
+      "Vérification de l'intégrité du journal (chaîne d'empreintes SHA-256)",
+      "Export CSV ou JSON, lui-même tracé au journal",
     ],
   },
   {

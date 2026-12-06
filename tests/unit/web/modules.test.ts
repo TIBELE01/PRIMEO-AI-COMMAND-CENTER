@@ -23,7 +23,7 @@ describe("configuration des modules", () => {
       "AI Directors",
       "Performance Center",
       "Reports Center",
-      "Activity Logs",
+      "Security Audit",
       "Orchestration",
       "Gestion des documents",
       "Administration",

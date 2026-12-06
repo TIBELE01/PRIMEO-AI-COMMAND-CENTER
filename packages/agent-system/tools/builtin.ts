@@ -89,6 +89,7 @@ const createTask: AgentTool<
   description:
     "Crée une mission (tâche) dont tu es le responsable. Selon ton niveau d'autonomie, elle peut être soumise à la validation du PDG avant création.",
   effect: "write",
+  minLevel: 2,
   input: z.object({
     title: z.string().trim().min(3).max(300),
     description: z.string().trim().max(4000).optional(),
@@ -164,6 +165,9 @@ const proposeDecision: AgentTool<
     summary: string;
     rationale?: string | undefined;
     proposedAction?: Record<string, unknown> | undefined;
+    recommendation?: string | undefined;
+    recommendedDecision?: "approve" | "reject" | "changes" | undefined;
+    urgency?: "critical" | "high" | "normal" | "low" | undefined;
   },
   { approvalId: string }
 > = {
@@ -178,6 +182,14 @@ const proposeDecision: AgentTool<
     summary: z.string().trim().min(3).max(4000),
     rationale: z.string().trim().max(4000).optional(),
     proposedAction: z.record(z.string(), z.unknown()).optional(),
+    recommendation: z
+      .string()
+      .trim()
+      .max(2000)
+      .optional()
+      .describe("Ta recommandation au PDG : ce que tu conseilles et pourquoi."),
+    recommendedDecision: z.enum(["approve", "reject", "changes"]).optional(),
+    urgency: z.enum(["critical", "high", "normal", "low"]).optional(),
   }),
   output: z.object({ approvalId: z.uuid() }),
   async execute(input, { services, agentId, missionId, authorizationLevel }) {
@@ -190,6 +202,10 @@ const proposeDecision: AgentTool<
       summary: input.summary,
       rationale: input.rationale ?? null,
       proposedAction: input.proposedAction ?? { summary: input.summary },
+      recommendation: input.recommendation ?? null,
+      recommendedDecision: input.recommendedDecision ?? null,
+      recommendationSource: "agent",
+      urgency: input.urgency ?? null,
     });
     return { approvalId: approval.id };
   },

@@ -68,7 +68,8 @@ describe("périmètre d'outils : vérifié avant chaque exécution", () => {
       grants,
       context,
     );
-    expect(ok.status).toBe("ok");
+    // Dans le périmètre : la création reste soumise à validation (plancher de niveau 2).
+    expect(ok.status).toBe("pending_approval");
   });
 
   it("nombre d'appels par exécution", async () => {

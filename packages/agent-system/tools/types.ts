@@ -83,6 +83,11 @@ export interface ToolServices {
     summary: string;
     rationale: string | null;
     proposedAction: Record<string, unknown>;
+    /** Recommandation de l'agent (P62) : texte, décision conseillée et origine. */
+    recommendation?: string | null | undefined;
+    recommendedDecision?: "approve" | "reject" | "changes" | null | undefined;
+    recommendationSource?: "agent" | "simulation" | undefined;
+    urgency?: "critical" | "high" | "normal" | "low" | null | undefined;
   }): Promise<{ id: string }>;
   /** Signale un blocage (escalade) : demande d'intervention humaine dans la file d'approbations. */
   raiseBlocker?(input: {
@@ -207,6 +212,11 @@ export interface AgentTool<I = unknown, O = unknown> {
   effect: "read" | "write";
   /** `room` : outil proposé seulement dans une salle partagée (mission, groupe, réunion). */
   scope?: "room";
+  /**
+   * Plancher de niveau de permission (P61) : même si on lui en accorde davantage, l'agent n'est jamais
+   * plus autonome que cela pour cet outil (2 : validation du PDG, 3 : décision humaine motivée).
+   */
+  minLevel?: 1 | 2 | 3;
   input: z.ZodType<I>;
   output: z.ZodType<O>;
   /**

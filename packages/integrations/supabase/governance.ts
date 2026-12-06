@@ -4,6 +4,12 @@ import type {
   ApprovalDecision,
   ApprovalDecisionResult,
   ApprovalList,
+  ApprovalPolicyWrite,
+  ApprovalRules,
+  ApprovalVote,
+  AuditFilters,
+  AuditIntegrity,
+  AuditList,
   MissionCoordination,
   ToolExecution,
   ToolLimit,
@@ -36,9 +42,10 @@ const rec = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-export function toApproval(row: Row): Approval {
+export function toApproval(row: Row, votes: ApprovalVote[] = []): Approval {
   const action = rec(row.proposed_action);
   const escalation = action.type === "escalation";
+  const result = rec(row.execution_result);
   return {
     id: String(row.id),
     reference: String(row.reference),
@@ -56,15 +63,29 @@ export function toApproval(row: Row): Approval {
     missionId: str(row.mission_id),
     missionReference: str(rec(row.missions).reference),
     capability: str(rec(row.capabilities).slug),
+    actionTool: str(action.tool),
     proposedAction: action,
+    level: row.authorization_level === 3 ? 3 : 2,
+    urgency: (str(row.urgency) as Approval["urgency"] | null) ?? "normal",
+    recommendation: str(row.recommendation),
+    recommendedDecision: str(row.recommended_decision) as Approval["recommendedDecision"],
+    recommendationSource:
+      (str(row.recommendation_source) as Approval["recommendationSource"]) ?? "none",
+    requiredApprovals: typeof row.required_approvals === "number" ? row.required_approvals : 1,
+    designatedUserId: str(row.designated_user_id),
+    designatedUserName: str(rec(row.designated).full_name),
+    votes,
     decisionComment: str(row.decision_comment),
     decidedAt: str(row.decided_at),
+    executedAt: str(row.executed_at),
+    executionSummary: str(result.summary),
+    executionError: str(row.execution_error),
     createdAt: String(row.created_at),
   };
 }
 
 const APPROVAL_COLUMNS =
-  "id, reference, status, title, summary, rationale, proposed_action, requested_by_agent_id, mission_id, decision_comment, decided_at, created_at, agents:requested_by_agent_id(display_name), missions:mission_id(reference), capabilities:capability_id(slug)";
+  "id, reference, status, title, summary, rationale, proposed_action, requested_by_agent_id, mission_id, decision_comment, decided_at, created_at, authorization_level, urgency, recommendation, recommended_decision, recommendation_source, required_approvals, designated_user_id, execution_result, execution_error, executed_at, agents:requested_by_agent_id(display_name), missions:mission_id(reference), capabilities:capability_id(slug), designated:designated_user_id(full_name)";
 
 export interface GovernanceStore {
   listApprovals(query: {
@@ -72,6 +93,18 @@ export interface GovernanceStore {
     limit: number;
   }): Promise<ApprovalList>;
   decideApproval(id: string, input: ApprovalDecision): Promise<ApprovalDecisionResult>;
+  approvalRules(): Promise<ApprovalRules>;
+  saveApprovalPolicy(capability: string, input: ApprovalPolicyWrite): Promise<void>;
+  deleteApprovalPolicy(capability: string): Promise<void>;
+  auditEvents(query: AuditFilters & { limit: number; offset: number }): Promise<AuditList>;
+  auditIntegrity(): Promise<AuditIntegrity>;
+  recordAuditExport(input: {
+    format: "csv" | "json";
+    filters: Record<string, unknown>;
+    rows: number;
+    sha256: string;
+    truncated: boolean;
+  }): Promise<void>;
   toolLog(query: {
     status?: string | undefined;
     agentId?: string | undefined;
@@ -116,7 +149,106 @@ export function createGovernanceStore(
       const pending = unwrap(
         (await select(client, "approval_requests", "id").eq("status", "pending")) as never,
       ) as Row[];
-      return { items: rows.map(toApproval), pendingCount: pending.length };
+      const ids = rows.map((row) => String(row.id));
+      const voteRows =
+        ids.length === 0
+          ? []
+          : (unwrap(
+              (await select(
+                client,
+                "approval_decisions",
+                "approval_id, user_id, decision, comment, decided_at, users:user_id(full_name)",
+              )
+                .in("approval_id", ids)
+                .order("decided_at", { ascending: true })) as never,
+            ) as Row[]);
+      const votesBy = new Map<string, ApprovalVote[]>();
+      for (const vote of voteRows) {
+        const list = votesBy.get(String(vote.approval_id)) ?? [];
+        list.push({
+          userId: String(vote.user_id),
+          userName: str(rec(vote.users).full_name) ?? "Utilisateur",
+          decision: vote.decision as ApprovalVote["decision"],
+          comment: str(vote.comment),
+          decidedAt: String(vote.decided_at),
+        });
+        votesBy.set(String(vote.approval_id), list);
+      }
+      return {
+        items: rows.map((row) => toApproval(row, votesBy.get(String(row.id)) ?? [])),
+        pendingCount: pending.length,
+      };
+    },
+
+    async approvalRules() {
+      return callRpc<ApprovalRules>(client, "approval_rules", {});
+    },
+
+    async saveApprovalPolicy(capability, input) {
+      await callRpc(client, "approval_policy_save", {
+        p_capability: capability,
+        p_required: input.requiredApprovals,
+        p_designated: input.designatedUserId,
+        p_note: input.note,
+      });
+    },
+
+    async deleteApprovalPolicy(capability) {
+      await callRpc(client, "approval_policy_delete", { p_capability: capability });
+    },
+
+    async auditEvents(query) {
+      const raw = await callRpc<{ total: number; items: Row[] }>(client, "audit_events", {
+        p_from: query.from ?? null,
+        p_to: query.to ?? null,
+        p_agent_id: query.agentId ?? null,
+        p_actor_type: query.actorType ?? null,
+        p_action: query.action ?? null,
+        p_outcome: query.outcome ?? null,
+        p_decision: query.decision ?? null,
+        p_level: query.level ?? null,
+        p_mission_id: query.missionId ?? null,
+        p_approval_id: query.approvalId ?? null,
+        p_search: query.q ?? null,
+        p_limit: query.limit,
+        p_offset: query.offset,
+      });
+      return {
+        total: Number(raw.total),
+        items: raw.items.map((row) => ({
+          id: String(row.event_id),
+          occurredAt: String(row.occurred_at),
+          source: row.source === "tool" ? ("tool" as const) : ("activity" as const),
+          actorType: String(row.actor_type),
+          actorId: str(row.actor_id),
+          actorName: String(row.actor_name ?? ""),
+          action: String(row.action),
+          outcome: String(row.outcome),
+          decision: str(row.decision),
+          justification: str(row.justification),
+          level: typeof row.level === "number" ? row.level : null,
+          missionId: str(row.mission_id),
+          missionReference: str(row.mission_reference),
+          approvalId: str(row.approval_id),
+          approvalReference: str(row.approval_reference),
+          details: rec(row.details),
+          rowHash: str(row.row_hash),
+        })),
+      };
+    },
+
+    async auditIntegrity() {
+      return callRpc<AuditIntegrity>(client, "audit_verify_chain", {});
+    },
+
+    async recordAuditExport(input) {
+      await callRpc(client, "audit_record_export", {
+        p_format: input.format,
+        p_filters: input.filters,
+        p_rows: input.rows,
+        p_sha256: input.sha256,
+        p_truncated: input.truncated,
+      });
     },
 
     async decideApproval(id, input) {

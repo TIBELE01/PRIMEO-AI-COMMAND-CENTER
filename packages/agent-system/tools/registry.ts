@@ -1,5 +1,6 @@
 import type { ToolCall, ToolDefinition } from "@primeo/ai-engine";
 import { toJSONSchema } from "zod";
+import { resolveLevel } from "../permissions/levels";
 import { evaluateToolPolicy } from "./policy";
 import type {
   AgentTool,
@@ -80,8 +81,8 @@ export class ToolRegistry {
    * UNIQUE point d'exécution d'un outil (P56). Ne lève jamais : toute erreur devient un résultat que le
    * modèle peut lire et corriger. Chaque étape est journalisée. Ordre des contrôles :
    *   outil connu → autorisé → arguments valides → périmètre → interrupteur et limite de fréquence
-   *   (ouverture du journal) → [écriture : SIMULATION obligatoire → validation humaine si l'autonomie
-   *   l'exige] → exécution → sortie conforme au contrat → journal.
+   *   (ouverture du journal) → [niveau de permission (P61) ; écriture ou niveau ≥ 2 : SIMULATION
+   *   obligatoire → validation humaine si le niveau l'exige] → exécution → sortie conforme au contrat → journal.
    * Fermé par défaut : si le journal est indisponible, l'outil n'est PAS exécuté.
    * `dryRun: true` : simule seulement (rien n'est modifié), pour tout type d'outil.
    */
@@ -95,6 +96,11 @@ export class ToolRegistry {
       callCounts?: Map<string, number>;
       /** Simuler sans exécuter. */
       dryRun?: boolean;
+      /**
+       * Action DÉJÀ approuvée par un humain : seul le moteur d'orchestration (exécution après
+       * approbation, P63) le renseigne. La simulation et tous les autres contrôles restent appliqués.
+       */
+      approval?: { approvalId: string };
     },
   ): Promise<ToolOutcome> {
     const { journal } = context;
@@ -149,16 +155,18 @@ export class ToolRegistry {
     }
     context.callCounts?.set(tool.name, calls + 1);
 
+    // Niveau de permission appliqué STRICTEMENT avant toute exécution (P61).
+    const levelDecision = resolveLevel(tool, grant);
     const full: ToolContext = {
       agentId: context.agentId,
       missionId: context.missionId,
       conversationId: context.conversationId,
       services: context.services,
       ...(context.consult ? { consult: context.consult } : {}),
-      authorizationLevel: grant.authorizationLevel,
+      authorizationLevel: levelDecision.level,
       constraints: grant.constraints ?? {},
     };
-    const sensitive = tool.effect === "write";
+    const sensitive = tool.effect === "write" || levelDecision.gate === "approval";
 
     // Interrupteur + limite de fréquence + ligne de journal. Échec du journal : on n'exécute pas.
     const started = Date.now();
@@ -214,7 +222,7 @@ export class ToolRegistry {
             summary: "Simulation refusée",
           };
         }
-        if (grant.authorizationLevel >= 2) {
+        if (levelDecision.gate === "approval" && !context.approval) {
           const proposal = tool.describeProposal?.(parsed.data) ?? {
             title: tool.title,
             summary: `${tool.title} : ${JSON.stringify(parsed.data).slice(0, 500)}`,
@@ -223,10 +231,15 @@ export class ToolRegistry {
             agentId: context.agentId,
             missionId: context.missionId,
             capability: tool.capability,
-            level: grant.authorizationLevel,
+            level: levelDecision.level,
             title: proposal.title,
             summary: `${proposal.summary}\n\nSimulation : ${report.summary}`,
             rationale: null,
+            recommendation: `Simulation préalable réussie : ${report.summary}${
+              report.effects.length > 0 ? ` Effets prévus : ${report.effects.join(" ; ")}.` : ""
+            } Aucune anomalie détectée : je recommande d'approuver.`,
+            recommendedDecision: "approve",
+            recommendationSource: "simulation",
             proposedAction: {
               tool: tool.name,
               input: parsed.data as Record<string, unknown>,
@@ -258,7 +271,9 @@ export class ToolRegistry {
           summary: "Sortie non conforme",
         };
       }
-      await finish("ok", "Réussi");
+      await finish("ok", context.approval ? "Réussi (action approuvée)" : "Réussi", {
+        ...(context.approval ? { approvalId: context.approval.approvalId } : {}),
+      });
       return { status: "ok", tool: tool.name, output: checked.data, summary: "Réussi" };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erreur inattendue.";

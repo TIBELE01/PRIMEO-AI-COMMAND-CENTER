@@ -2,16 +2,19 @@
 
 import {
   APPROVAL_STATUS_LABELS,
-  BLOCKER_KIND_LABELS,
+  APPROVAL_URGENCY_LABELS,
+  PERMISSION_LEVEL_LABELS,
   type Approval,
   type ApprovalDecision,
   type ApprovalDecisionResult,
   type ApprovalList,
+  type ApprovalUrgency,
 } from "@primeo/shared";
 import { Alert, Badge, Button, Card, CardBody, EmptyState, Textarea, useToast } from "@primeo/ui";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/services/api/action-result";
+import { GROUP_BY_LABELS, actionTypeLabel, groupApprovals, type GroupBy } from "./grouping";
 
 export interface ApprovalActions {
   refresh: (status: "pending" | "decided" | "all") => Promise<ActionResult<ApprovalList>>;
@@ -28,10 +31,33 @@ const STATUS_TONE = {
   executed: "success",
 } as const;
 
+const URGENCY_TONE: Record<ApprovalUrgency, "danger" | "warning" | "neutral" | "brand"> = {
+  critical: "danger",
+  high: "warning",
+  normal: "brand",
+  low: "neutral",
+};
+
+const DECISION_LABELS = {
+  approved: "a approuvé",
+  rejected: "a refusé",
+  changes_requested: "a demandé une modification",
+} as const;
+
+const RECOMMENDATION_LABELS = {
+  approve: "Recommande d'approuver",
+  reject: "Recommande de refuser",
+  changes: "Recommande de modifier",
+} as const;
+
 const frDate = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 
-/** Centre de validation : demandes d'action des agents et escalades (blocages) à trancher. */
+/**
+ * Approval Center : demandes de validation et blocages, organisés par urgence, par agent émetteur
+ * ou par type d'action. Chaque demande montre son contexte complet, la recommandation de l'agent et
+ * les décisions possibles (approuver, refuser, demander une modification).
+ */
 export function ApprovalsBoard({
   initial,
   canDecide,
@@ -42,6 +68,7 @@ export function ApprovalsBoard({
   actions: ApprovalActions;
 }) {
   const [tab, setTab] = useState<"pending" | "decided">("pending");
+  const [groupBy, setGroupBy] = useState<GroupBy>("urgency");
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [loading, startLoading] = useTransition();
@@ -56,26 +83,54 @@ export function ApprovalsBoard({
     });
   };
 
+  const groups = groupApprovals(data.items, tab === "pending" ? groupBy : "type");
+  const critical = data.items.filter(
+    (item) => item.status === "pending" && item.urgency === "critical",
+  ).length;
+
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Filtre des demandes" className="flex gap-2">
-        <Button
-          size="sm"
-          variant={tab === "pending" ? "primary" : "secondary"}
-          aria-pressed={tab === "pending"}
-          onClick={() => load("pending")}
-        >
-          À traiter{data.pendingCount > 0 ? ` (${data.pendingCount})` : ""}
-        </Button>
-        <Button
-          size="sm"
-          variant={tab === "decided" ? "primary" : "secondary"}
-          aria-pressed={tab === "decided"}
-          onClick={() => load("decided")}
-        >
-          Déjà traitées
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Filtre des demandes" className="flex gap-2">
+          <Button
+            size="sm"
+            variant={tab === "pending" ? "primary" : "secondary"}
+            aria-pressed={tab === "pending"}
+            onClick={() => load("pending")}
+          >
+            À traiter{data.pendingCount > 0 ? ` (${data.pendingCount})` : ""}
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === "decided" ? "primary" : "secondary"}
+            aria-pressed={tab === "decided"}
+            onClick={() => load("decided")}
+          >
+            Déjà traitées
+          </Button>
+        </div>
+        {tab === "pending" ? (
+          <div role="group" aria-label="Organisation des demandes" className="flex flex-wrap gap-2">
+            {(Object.keys(GROUP_BY_LABELS) as GroupBy[]).map((mode) => (
+              <Button
+                key={mode}
+                size="sm"
+                variant={groupBy === mode ? "primary" : "ghost"}
+                aria-pressed={groupBy === mode}
+                onClick={() => setGroupBy(mode)}
+              >
+                {GROUP_BY_LABELS[mode]}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
+      {tab === "pending" && critical > 0 ? (
+        <Alert tone="danger">
+          {critical} demande{critical > 1 ? "s" : ""} critique{critical > 1 ? "s" : ""} à traiter en
+          priorité.
+        </Alert>
+      ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {data.items.length === 0 ? (
         <EmptyState
@@ -88,18 +143,28 @@ export function ApprovalsBoard({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3" aria-busy={loading}>
-          {data.items.map((item) => (
-            <li key={item.id}>
-              <ApprovalCard
-                approval={item}
-                canDecide={canDecide}
-                onDecided={() => load(tab)}
-                decide={actions.decide}
-              />
-            </li>
+        <div className="flex flex-col gap-6" aria-busy={loading}>
+          {groups.map((group) => (
+            <section key={group.key} aria-label={group.label} className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold text-ink">
+                {group.label}{" "}
+                <span className="font-normal text-subtle">({group.items.length})</span>
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <ApprovalCard
+                      approval={item}
+                      canDecide={canDecide}
+                      onDecided={() => load(tab)}
+                      decide={actions.decide}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
@@ -123,6 +188,8 @@ function ApprovalCard({
   const escalation = approval.kind === "escalation";
   const simulation = approval.proposedAction.simulation as
     { summary?: string; effects?: string[] } | undefined;
+  const input = approval.proposedAction.input as Record<string, unknown> | undefined;
+  const commentRequired = approval.level >= 3;
 
   const send = (decision: ApprovalDecision["decision"]) => {
     setError(null);
@@ -133,9 +200,14 @@ function ApprovalCard({
       });
       if (result.ok) {
         toast({
-          title: result.data.missionResumed
-            ? "Réponse transmise — mission reprise"
-            : "Décision enregistrée",
+          title:
+            result.data.status === "pending"
+              ? `Validation enregistrée (${result.data.approvals}/${result.data.required}) — une autre personne doit encore se prononcer`
+              : result.data.missionResumed
+                ? "Réponse transmise — mission reprise"
+                : result.data.executionQueued
+                  ? "Approuvée — l'action est en cours d'exécution"
+                  : "Décision enregistrée",
           tone: "success",
         });
         setComment("");
@@ -148,28 +220,36 @@ function ApprovalCard({
     <Card>
       <CardBody>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={escalation ? "warning" : "brand"}>
-            {escalation
-              ? `Blocage · ${BLOCKER_KIND_LABELS[approval.blockerKind as keyof typeof BLOCKER_KIND_LABELS] ?? "à trancher"}`
-              : "Action à valider"}
+          <Badge tone={escalation ? "warning" : "brand"}>{actionTypeLabel(approval)}</Badge>
+          {approval.status === "pending" ? (
+            <Badge tone={URGENCY_TONE[approval.urgency]}>
+              Urgence {APPROVAL_URGENCY_LABELS[approval.urgency].toLowerCase()}
+            </Badge>
+          ) : null}
+          <Badge tone={approval.level >= 3 ? "danger" : "neutral"}>
+            {PERMISSION_LEVEL_LABELS[approval.level as 2 | 3]}
           </Badge>
           <Badge tone={STATUS_TONE[approval.status]}>
             {APPROVAL_STATUS_LABELS[approval.status]}
           </Badge>
-          <span className="text-xs text-subtle">
-            {approval.reference} · {approval.agentName} · {frDate(approval.createdAt)}
-          </span>
-          {approval.missionId ? (
-            <Link
-              href={`/missions/${approval.missionId}`}
-              className="text-xs font-medium text-brand underline-offset-2 hover:underline"
-            >
-              {approval.missionReference ?? "Mission"}
-            </Link>
-          ) : null}
         </div>
+        <p className="mt-2 text-xs text-subtle">
+          {approval.reference} · {approval.agentName} · {frDate(approval.createdAt)}
+          {approval.missionId ? (
+            <>
+              {" · "}
+              <Link
+                href={`/missions/${approval.missionId}`}
+                className="font-medium text-brand underline-offset-2 hover:underline"
+              >
+                {approval.missionReference ?? "Mission"}
+              </Link>
+            </>
+          ) : null}
+        </p>
         <h3 className="mt-2 text-base font-semibold text-ink">{approval.title}</h3>
         <p className="mt-1 whitespace-pre-line text-sm text-muted">{approval.summary}</p>
+
         {approval.question ? (
           <p className="mt-3 rounded-lg bg-surface-muted p-3 text-sm text-ink">
             <span className="font-medium">
@@ -185,6 +265,34 @@ function ApprovalCard({
             ))}
           </ul>
         ) : null}
+
+        {approval.actionTool ? (
+          <details className="mt-3 rounded-lg border border-line p-3 text-sm">
+            <summary className="cursor-pointer font-medium text-ink">
+              Contexte complet de l&apos;action
+            </summary>
+            <dl className="mt-2 grid gap-1 text-muted sm:grid-cols-[10rem_1fr]">
+              <dt className="font-medium text-ink">Outil</dt>
+              <dd>{approval.actionTool}</dd>
+              {approval.capability ? (
+                <>
+                  <dt className="font-medium text-ink">Capacité</dt>
+                  <dd>{approval.capability}</dd>
+                </>
+              ) : null}
+              {input
+                ? Object.entries(input).map(([key, value]) => (
+                    <div key={key} className="contents">
+                      <dt className="font-medium text-ink">{key}</dt>
+                      <dd className="break-words">
+                        {typeof value === "string" ? value : JSON.stringify(value)}
+                      </dd>
+                    </div>
+                  ))
+                : null}
+            </dl>
+          </details>
+        ) : null}
         {simulation?.summary ? (
           <p className="mt-2 text-xs text-subtle">
             Simulation préalable : {simulation.summary}
@@ -193,17 +301,81 @@ function ApprovalCard({
               : ""}
           </p>
         ) : null}
+
+        {approval.recommendation ? (
+          <div className="mt-3 rounded-lg border border-brand/30 bg-brand/5 p-3 text-sm">
+            <p className="font-medium text-ink">
+              {approval.recommendationSource === "agent"
+                ? `Recommandation de ${approval.agentName}`
+                : "Recommandation issue de la simulation préalable"}
+              {approval.recommendedDecision ? (
+                <span className="ml-2">
+                  <Badge tone="brand">{RECOMMENDATION_LABELS[approval.recommendedDecision]}</Badge>
+                </span>
+              ) : null}
+            </p>
+            <p className="mt-1 whitespace-pre-line text-muted">{approval.recommendation}</p>
+          </div>
+        ) : null}
+
+        {approval.requiredApprovals > 1 || approval.designatedUserName ? (
+          <div className="mt-3 text-sm text-muted">
+            <p>
+              <span className="font-medium text-ink">Validation renforcée : </span>
+              {approval.requiredApprovals > 1
+                ? `${approval.requiredApprovals} personnes distinctes doivent approuver`
+                : "1 approbation"}
+              {approval.designatedUserName
+                ? ` — l'accord de ${approval.designatedUserName} (désigné) est indispensable`
+                : ""}
+              {approval.status === "pending"
+                ? ` (${approval.votes.filter((v) => v.decision === "approved").length}/${approval.requiredApprovals} reçue(s))`
+                : ""}
+              .
+            </p>
+          </div>
+        ) : null}
+        {approval.votes.length > 0 ? (
+          <ul className="mt-1 list-disc pl-5 text-xs text-subtle">
+            {approval.votes.map((vote) => (
+              <li key={vote.userId}>
+                {vote.userName} {DECISION_LABELS[vote.decision]} le {frDate(vote.decidedAt)}
+                {vote.comment ? ` — « ${vote.comment} »` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
         {approval.status !== "pending" ? (
-          <p className="mt-3 text-sm text-muted">
-            {approval.decidedAt ? `Tranchée le ${frDate(approval.decidedAt)}` : "Tranchée"}
-            {approval.decisionComment ? ` — « ${approval.decisionComment} »` : ""}
-          </p>
+          <div className="mt-3 text-sm text-muted">
+            <p>
+              {approval.decidedAt ? `Tranchée le ${frDate(approval.decidedAt)}` : "Tranchée"}
+              {approval.decisionComment ? ` — « ${approval.decisionComment} »` : ""}
+            </p>
+            {approval.status === "executed" ? (
+              <p className="mt-1 text-success-ink">
+                {approval.executionSummary ?? "Action exécutée."}
+                {approval.executedAt ? ` (${frDate(approval.executedAt)})` : ""}
+              </p>
+            ) : null}
+            {approval.status === "approved" && approval.actionTool ? (
+              <p className={`mt-1 ${approval.executionError ? "text-danger-ink" : ""}`}>
+                {approval.executionError
+                  ? `Exécution en échec : ${approval.executionError} Nouvelle tentative automatique.`
+                  : "Exécution en cours par le moteur d'orchestration."}
+              </p>
+            ) : null}
+          </div>
         ) : canDecide ? (
           <div className="mt-4 flex flex-col gap-3">
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Textarea
               label={
-                escalation ? "Votre réponse à l'agent" : "Commentaire (obligatoire pour refuser)"
+                escalation
+                  ? "Votre réponse à l'agent"
+                  : commentRequired
+                    ? "Justification de votre décision (obligatoire — niveau 3)"
+                    : "Commentaire (obligatoire pour refuser ou demander une modification)"
               }
               rows={3}
               value={comment}
@@ -211,19 +383,27 @@ function ApprovalCard({
               maxLength={2000}
             />
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => send("approved")} loading={pending}>
+              <Button
+                onClick={() => send("approved")}
+                loading={pending}
+                disabled={(commentRequired || escalation) && comment.trim().length === 0}
+              >
                 {escalation ? "Répondre et débloquer" : "Approuver"}
               </Button>
               {!escalation ? (
                 <Button
                   variant="secondary"
                   onClick={() => send("changes_requested")}
-                  disabled={pending}
+                  disabled={pending || comment.trim().length === 0}
                 >
                   Demander une modification
                 </Button>
               ) : null}
-              <Button variant="danger" onClick={() => send("rejected")} disabled={pending}>
+              <Button
+                variant="danger"
+                onClick={() => send("rejected")}
+                disabled={pending || comment.trim().length === 0}
+              >
                 Refuser
               </Button>
             </div>
