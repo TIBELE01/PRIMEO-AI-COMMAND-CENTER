@@ -57,7 +57,25 @@ const EVENT_LABELS: Record<string, string> = {
   updated: "Mission modifiée",
   comment: "Commentaire",
   progress: "Avancement mis à jour",
+  ready: "Mission assignée",
+  started: "Exécution démarrée",
+  unblocked: "Mission débloquée",
+  submitted: "Livrable soumis",
+  revision_requested: "Reprise demandée",
+  validated: "Livrable validé",
+  closed: "Mission clôturée",
+  unassigned: "Directeur retiré",
+  role_changed: "Rôle modifié",
 };
+
+/** Les notes écrites par la base citent le rôle en anglais : on les affiche en français. */
+const ROLE_WORDS: Record<string, string> = {
+  lead: "responsable",
+  contributor: "contributeur",
+  reviewer: "relecteur",
+};
+const frenchNote = (note: string) =>
+  note.replace(/\((lead|contributor|reviewer)\)/g, (_, role: string) => `(${ROLE_WORDS[role]})`);
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
@@ -72,8 +90,9 @@ function Lifecycle({ status }: { status: string }) {
   return (
     <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Cycle de vie">
       {MISSION_LIFECYCLE_STEPS.map((step, index) => {
-        const done = !off && index < current;
-        const active = !off && index === current;
+        const finished = status === "completed";
+        const done = !off && (finished || index < current);
+        const active = !off && !finished && index === current;
         return (
           <li
             key={step.status}
@@ -290,7 +309,7 @@ export function MissionDetail({
               value={draft.deliverable}
               onChange={(event) => setDraft({ ...draft, deliverable: event.target.value })}
             />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Select
                 label="Priorité"
                 value={draft.priority}
@@ -502,7 +521,9 @@ export function MissionDetail({
                     </>
                   ) : null}
                 </div>
-                {event.note ? <p className="whitespace-pre-wrap">{event.note}</p> : null}
+                {event.note ? (
+                  <p className="whitespace-pre-wrap">{frenchNote(event.note)}</p>
+                ) : null}
                 <p className="text-xs text-muted" title={formatFullDate(event.createdAt, timeZone)}>
                   {event.actorName ?? "Système"} · {formatRelativeTime(event.createdAt)}
                 </p>

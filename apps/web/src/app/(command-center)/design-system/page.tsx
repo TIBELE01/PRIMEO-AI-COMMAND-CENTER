@@ -392,7 +392,7 @@ export default function DesignSystemPage() {
           use="Liste vide, module à venir, erreur ou 404 (`headingLevel={1}` si l’état occupe la page)."
           wide
         >
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="rounded-md border border-dashed border-line-strong">
               <EmptyState
                 icon="inbox"
@@ -433,7 +433,7 @@ export default function DesignSystemPage() {
           use="Indicateur clé avec variation ; le sens de la variation (bon ou mauvais) est explicite."
           wide
         >
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               label="Missions en cours"
               value="12"

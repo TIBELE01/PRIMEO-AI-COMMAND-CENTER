@@ -71,7 +71,7 @@ export default async function HomePage() {
         <h2 id="modules-title" className="text-lg font-semibold tracking-tight text-ink">
           Modules
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {MODULES.filter((module) => module.id !== "dashboard").map((module) => (
             <li key={module.id}>
               <Link

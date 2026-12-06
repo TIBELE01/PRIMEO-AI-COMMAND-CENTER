@@ -43,9 +43,9 @@ export function BehaviorFields({
   readOnly: boolean;
 }) {
   return (
-    <fieldset className="grid gap-4 rounded-lg border border-line p-4">
+    <fieldset className="grid grid-cols-1 gap-4 rounded-lg border border-line p-4">
       <legend className="px-1 text-sm font-medium text-ink">Réglages fins du comportement</legend>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {BEHAVIOR_KEYS.map((key) => {
           const config = BEHAVIOR_LABELS[key];
           const options = Object.entries(config.options);
@@ -137,7 +137,7 @@ export function TemplatePicker({
   }
 
   return (
-    <div className="grid gap-2 rounded-lg bg-surface-muted p-3">
+    <div className="grid grid-cols-1 gap-2 rounded-lg bg-surface-muted p-3">
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-56 flex-1">
@@ -174,7 +174,7 @@ export function TemplatePicker({
       {canManage ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-56 flex-1">
-            <label className="grid gap-1 text-sm text-ink">
+            <label className="grid grid-cols-1 gap-1 text-sm text-ink">
               <span>{`Enregistrer le texte actuel comme ${label}`}</span>
               <input
                 className="h-10 rounded-md border border-line bg-surface px-3 text-sm"
@@ -226,7 +226,7 @@ export function PromptPreviewPanel({
   }
 
   return (
-    <div className="grid gap-3 rounded-lg border border-line p-4">
+    <div className="grid grid-cols-1 gap-3 rounded-lg border border-line p-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="secondary" loading={pending} onClick={run}>
           Prévisualiser le prompt système final
@@ -235,7 +235,7 @@ export function PromptPreviewPanel({
       </div>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {result ? (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <p className="text-xs text-muted">
             À l&apos;exécution s&apos;ajoutent la date, la mission en cours et la mémoire de
             l&apos;agent.

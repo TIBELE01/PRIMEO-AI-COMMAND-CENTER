@@ -301,7 +301,7 @@ function Overview({
 }) {
   const active = objectives.filter((o) => o.status === "active");
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Card>
         <CardHeader title="Identité" />
         <CardBody>
@@ -495,7 +495,11 @@ function AgentSettings({
           description="Plafond de dépense IA mensuel (laisser vide pour ne pas limiter) et nombre de niveaux de délégation autorisés."
         />
         <CardBody>
-          <form onSubmit={saveLimits} noValidate className="grid gap-3 sm:grid-cols-3 sm:items-end">
+          <form
+            onSubmit={saveLimits}
+            noValidate
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
+          >
             <TextField
               label="Budget mensuel (USD)"
               inputMode="decimal"

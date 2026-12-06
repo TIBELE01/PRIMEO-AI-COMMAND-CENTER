@@ -120,7 +120,7 @@ export function AgentObjectives({
           <form
             onSubmit={add}
             noValidate
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             aria-label="Nouvel objectif"
           >
             <div className="sm:col-span-2">

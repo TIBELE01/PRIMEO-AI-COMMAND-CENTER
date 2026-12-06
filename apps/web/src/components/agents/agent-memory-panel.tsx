@@ -111,7 +111,7 @@ export function AgentMemoryPanel({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Entrées vivantes" value={stats.live} hint="Pas encore résumées" />
         <StatCard label="Résumés" value={stats.summaries} />
         <StatCard
@@ -184,10 +184,10 @@ export function AgentMemoryPanel({
             <form
               onSubmit={add}
               noValidate
-              className="grid gap-3"
+              className="grid grid-cols-1 gap-3"
               aria-label="Ajouter à la mémoire"
             >
-              <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr]">
                 <Select
                   label="Type"
                   value={kind}

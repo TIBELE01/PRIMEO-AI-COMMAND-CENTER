@@ -175,7 +175,7 @@ function MissionCard({
           </div>
         </div>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <ProgressBar label="Avancement" value={mission.progress} showValue />
           <p
             className={cx(

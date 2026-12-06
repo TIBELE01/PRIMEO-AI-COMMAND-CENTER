@@ -264,4 +264,49 @@ describe("détail d'une mission", () => {
     );
     expect(screen.queryByRole("button", { name: "Modifier" })).toBeNull();
   });
+
+  it("traduit les types d'événements et coche toutes les étapes d'une mission clôturée", () => {
+    wrap(
+      <MissionDetail
+        mission={mission({
+          status: "completed",
+          allowedTransitions: [],
+          events: [
+            {
+              id: 2,
+              type: "closed",
+              fromStatus: "validated",
+              toStatus: "completed",
+              progress: 100,
+              note: null,
+              actorType: "user",
+              actorName: "Ada PDG",
+              createdAt: iso,
+            },
+            {
+              id: 1,
+              type: "assigned",
+              fromStatus: null,
+              toStatus: null,
+              progress: null,
+              note: "Clara assigné (lead).",
+              actorType: "user",
+              actorName: "Ada PDG",
+              createdAt: iso,
+            },
+          ],
+        })}
+        agents={[]}
+        canManage
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("Mission clôturée")).toBeTruthy();
+    expect(screen.queryByText("closed")).toBeNull();
+    expect(screen.getByText("Clara assigné (responsable).")).toBeTruthy();
+    const steps = within(screen.getByRole("list", { name: "Cycle de vie" })).getAllByRole(
+      "listitem",
+    );
+    expect(steps.every((step) => step.textContent?.startsWith("✓"))).toBe(true);
+  });
 });

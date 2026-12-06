@@ -120,7 +120,7 @@ export function NewConversation({
             Vous n&apos;avez pas le droit de lancer une conversation avec les agents.
           </Alert>
         ) : null}
-        <form onSubmit={submit} className="grid gap-4" noValidate>
+        <form onSubmit={submit} className="grid grid-cols-1 gap-4" noValidate>
           <Select
             label="Type"
             value={mode}
@@ -137,11 +137,11 @@ export function NewConversation({
             ))}
           </Select>
 
-          <fieldset className="grid gap-2" disabled={launched}>
+          <fieldset className="grid grid-cols-1 gap-2" disabled={launched}>
             <legend className="mb-1 text-sm font-medium text-ink">
               {single ? "Directeur" : "Directeurs (2 à 12)"}
             </legend>
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {directors.map((director) => (
                 <li key={director.agentId}>
                   <Checkbox
@@ -178,7 +178,7 @@ export function NewConversation({
                 onChange={(e) => setMessage(e.target.value)}
                 maxLength={20000}
               />
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <Select
                   label="Directeur pilote"
                   hint="Il consolide les réponses et rédige le livrable."

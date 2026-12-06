@@ -145,7 +145,7 @@ export function AgentChat({
           ) : null}
         </ol>
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <form onSubmit={send} className="grid gap-3" noValidate>
+        <form onSubmit={send} className="grid grid-cols-1 gap-3" noValidate>
           <Textarea
             label="Votre message"
             hint="Ctrl + Entrée pour envoyer."

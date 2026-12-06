@@ -143,7 +143,7 @@ export function TemplatesManager({
         <CardBody className="flex flex-col gap-4">
           {form ? (
             <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <TextField
                   label="Titre"
                   value={form.title}

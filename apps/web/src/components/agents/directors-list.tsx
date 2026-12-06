@@ -199,7 +199,7 @@ export function DirectorsList({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Agents actifs" value={totals.active} />
         <StatCard label="Missions en cours" value={totals.missions} />
         <StatCard label="Missions terminées (30 j)" value={totals.done} />
@@ -207,7 +207,7 @@ export function DirectorsList({
       </div>
 
       <Card>
-        <div role="search" className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div role="search" className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2 lg:col-span-2">
             <TextField
               label="Rechercher"
@@ -333,7 +333,7 @@ export function DirectorsList({
           )}
         </Card>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {visible.map((agent) => (
             <li key={agent.id}>
               <AgentCard

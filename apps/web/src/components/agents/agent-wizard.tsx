@@ -297,7 +297,7 @@ export function AgentWizard({
           {submitError ? <Alert tone="danger">{submitError}</Alert> : null}
 
           {step.id === "identity" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField
                 label="Nom"
                 value={draft.displayName}
@@ -344,7 +344,7 @@ export function AgentWizard({
           ) : null}
 
           {step.id === "personality" ? (
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div
                 className="flex flex-wrap gap-2"
                 role="group"
@@ -373,7 +373,7 @@ export function AgentWizard({
           ) : null}
 
           {step.id === "instructions" ? (
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <Button
                   type="button"
@@ -406,9 +406,9 @@ export function AgentWizard({
                 depuis la fiche.
               </p>
             ) : (
-              <div className="grid gap-5">
+              <div className="grid grid-cols-1 gap-5">
                 {toolGroups.map(([category, items]) => (
-                  <fieldset key={category} className="grid gap-2">
+                  <fieldset key={category} className="grid grid-cols-1 gap-2">
                     <legend className="mb-1 text-sm font-semibold text-ink">{category}</legend>
                     {items.map((capability) => (
                       <Checkbox
@@ -436,11 +436,11 @@ export function AgentWizard({
           ) : null}
 
           {step.id === "objectives" ? (
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {draft.objectives.map((objective, position) => (
                 <fieldset
                   key={position}
-                  className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-2"
+                  className="grid grid-cols-1 gap-3 rounded-lg border border-line p-4 sm:grid-cols-2"
                 >
                   <legend className="px-1 text-sm font-semibold text-ink">
                     Objectif {position + 1}
@@ -528,7 +528,7 @@ export function AgentWizard({
           ) : null}
 
           {step.id === "autonomy" ? (
-            <fieldset className="grid gap-3">
+            <fieldset className="grid grid-cols-1 gap-3">
               <legend className="sr-only">Niveau d&apos;autonomie</legend>
               {AUTONOMY_LEVELS.map((level) => (
                 <label
@@ -564,7 +564,7 @@ export function AgentWizard({
           ) : null}
 
           {step.id === "review" ? (
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Review label="Nom" onEdit={() => go(0)}>
                 {draft.displayName}
               </Review>

@@ -84,7 +84,7 @@ export function SynthesisPanel({
         {replies.length === 0 ? (
           <p className="mt-1 text-sm text-muted">Aucun directeur n&apos;a encore répondu.</p>
         ) : (
-          <ul className="mt-2 grid gap-3 md:grid-cols-2">
+          <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
             {replies.map((reply) => (
               <li
                 key={reply.id}
@@ -123,7 +123,7 @@ export function SynthesisPanel({
         {replies.length < 2 ? (
           <Alert tone="info">Attendez au moins deux réponses pour consolider.</Alert>
         ) : null}
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Select
             label="Directeur pilote"
             value={leadId}

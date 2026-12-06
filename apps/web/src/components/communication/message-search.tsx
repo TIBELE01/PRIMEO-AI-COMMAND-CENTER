@@ -160,7 +160,7 @@ export function MessageSearch({
   return (
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} role="search" className="flex flex-col gap-3" noValidate>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
           <TextField
             label="Mot-clé"
             type="search"

@@ -234,7 +234,7 @@ export function AgentActivityLog({
               <form
                 role="search"
                 aria-label="Filtrer l'historique"
-                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
                 onSubmit={(event) => {
                   event.preventDefault();
                   run(false, buildQuery());

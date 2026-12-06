@@ -180,12 +180,12 @@ export function AgentProfileForm({
         description={`Version de configuration n° ${agent.configVersion} : elle change à chaque modification du comportement de l'agent.`}
       />
       <CardBody>
-        <form onSubmit={submit} noValidate className="grid gap-4">
+        <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
           {error ? <Alert tone="danger">{error}</Alert> : null}
           {readOnly ? (
             <Alert tone="info">Vous pouvez consulter cette fiche, pas la modifier.</Alert>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField
               label="Nom"
               value={draft.displayName}
@@ -271,7 +271,7 @@ export function AgentProfileForm({
             onCustomRules={(text) => set("customRules", text)}
             readOnly={readOnly}
           />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Select
               label="Niveau d'autonomie"
               value={String(draft.autonomyLevel)}

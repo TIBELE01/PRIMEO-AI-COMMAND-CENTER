@@ -10,7 +10,7 @@ export default function Loading() {
         <Skeleton className="h-8 w-72 max-w-full" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <div aria-hidden className="grid gap-6 lg:grid-cols-2">
+      <div aria-hidden className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {[0, 1].map((key) => (
           <Card key={key}>
             <div className="flex flex-col gap-5 p-5">

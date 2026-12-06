@@ -96,7 +96,7 @@ export function AgentTools({
           available.length > 0 ? (
             <form
               onSubmit={grant}
-              className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
               aria-label="Autoriser un outil"
             >
               <Select
