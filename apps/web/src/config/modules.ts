@@ -71,7 +71,7 @@ export const MODULES = [
       "Créez des missions, attribuez-les aux directeurs IA et suivez leur avancement jusqu'à la validation.",
     icon: "missions",
     group: "pilotage",
-    status: "soon",
+    status: "available",
     capabilities: [
       "Création de missions, attribution aux agents, priorités et échéances",
       "Suivi de la progression et transmission des résultats",

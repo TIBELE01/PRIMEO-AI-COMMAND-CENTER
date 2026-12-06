@@ -32,6 +32,8 @@ Invocation, outils, personnalités, historique d'activité et amorçage : [`arch
 Communication en direct, conversations, missions multi-directeurs, collaboration inter-agents et groupes : [`architecture/agent-collaboration.md`](./architecture/agent-collaboration.md).
 
 Contrôle de la génération, recherche, modèles de messages, épinglage et dossiers : [`architecture/conversation-workspace.md`](./architecture/conversation-workspace.md).
+Missions — cycle de vie, statuts, interfaces, journalisation : [`architecture/missions.md`](./architecture/missions.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

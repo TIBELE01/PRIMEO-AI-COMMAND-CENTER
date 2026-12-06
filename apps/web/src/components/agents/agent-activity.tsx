@@ -5,6 +5,7 @@ import {
   ACTIVITY_TYPE_LABELS,
   ACTIVITY_TYPES,
   type ActivityPage,
+  isTerminalMissionStatus,
   type ActivityQuery,
   type ActivityType,
   type AgentActivity,
@@ -24,23 +25,9 @@ import {
   TextField,
 } from "@primeo/ui";
 import { useState, useTransition } from "react";
+import { MissionStatusBadge } from "@/components/missions/badges";
 import type { ActionResult } from "@/services/api/action-result";
 import { formatFullDate } from "@/utils/relative-time";
-
-const MISSION_STATUS: Record<
-  string,
-  { label: string; tone: "neutral" | "brand" | "success" | "warning" | "danger" }
-> = {
-  draft: { label: "Brouillon", tone: "neutral" },
-  pending: { label: "En attente", tone: "neutral" },
-  in_progress: { label: "En cours", tone: "brand" },
-  awaiting_approval: { label: "À valider", tone: "warning" },
-  blocked: { label: "Bloquée", tone: "danger" },
-  completed: { label: "Terminée", tone: "success" },
-  failed: { label: "Échec", tone: "danger" },
-  cancelled: { label: "Annulée", tone: "neutral" },
-};
-const OPEN = new Set(["pending", "in_progress", "awaiting_approval", "blocked"]);
 
 /** Données réservées au PDG par la RLS : `null` = non disponible (et non « vide »). */
 function Unavailable({ what }: { what: string }) {
@@ -54,8 +41,8 @@ function Unavailable({ what }: { what: string }) {
 }
 
 export function AgentMissions({ missions }: { missions: AgentMission[] | null }) {
-  const current = (missions ?? []).filter((mission) => OPEN.has(mission.status));
-  const past = (missions ?? []).filter((mission) => !OPEN.has(mission.status));
+  const current = (missions ?? []).filter((mission) => !isTerminalMissionStatus(mission.status));
+  const past = (missions ?? []).filter((mission) => isTerminalMissionStatus(mission.status));
   return (
     <div className="flex flex-col gap-6">
       <Card>
@@ -94,10 +81,6 @@ export function AgentMissions({ missions }: { missions: AgentMission[] | null })
 }
 
 function MissionRow({ mission }: { mission: AgentMission }) {
-  const status = MISSION_STATUS[mission.status] ?? {
-    label: mission.status,
-    tone: "neutral" as const,
-  };
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -105,7 +88,7 @@ function MissionRow({ mission }: { mission: AgentMission }) {
           <span className="tabular mr-2 text-xs text-subtle">{mission.reference}</span>
           {mission.title}
         </p>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <MissionStatusBadge status={mission.status} />
       </div>
       <ProgressBar
         label={`Avancement de ${mission.reference}`}

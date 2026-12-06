@@ -20,7 +20,7 @@ export const missionStatusSchema = z.enum(MISSION_STATUSES);
 export type MissionStatus = z.infer<typeof missionStatusSchema>;
 
 /** Tons visuels du design system (voir `Badge` de @primeo/ui). */
-export type MissionTone = "neutral" | "info" | "brand" | "success" | "warning" | "danger";
+export type MissionTone = "neutral" | "accent" | "brand" | "success" | "warning" | "danger";
 
 export interface MissionStatusMeta {
   label: string;
@@ -37,7 +37,7 @@ export const MISSION_STATUS_META: Record<MissionStatus, MissionStatusMeta> = {
   },
   pending: {
     label: "Assignée",
-    tone: "info",
+    tone: "accent",
     description: "Directeurs assignés, prête à démarrer.",
   },
   in_progress: {
@@ -205,7 +205,7 @@ export type MissionPriority = z.infer<typeof missionPrioritySchema>;
 export const MISSION_PRIORITY_META: Record<MissionPriority, { label: string; tone: MissionTone }> =
   {
     low: { label: "Basse", tone: "neutral" },
-    normal: { label: "Normale", tone: "info" },
+    normal: { label: "Normale", tone: "accent" },
     high: { label: "Haute", tone: "warning" },
     critical: { label: "Critique", tone: "danger" },
   };

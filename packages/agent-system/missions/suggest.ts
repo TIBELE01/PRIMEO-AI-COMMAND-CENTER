@@ -93,7 +93,10 @@ const THEMES: Record<string, readonly string[]> = {
 
 function normalize(text: string | null | undefined): string {
   if (!text) return "";
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
 /** Mots significatifs d'un texte, ramenés à une racine commune (pluriels et fins courantes retirés). */

@@ -11,6 +11,7 @@ import {
   type AgentMission,
   type AgentStatus,
   type AgentTool,
+  isTerminalMissionStatus,
   type AgentUpdate,
   type Capability,
   type MemoryContextPreview,
@@ -118,9 +119,7 @@ export function AgentDetail(props: AgentDetailProps) {
   const [agent, setAgent] = useState(props.agent);
   const retired = agent.status === "retired";
   const writable = canManage && !retired;
-  const openMissions = (missions ?? []).filter((m) =>
-    ["pending", "in_progress", "awaiting_approval", "blocked"].includes(m.status),
-  );
+  const openMissions = (missions ?? []).filter((m) => !isTerminalMissionStatus(m.status));
 
   return (
     <div className="flex flex-col gap-6">
