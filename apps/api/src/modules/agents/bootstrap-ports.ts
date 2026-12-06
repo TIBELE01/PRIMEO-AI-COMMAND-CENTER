@@ -1,5 +1,6 @@
 import type { BootstrapPorts } from "@primeo/agent-system";
 import type { AgentStore } from "@primeo/integrations/supabase";
+import { agentCreateSchema } from "@primeo/shared";
 
 /** Adapte un `AgentStore` aux ports de l'amorçage (route API et script CLI partagent le même code). */
 export function bootstrapPortsOf(store: AgentStore): BootstrapPorts {
@@ -13,6 +14,8 @@ export function bootstrapPortsOf(store: AgentStore): BootstrapPorts {
         kind: agent.kind,
         status: agent.status,
       })),
-    createAgent: (input) => store.create(input as Parameters<AgentStore["create"]>[0]),
+    // Le schéma applique les valeurs par défaut (fournisseur et modèle, profondeur de délégation…) que
+    // la base exige : sans cela, l'insertion échoue sur `model_provider` (constaté en production).
+    createAgent: (input) => store.create(agentCreateSchema.parse(input)),
   };
 }
