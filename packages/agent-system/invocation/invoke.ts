@@ -1,5 +1,6 @@
 import {
   AIProviderError,
+  describeProviderError,
   type AIEngine,
   type ChatMessage,
   type MessageAttachment,
@@ -627,8 +628,7 @@ export async function invokeAgent(
     if (error instanceof AIProviderError) {
       throw new AppError("dependency_unavailable", error.message, {
         cause: error,
-        userMessage:
-          "Le fournisseur d'IA n'a pas pu répondre. Réessayez dans un instant ; si le problème persiste, vérifiez la clé API du serveur.",
+        userMessage: describeProviderError(error),
       });
     }
     throw error;

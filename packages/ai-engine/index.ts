@@ -1,5 +1,5 @@
 // @primeo/ai-engine — interface commune vers les fournisseurs d'IA (serveur uniquement).
-export { AIProviderError, kindFromStatus, type AIErrorKind } from "./errors";
+export { AIProviderError, describeProviderError, kindFromStatus, type AIErrorKind } from "./errors";
 export {
   AIEngine,
   type AttemptRecord,
