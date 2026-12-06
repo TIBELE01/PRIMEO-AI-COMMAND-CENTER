@@ -21,6 +21,9 @@ export function fromDatabaseError(error: DatabaseError): AppError {
       return new AppError("forbidden", "Refusé par la base (droits).", options(curated));
     case "P0002":
       return new AppError("not_found", "Introuvable (base).", options(curated));
+    case "P0429":
+      // Quota dépassé (P68) : message français voulu par la base.
+      return new AppError("rate_limited", "Quota dépassé (base).", options(curated));
     case "23505":
       return new AppError("conflict", "Doublon (base).", options(curated));
     case "55000":

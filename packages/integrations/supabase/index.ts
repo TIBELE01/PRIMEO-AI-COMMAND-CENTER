@@ -54,3 +54,11 @@ export {
   type KnowledgeIndexStore,
   type PendingKnowledgeSource,
 } from "./knowledge";
+export {
+  createSafeguardsStore,
+  createSecretVault,
+  type SafeguardsStore,
+  type SavedOutputRule,
+  type SecretVault,
+} from "./safeguards";
+export type { RuntimeSafeguardVerdict } from "./agent-runtime";

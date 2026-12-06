@@ -23,3 +23,4 @@ export {
   type ApprovedActionPorts,
   type ApprovedActionResult,
 } from "./approved";
+export { safeguardError, type OutputGuard, type SafeguardPort } from "./safeguards";

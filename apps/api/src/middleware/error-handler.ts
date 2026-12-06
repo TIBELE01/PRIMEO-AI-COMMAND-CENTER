@@ -13,7 +13,20 @@ import { fromDatabaseError } from "../core/database-errors";
  *    les erreurs d'usage (4xx) ne le sont pas.
  *  - Le détail technique ne sort jamais de l'API.
  */
-export function registerErrorHandling(app: FastifyInstance, reporter: ErrorReporter): void {
+export function registerErrorHandling(
+  app: FastifyInstance,
+  reporter: ErrorReporter,
+  hooks: {
+    /** Appelé quand la base refuse une action pour dépassement de quota (P68), pour le journaliser. */
+    onQuotaViolation?: (violation: {
+      agentId: string;
+      missionId: string | null;
+      code: string;
+      limit: number | null;
+      current: number | null;
+    }) => Promise<void>;
+  } = {},
+): void {
   app.setNotFoundHandler((request, reply) => {
     void reply.status(404).send({
       ...toErrorResponse(normalizeError({ statusCode: 404 }), request.id),
@@ -33,6 +46,25 @@ export function registerErrorHandling(app: FastifyInstance, reporter: ErrorRepor
       : error instanceof DatabaseError
         ? fromDatabaseError(error)
         : normalizeError(error);
+    if (error instanceof DatabaseError && error.code === "P0429" && hooks.onQuotaViolation) {
+      // La transaction refusée est annulée : le dépassement est donc signalé ici, hors transaction.
+      try {
+        const detail = JSON.parse(error.details ?? "{}") as Record<string, unknown>;
+        if (typeof detail.agentId === "string") {
+          void hooks
+            .onQuotaViolation({
+              agentId: detail.agentId,
+              missionId: typeof detail.missionId === "string" ? detail.missionId : null,
+              code: typeof detail.code === "string" ? detail.code : "active_missions",
+              limit: typeof detail.limit === "number" ? detail.limit : null,
+              current: typeof detail.current === "number" ? detail.current : null,
+            })
+            .catch(() => undefined);
+        }
+      } catch {
+        // détail illisible : le refus lui-même reste appliqué
+      }
+    }
     if (appError.isServerFault) {
       reporter.report(error, {
         requestId: request.id,

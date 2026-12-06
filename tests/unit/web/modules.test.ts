@@ -24,6 +24,7 @@ describe("configuration des modules", () => {
       "Performance Center",
       "Reports Center",
       "Security Audit",
+      "Safeguards",
       "Orchestration",
       "Gestion des documents",
       "Administration",

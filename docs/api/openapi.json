@@ -275,6 +275,13 @@
                 "approvals.read",
                 "approvals.configure",
                 "audit.export",
+                "killswitch.read",
+                "killswitch.trigger",
+                "quotas.read",
+                "quotas.manage",
+                "outputs.read",
+                "outputs.configure",
+                "secrets.manage",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -391,6 +398,13 @@
                       "approvals.read",
                       "approvals.configure",
                       "audit.export",
+                      "killswitch.read",
+                      "killswitch.trigger",
+                      "quotas.read",
+                      "quotas.manage",
+                      "outputs.read",
+                      "outputs.configure",
+                      "secrets.manage",
                       "approvals.decide",
                       "costs.read"
                     ]
@@ -7097,6 +7111,698 @@
         },
         "required": ["provider", "model", "inputPerMillion", "outputPerMillion"]
       },
+      "KillSwitchActivateWriteInput": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["agent", "department", "system"]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": ["scope", "reason"]
+      },
+      "KillSwitchReleaseWriteInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": ["reason"]
+      },
+      "KillSwitchInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["agent", "department", "system"]
+          },
+          "targetId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetName": {
+            "type": ["string", "null"]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "activatedAt": {
+            "type": "string"
+          },
+          "activatedByName": {
+            "type": ["string", "null"]
+          },
+          "releasedAt": {
+            "type": ["string", "null"]
+          },
+          "releaseReason": {
+            "type": ["string", "null"]
+          },
+          "releasedByName": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "targetId",
+          "targetName",
+          "reason",
+          "activatedAt",
+          "activatedByName",
+          "releasedAt",
+          "releaseReason",
+          "releasedByName"
+        ]
+      },
+      "BlockedAttemptInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "occurredAt", "agentId", "agentName", "code", "message"]
+      },
+      "KillSwitchStatusInput": {
+        "type": "object",
+        "properties": {
+          "systemHalted": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillSwitchInput"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillSwitchInput"
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockedAttemptInput"
+            }
+          }
+        },
+        "required": ["systemHalted", "active", "history", "blocked"]
+      },
+      "KillSwitchActivationResultInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "requeuedJobs": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "requeuedJobs"]
+      },
+      "QuotaLimitsInput": {
+        "type": "object",
+        "properties": {
+          "callsPerHour": {
+            "type": ["number", "null"]
+          },
+          "toolCallsPerHour": {
+            "type": ["number", "null"]
+          },
+          "activeMissions": {
+            "type": ["number", "null"]
+          },
+          "dailyBudgetUsd": {
+            "type": ["number", "null"]
+          }
+        },
+        "required": ["callsPerHour", "toolCallsPerHour", "activeMissions", "dailyBudgetUsd"]
+      },
+      "QuotaAgentInput": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "halted": {
+            "type": "boolean"
+          },
+          "overrides": {
+            "$ref": "#/components/schemas/QuotaLimitsInput"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/QuotaLimitsInput"
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "callsLastHour": {
+                "type": "number"
+              },
+              "toolCallsLastHour": {
+                "type": "number"
+              },
+              "activeMissions": {
+                "type": "number"
+              },
+              "spendTodayUsd": {
+                "type": "number"
+              }
+            },
+            "required": ["callsLastHour", "toolCallsLastHour", "activeMissions", "spendTodayUsd"]
+          },
+          "violations24h": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "agentId",
+          "name",
+          "department",
+          "status",
+          "halted",
+          "overrides",
+          "limits",
+          "usage",
+          "violations24h"
+        ]
+      },
+      "QuotaViolationInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "limit": {
+            "type": ["number", "null"]
+          },
+          "current": {
+            "type": ["number", "null"]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "agentId",
+          "agentName",
+          "code",
+          "limit",
+          "current",
+          "message"
+        ]
+      },
+      "QuotaOverviewInput": {
+        "type": "object",
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/QuotaLimitsInput"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotaAgentInput"
+            }
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotaViolationInput"
+            }
+          }
+        },
+        "required": ["defaults", "agents", "violations"]
+      },
+      "QuotaWriteInput": {
+        "type": "object",
+        "properties": {
+          "callsPerHour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toolCallsPerHour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activeMissions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dailyBudgetUsd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OutputRuleInput": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "secret_leak",
+              "pii_leak",
+              "unsafe_markup",
+              "prompt_injection",
+              "placeholder_content",
+              "consistency",
+              "format",
+              "external_links",
+              "forbidden_terms"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "defaultMode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "paramsHelp": {
+            "type": ["string", "null"]
+          },
+          "surfaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["tool_input", "message", "deliverable"]
+            }
+          }
+        },
+        "required": [
+          "rule",
+          "title",
+          "description",
+          "mode",
+          "defaultMode",
+          "params",
+          "paramsHelp",
+          "surfaces"
+        ]
+      },
+      "OutputRulesInput": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputRuleInput"
+            }
+          }
+        },
+        "required": ["rules"]
+      },
+      "OutputRuleWriteInput": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["mode"]
+      },
+      "OutputValidationInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": ["tool_input", "message", "deliverable"]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["warn", "block"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": ["block", "warn"]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["rule", "severity", "message"]
+            }
+          },
+          "excerpt": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "agentId",
+          "agentName",
+          "missionId",
+          "surface",
+          "subject",
+          "verdict",
+          "findings",
+          "excerpt"
+        ]
+      },
+      "OutputValidationListInput": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "blocked24h": {
+            "type": "number"
+          },
+          "flagged24h": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputValidationInput"
+            }
+          }
+        },
+        "required": ["total", "blocked24h", "flagged24h", "items"]
+      },
+      "OutputCheckWriteInput": {
+        "type": "object",
+        "properties": {
+          "surface": {
+            "default": "message",
+            "type": "string",
+            "enum": ["tool_input", "message", "deliverable"]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000
+          }
+        },
+        "required": ["text"]
+      },
+      "OutputCheckResultInput": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": ["pass", "warn", "block"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": ["block", "warn"]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["rule", "severity", "message"]
+            }
+          }
+        },
+        "required": ["verdict", "findings"]
+      },
+      "SecretWriteInput": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          }
+        },
+        "required": ["value"]
+      },
+      "SecretMetaInput": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "type": "string"
+          },
+          "integrationName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keyVersion": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "rotatedAt": {
+            "type": ["string", "null"]
+          },
+          "outdated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "integration",
+          "integrationName",
+          "name",
+          "keyVersion",
+          "updatedAt",
+          "rotatedAt",
+          "outdated"
+        ]
+      },
+      "SecretListInput": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "currentKeyVersion": {
+            "type": "number"
+          },
+          "integrations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["slug", "name"]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecretMetaInput"
+            }
+          }
+        },
+        "required": ["enabled", "currentKeyVersion", "integrations", "items"]
+      },
+      "SecretRotationResultInput": {
+        "type": "object",
+        "properties": {
+          "rotated": {
+            "type": "number"
+          },
+          "keyVersion": {
+            "type": "number"
+          }
+        },
+        "required": ["rotated", "keyVersion"]
+      },
       "GovernanceOkInput": {
         "type": "object",
         "properties": {
@@ -7149,6 +7855,16 @@
       },
       "ToolConstraintsWriteInput": {
         "$ref": "#/components/schemas/ToolConstraintsInput"
+      },
+      "SafeguardsOkInput": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["ok"]
       },
       "ErrorResponse": {
         "type": "object",
@@ -7426,6 +8142,13 @@
                 "approvals.read",
                 "approvals.configure",
                 "audit.export",
+                "killswitch.read",
+                "killswitch.trigger",
+                "quotas.read",
+                "quotas.manage",
+                "outputs.read",
+                "outputs.configure",
+                "secrets.manage",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -7545,6 +8268,13 @@
                       "approvals.read",
                       "approvals.configure",
                       "audit.export",
+                      "killswitch.read",
+                      "killswitch.trigger",
+                      "quotas.read",
+                      "quotas.manage",
+                      "outputs.read",
+                      "outputs.configure",
+                      "secrets.manage",
                       "approvals.decide",
                       "costs.read"
                     ]
@@ -14435,6 +15165,724 @@
         "required": ["provider", "model", "inputPerMillion", "outputPerMillion"],
         "additionalProperties": false
       },
+      "KillSwitchActivateWrite": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["agent", "department", "system"]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": ["scope", "reason"],
+        "additionalProperties": false
+      },
+      "KillSwitchReleaseWrite": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": ["reason"],
+        "additionalProperties": false
+      },
+      "KillSwitch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["agent", "department", "system"]
+          },
+          "targetId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetName": {
+            "type": ["string", "null"]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "activatedAt": {
+            "type": "string"
+          },
+          "activatedByName": {
+            "type": ["string", "null"]
+          },
+          "releasedAt": {
+            "type": ["string", "null"]
+          },
+          "releaseReason": {
+            "type": ["string", "null"]
+          },
+          "releasedByName": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "targetId",
+          "targetName",
+          "reason",
+          "activatedAt",
+          "activatedByName",
+          "releasedAt",
+          "releaseReason",
+          "releasedByName"
+        ],
+        "additionalProperties": false
+      },
+      "BlockedAttempt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "occurredAt", "agentId", "agentName", "code", "message"],
+        "additionalProperties": false
+      },
+      "KillSwitchStatus": {
+        "type": "object",
+        "properties": {
+          "systemHalted": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillSwitch"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillSwitch"
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockedAttempt"
+            }
+          }
+        },
+        "required": ["systemHalted", "active", "history", "blocked"],
+        "additionalProperties": false
+      },
+      "KillSwitchActivationResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "requeuedJobs": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "requeuedJobs"],
+        "additionalProperties": false
+      },
+      "QuotaLimits": {
+        "type": "object",
+        "properties": {
+          "callsPerHour": {
+            "type": ["number", "null"]
+          },
+          "toolCallsPerHour": {
+            "type": ["number", "null"]
+          },
+          "activeMissions": {
+            "type": ["number", "null"]
+          },
+          "dailyBudgetUsd": {
+            "type": ["number", "null"]
+          }
+        },
+        "required": ["callsPerHour", "toolCallsPerHour", "activeMissions", "dailyBudgetUsd"],
+        "additionalProperties": false
+      },
+      "QuotaAgent": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "halted": {
+            "type": "boolean"
+          },
+          "overrides": {
+            "$ref": "#/components/schemas/QuotaLimits"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/QuotaLimits"
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "callsLastHour": {
+                "type": "number"
+              },
+              "toolCallsLastHour": {
+                "type": "number"
+              },
+              "activeMissions": {
+                "type": "number"
+              },
+              "spendTodayUsd": {
+                "type": "number"
+              }
+            },
+            "required": ["callsLastHour", "toolCallsLastHour", "activeMissions", "spendTodayUsd"],
+            "additionalProperties": false
+          },
+          "violations24h": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "agentId",
+          "name",
+          "department",
+          "status",
+          "halted",
+          "overrides",
+          "limits",
+          "usage",
+          "violations24h"
+        ],
+        "additionalProperties": false
+      },
+      "QuotaViolation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "limit": {
+            "type": ["number", "null"]
+          },
+          "current": {
+            "type": ["number", "null"]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "agentId",
+          "agentName",
+          "code",
+          "limit",
+          "current",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "QuotaOverview": {
+        "type": "object",
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/QuotaLimits"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotaAgent"
+            }
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotaViolation"
+            }
+          }
+        },
+        "required": ["defaults", "agents", "violations"],
+        "additionalProperties": false
+      },
+      "QuotaWrite": {
+        "type": "object",
+        "properties": {
+          "callsPerHour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toolCallsPerHour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activeMissions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dailyBudgetUsd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OutputRule": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "secret_leak",
+              "pii_leak",
+              "unsafe_markup",
+              "prompt_injection",
+              "placeholder_content",
+              "consistency",
+              "format",
+              "external_links",
+              "forbidden_terms"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "defaultMode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "paramsHelp": {
+            "type": ["string", "null"]
+          },
+          "surfaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["tool_input", "message", "deliverable"]
+            }
+          }
+        },
+        "required": [
+          "rule",
+          "title",
+          "description",
+          "mode",
+          "defaultMode",
+          "params",
+          "paramsHelp",
+          "surfaces"
+        ],
+        "additionalProperties": false
+      },
+      "OutputRules": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputRule"
+            }
+          }
+        },
+        "required": ["rules"],
+        "additionalProperties": false
+      },
+      "OutputRuleWrite": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["block", "warn", "off"]
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": ["mode"],
+        "additionalProperties": false
+      },
+      "OutputValidation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentName": {
+            "type": ["string", "null"]
+          },
+          "missionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": ["tool_input", "message", "deliverable"]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["warn", "block"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": ["block", "warn"]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["rule", "severity", "message"],
+              "additionalProperties": false
+            }
+          },
+          "excerpt": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "agentId",
+          "agentName",
+          "missionId",
+          "surface",
+          "subject",
+          "verdict",
+          "findings",
+          "excerpt"
+        ],
+        "additionalProperties": false
+      },
+      "OutputValidationList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "blocked24h": {
+            "type": "number"
+          },
+          "flagged24h": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputValidation"
+            }
+          }
+        },
+        "required": ["total", "blocked24h", "flagged24h", "items"],
+        "additionalProperties": false
+      },
+      "OutputCheckWrite": {
+        "type": "object",
+        "properties": {
+          "surface": {
+            "default": "message",
+            "type": "string",
+            "enum": ["tool_input", "message", "deliverable"]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000
+          }
+        },
+        "required": ["surface", "text"],
+        "additionalProperties": false
+      },
+      "OutputCheckResult": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": ["pass", "warn", "block"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": ["block", "warn"]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["rule", "severity", "message"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["verdict", "findings"],
+        "additionalProperties": false
+      },
+      "SecretWrite": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          }
+        },
+        "required": ["value"],
+        "additionalProperties": false
+      },
+      "SecretMeta": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "type": "string"
+          },
+          "integrationName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "keyVersion": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "rotatedAt": {
+            "type": ["string", "null"]
+          },
+          "outdated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "integration",
+          "integrationName",
+          "name",
+          "keyVersion",
+          "updatedAt",
+          "rotatedAt",
+          "outdated"
+        ],
+        "additionalProperties": false
+      },
+      "SecretList": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "currentKeyVersion": {
+            "type": "number"
+          },
+          "integrations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": ["slug", "name"],
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecretMeta"
+            }
+          }
+        },
+        "required": ["enabled", "currentKeyVersion", "integrations", "items"],
+        "additionalProperties": false
+      },
+      "SecretRotationResult": {
+        "type": "object",
+        "properties": {
+          "rotated": {
+            "type": "number"
+          },
+          "keyVersion": {
+            "type": "number"
+          }
+        },
+        "required": ["rotated", "keyVersion"],
+        "additionalProperties": false
+      },
       "GovernanceOk": {
         "type": "object",
         "properties": {
@@ -14492,6 +15940,17 @@
       },
       "ToolConstraintsWrite": {
         "$ref": "#/components/schemas/ToolConstraints"
+      },
+      "SafeguardsOk": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["ok"],
+        "additionalProperties": false
       }
     }
   },
@@ -16403,6 +17862,13 @@
                 "approvals.read",
                 "approvals.configure",
                 "audit.export",
+                "killswitch.read",
+                "killswitch.trigger",
+                "quotas.read",
+                "quotas.manage",
+                "outputs.read",
+                "outputs.configure",
+                "secrets.manage",
                 "approvals.decide",
                 "costs.read"
               ]
@@ -24403,6 +25869,1248 @@
         }
       }
     },
+    "/kill-switch": {
+      "get": {
+        "summary": "État de l'arrêt d'urgence",
+        "tags": ["Garde-fous"],
+        "description": "Arrêts actifs (agent, direction, système), historique récent et dernières tentatives bloquées.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Activer un arrêt d'urgence",
+        "tags": ["Garde-fous"],
+        "description": "Suspend immédiatement un agent, une direction entière ou tout le système. Motif obligatoire ; l'action est journalisée et réversible.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillSwitchActivateWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillSwitchActivationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kill-switch/{id}/release": {
+      "post": {
+        "summary": "Lever un arrêt d'urgence",
+        "tags": ["Garde-fous"],
+        "description": "Rétablit l'activité. Motif obligatoire ; l'historique est conservé.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillSwitchReleaseWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quotas": {
+      "get": {
+        "summary": "Quotas par agent",
+        "tags": ["Garde-fous"],
+        "description": "Valeurs par défaut, limites effectives, consommation courante et dépassements tentés.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotaOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quotas/defaults": {
+      "put": {
+        "summary": "Modifier les quotas par défaut",
+        "tags": ["Garde-fous"],
+        "description": "Un champ absent est inchangé ; `null` supprime la limite.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quotas/agents/{agentId}": {
+      "put": {
+        "summary": "Modifier les quotas d'un agent",
+        "tags": ["Garde-fous"],
+        "description": "Un champ absent est inchangé ; `null` revient à la valeur par défaut.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "agentId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/output-rules": {
+      "get": {
+        "summary": "Règles de contrôle des sorties",
+        "tags": ["Garde-fous"],
+        "description": "Chaque règle, son mode (bloquer, avertir, désactivé) et ses paramètres.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputRules"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/output-rules/{rule}": {
+      "put": {
+        "summary": "Régler une règle de contrôle",
+        "tags": ["Garde-fous"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutputRuleWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "secret_leak",
+                "pii_leak",
+                "unsafe_markup",
+                "prompt_injection",
+                "placeholder_content",
+                "consistency",
+                "format",
+                "external_links",
+                "forbidden_terms"
+              ]
+            },
+            "in": "path",
+            "name": "rule",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/output-rules/check": {
+      "post": {
+        "summary": "Essayer un texte contre les règles",
+        "tags": ["Garde-fous"],
+        "description": "Applique les règles actuelles à un texte, sans rien enregistrer : sert à tester un réglage.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutputCheckWriteInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputCheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/output-validations": {
+      "get": {
+        "summary": "Sorties bloquées ou signalées",
+        "tags": ["Garde-fous"],
+        "description": "Journal (non modifiable) des sorties d'agents bloquées ou signalées.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["warn", "block"]
+            },
+            "in": "query",
+            "name": "verdict",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "agentId",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputValidationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/secrets": {
+      "get": {
+        "summary": "Secrets chiffrés (métadonnées)",
+        "tags": ["Garde-fous"],
+        "description": "Liste les secrets stockés. Les valeurs ne sont jamais renvoyées.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/secrets/{integration}/{name}": {
+      "put": {
+        "summary": "Enregistrer un secret",
+        "tags": ["Garde-fous"],
+        "description": "Chiffre (AES-256-GCM) et enregistre un secret. Écriture seule : la valeur ne peut plus être relue.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretWriteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "in": "path",
+            "name": "integration",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "in": "path",
+            "name": "name",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Supprimer un secret",
+        "tags": ["Garde-fous"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "in": "path",
+            "name": "integration",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "in": "path",
+            "name": "name",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeguardsOk"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/secrets/rotate": {
+      "post": {
+        "summary": "Rechiffrer avec la clé courante",
+        "tags": ["Garde-fous"],
+        "description": "Après une rotation de la clé maîtresse : rechiffre les secrets encore protégés par une ancienne version.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretRotationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agents/{id}/memory": {
       "get": {
         "summary": "Mémoire d'un agent",
@@ -30024,6 +32732,10 @@
     {
       "name": "Audit de sécurité",
       "description": "Journal d'audit des actions sensibles : consultation filtrée, vérification d'intégrité, export tracé."
+    },
+    {
+      "name": "Garde-fous",
+      "description": "Arrêt d'urgence, quotas par agent, contrôle des sorties et coffre de secrets chiffrés."
     },
     {
       "name": "Outils des agents",

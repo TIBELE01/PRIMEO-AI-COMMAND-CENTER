@@ -303,6 +303,19 @@ export function describeAuditAction(action: string): string {
     "users.role_changed": "Changement de rôle",
     "users.activation_changed": "Activation ou désactivation d'un compte",
     "files.downloaded": "Téléchargement d'un fichier",
+    "killswitch.activated": "Arrêt d'urgence activé",
+    "killswitch.released": "Arrêt d'urgence levé",
+    "killswitch.blocked": "Appel bloqué par un arrêt d'urgence",
+    "quota.exceeded": "Quota dépassé (appel refusé)",
+    "quota.updated": "Quota modifié",
+    "output.blocked": "Sortie d'agent bloquée",
+    "output.flagged": "Sortie d'agent signalée",
+    "output.rule_changed": "Règle de contrôle des sorties modifiée",
+    "security.rate_limited": "Limite de requêtes dépassée",
+    "security.abuse_blocked": "Adresse bloquée (abus)",
+    "secrets.updated": "Secret chiffré enregistré",
+    "secrets.deleted": "Secret supprimé",
+    "secrets.rotated": "Secrets rechiffrés (rotation de clé)",
   };
   if (known[action]) return known[action];
   if (action.startsWith("tool.")) return `Outil « ${action.slice(5)} »`;

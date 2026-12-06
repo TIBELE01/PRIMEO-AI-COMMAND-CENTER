@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { createAIEngineFromEnvironment, type AIEngine } from "@primeo/ai-engine";
-import { createBuiltinToolRegistry, type ToolRegistry } from "@primeo/agent-system";
+import {
+  createBuiltinToolRegistry,
+  createRuntimeExtensions,
+  type OutputGuard,
+  type ToolRegistry,
+} from "@primeo/agent-system";
 import rateLimit from "@fastify/rate-limit";
 import {
   serializerCompiler,
@@ -30,9 +35,13 @@ import {
   createFileStore,
   createNotificationReader,
   createProfileStore,
+  createSafeguardsStore,
+  createSecretVault,
+  createServiceClient,
   createUserClient,
   type NotificationReader,
 } from "@primeo/integrations/supabase";
+import { SecretCipher } from "@primeo/security/secrets";
 import { createAuthenticationGuard } from "./guards/authenticate";
 import { createPermissionGuard } from "./guards/permissions";
 import {
@@ -90,6 +99,12 @@ import {
   type JobStoreFactory,
   type ToolMatrixStoreFactory,
 } from "./modules/operations/operations.routes";
+import { registerAbuseProtection, type AbuseOptions } from "./middleware/abuse-protection";
+import {
+  registerSafeguardsRoutes,
+  type SafeguardsStoreFactory,
+  type SecretVaultProvider,
+} from "./modules/safeguards/safeguards.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 declare module "fastify" {
@@ -136,6 +151,11 @@ export interface AppDependencies {
   createMissionOperationsStore: MissionOperationsStoreFactory;
   createJobStore: JobStoreFactory;
   createToolMatrixStore: ToolMatrixStoreFactory;
+  createSafeguardsStore: SafeguardsStoreFactory;
+  /** Contrôle des sorties appliqué aux livrables. */
+  createOutputGuard: (accessToken: string) => OutputGuard;
+  /** Coffre de secrets chiffrés ; `null` sans clé de service. */
+  secretVault: SecretVaultProvider;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
   createGovernanceStore: GovernanceStoreFactory;
@@ -150,6 +170,8 @@ export interface AppDependencies {
   aiEngine: AIEngine;
   /** Rapport centralisé des erreurs (journal, base, notifications). */
   errorReporter: ErrorReporter;
+  /** Seuils anti-abus (tests). */
+  abuseLimits?: Partial<AbuseOptions>;
 }
 
 /**
@@ -162,6 +184,9 @@ export async function buildApp(
 ): Promise<FastifyInstance> {
   const app = Fastify({
     logger: loggerOptions(env),
+    // Derrière le proxy de l'hébergeur (un saut) : l'adresse réelle du client sert aux limites anti-abus.
+    trustProxy: env.NODE_ENV === "production" ? (_address: string, hop: number) => hop <= 1 : false,
+    bodyLimit: 1_048_576,
     // Identifiant de requête : repris de l'en-tête s'il est bien formé, sinon généré.
     genReqId: (request) => {
       const incoming = request.headers["x-request-id"];
@@ -175,6 +200,9 @@ export async function buildApp(
   });
   app.decorateRequest("currentUser", null);
 
+  const serviceClient = env.SUPABASE_SECRET_KEY
+    ? createServiceClient({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY })
+    : null;
   const userClient = (accessToken: string) =>
     createUserClient({
       url: env.SUPABASE_URL,
@@ -234,6 +262,28 @@ export async function buildApp(
     createAgentTemplateStore:
       overrides.createAgentTemplateStore ??
       ((accessToken, userId) => createAgentTemplateStore(userClient(accessToken), userId)),
+    createSafeguardsStore:
+      overrides.createSafeguardsStore ??
+      ((accessToken) => createSafeguardsStore(userClient(accessToken))),
+    createOutputGuard:
+      overrides.createOutputGuard ??
+      ((accessToken) =>
+        createRuntimeExtensions(createAgentRuntimeStore(userClient(accessToken))).outputs),
+    secretVault:
+      overrides.secretVault ??
+      (() =>
+        serviceClient
+          ? createSecretVault({
+              client: serviceClient,
+              cipher: env.SECRETS_ENCRYPTION_KEY
+                ? new SecretCipher({
+                    keys: { [env.SECRETS_ENCRYPTION_KEY_VERSION]: env.SECRETS_ENCRYPTION_KEY },
+                    currentVersion: env.SECRETS_ENCRYPTION_KEY_VERSION,
+                  })
+                : null,
+              currentKeyVersion: env.SECRETS_ENCRYPTION_KEY_VERSION,
+            })
+          : null),
     toolRegistry,
     aiEngine: overrides.aiEngine ?? createAIEngineFromEnvironment(env),
     createFileStore:
@@ -289,11 +339,46 @@ export async function buildApp(
   app.decorate("errorReporter", errorReporter);
   await registerSecurity(app, env);
   await app.register(rateLimit, { global: false });
+  // Désactivé en test (des centaines de requêtes depuis une même adresse) sauf seuils explicites.
+  if (env.NODE_ENV !== "test" || overrides.abuseLimits)
+    registerAbuseProtection(app, {
+      ...(overrides.abuseLimits ? { limits: overrides.abuseLimits } : {}),
+      onEvent: (event) => {
+        // Journal d'audit (adresse hachée) : best effort, jamais bloquant pour la requête.
+        if (!serviceClient) return;
+        void serviceClient
+          .rpc(
+            "security_event_record" as never,
+            {
+              p_action: event.action,
+              p_outcome: "denied",
+              p_actor_user_id: null,
+              p_details: {
+                client: event.client,
+                route: event.route,
+                method: event.method,
+                detail: event.detail,
+              },
+            } as never,
+          )
+          .then(
+            () => undefined,
+            () => undefined,
+          );
+      },
+    });
   // Validation et sérialisation pilotées par les schémas zod des routes ; documentation générée.
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   await registerOpenApi(app);
-  registerErrorHandling(app, errorReporter);
+  registerErrorHandling(app, errorReporter, {
+    ...(serviceClient
+      ? {
+          onQuotaViolation: (violation) =>
+            createAgentRuntimeStore(serviceClient).reportQuotaViolation(violation),
+        }
+      : {}),
+  });
 
   // Chaque module reçoit le même contexte : l'ajout d'un module = une ligne ici.
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -321,6 +406,7 @@ export async function buildApp(
   });
   registerMissionOperationsRoutes(typed, context, {
     createStore: dependencies.createMissionOperationsStore,
+    createOutputGuard: dependencies.createOutputGuard,
   });
   registerOperationsRoutes(typed, context, {
     createStore: dependencies.createJobStore,
@@ -333,6 +419,10 @@ export async function buildApp(
     createJobStore: dependencies.createJobStore,
     createMemoryStore: dependencies.createAgentMemoryStore,
     registry: dependencies.toolRegistry,
+  });
+  registerSafeguardsRoutes(typed, context, {
+    createStore: dependencies.createSafeguardsStore,
+    vault: dependencies.secretVault,
   });
   registerAgentMemoryRoutes(typed, context, {
     createStore: dependencies.createAgentStore,

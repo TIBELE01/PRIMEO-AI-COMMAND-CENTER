@@ -63,6 +63,11 @@ export const API_TAGS = [
       "Journal d'audit des actions sensibles : consultation filtrée, vérification d'intégrité, export tracé.",
   },
   {
+    name: "Garde-fous",
+    description:
+      "Arrêt d'urgence, quotas par agent, contrôle des sorties et coffre de secrets chiffrés.",
+  },
+  {
     name: "Outils des agents",
     description: "Journal d'exécution, limites de fréquence et simulation (dry-run) des outils.",
   },

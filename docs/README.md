@@ -40,6 +40,8 @@ Sécurité et gouvernance des agents (P56–P60) : [exécution des outils](./arc
 
 Gouvernance et validation (P61–P65) : [niveaux de permission](./architecture/permission-levels.md) · [Approval Center et workflow](./architecture/approval-workflow.md) · [approbations multi-niveaux](./architecture/multi-level-approvals.md) · [audit de sécurité](./architecture/security-audit.md).
 
+Sécurité et garde-fous (P66–P69) : [sécurité applicative](./security.md) · [arrêt d'urgence, quotas, contrôle des sorties](./architecture/safeguards.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

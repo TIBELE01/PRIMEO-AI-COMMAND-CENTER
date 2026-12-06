@@ -1,5 +1,6 @@
 import type { AccessStore, MissionOperationsStore } from "@primeo/integrations/supabase";
 import type { MissionAnalytics, MissionSchedule, MissionTemplate } from "@primeo/shared";
+import { resolveSettings, validateOutput } from "@primeo/agent-system";
 import { decodeJwt } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../../apps/api/src/app";
@@ -115,6 +116,10 @@ describe("API — livrables, modèles, récurrence, discussion, analytique", () 
         loadUserProfile: auth.loadUserProfile,
         createAccessStore: (token) => access(decodeJwt(token).sub === EXECUTIVE_ID),
         createMissionOperationsStore: () => store,
+        createOutputGuard: () => ({
+          validate: async (subject: Parameters<typeof validateOutput>[0]) =>
+            validateOutput(subject, resolveSettings()),
+        }),
       },
     );
     await app.ready();
@@ -175,6 +180,25 @@ describe("API — livrables, modèles, récurrence, discussion, analytique", () 
     expect((await send("GET", url, undefined, OBSERVER_ID)).statusCode).toBe(200);
   });
 
+  it("livrables : un livrable qui fuit un secret ou qui est vide est bloqué avant enregistrement", async () => {
+    calls.length = 0;
+    const leaked = await send("POST", `/missions/${ID}/deliverables`, {
+      kind: "report",
+      title: "Rapport",
+      content: "Voici le rapport complet, clé : sk-ant-abcdefghijklmnop1234 à ne pas diffuser.",
+      agentId: AGENT,
+    });
+    expect(leaked.statusCode).toBe(400);
+    expect(leaked.json().message).toContain("contrôle qualité");
+    const empty = await send("POST", `/missions/${ID}/deliverables`, {
+      kind: "report",
+      title: "Rapport",
+      content: "ok",
+    });
+    expect(empty.statusCode).toBe(400);
+    expect(calls.some(([name]) => name === "submitDeliverable")).toBe(false);
+  });
+
   it("livrables : liste filtrée, remise, décision", async () => {
     calls.length = 0;
     const list = await send("GET", "/mission-deliveries?filter=reviewed&limit=10");
@@ -185,14 +209,22 @@ describe("API — livrables, modèles, récurrence, discussion, analytique", () 
     const submit = await send("POST", `/missions/${ID}/deliverables`, {
       kind: "action_plan",
       title: "Plan",
-      content: "Étapes",
+      content: "Étapes : cadrer, budgéter, livrer.",
       agentId: AGENT,
     });
     expect(submit.statusCode).toBe(201);
     expect(submit.json()).toEqual({ id: ID });
     expect(calls.at(-1)).toEqual([
       "submitDeliverable",
-      [ID, { kind: "action_plan", title: "Plan", content: "Étapes", agentId: AGENT }],
+      [
+        ID,
+        {
+          kind: "action_plan",
+          title: "Plan",
+          content: "Étapes : cadrer, budgéter, livrer.",
+          agentId: AGENT,
+        },
+      ],
     ]);
 
     const review = await send("POST", `/mission-deliverables/${ID}/review`, {

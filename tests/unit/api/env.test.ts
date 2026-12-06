@@ -18,6 +18,7 @@ describe("parseApiEnv", () => {
       SUPABASE_URL: "https://projet.supabase.co",
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM",
+      SECRETS_ENCRYPTION_KEY_VERSION: 1,
     });
   });
 

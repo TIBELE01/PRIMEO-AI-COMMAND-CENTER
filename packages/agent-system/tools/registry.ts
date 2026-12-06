@@ -1,3 +1,5 @@
+import type { OutputGuard } from "../invocation/safeguards";
+import { describeBlock } from "../validation";
 import type { ToolCall, ToolDefinition } from "@primeo/ai-engine";
 import { toJSONSchema } from "zod";
 import { resolveLevel } from "../permissions/levels";
@@ -101,6 +103,8 @@ export class ToolRegistry {
        * approbation, P63) le renseigne. La simulation et tous les autres contrôles restent appliqués.
        */
       approval?: { approvalId: string };
+      /** Contrôle des sorties (P69) : valide les arguments des outils d'écriture avant exécution. */
+      outputs?: OutputGuard;
     },
   ): Promise<ToolOutcome> {
     const { journal } = context;
@@ -154,6 +158,20 @@ export class ToolRegistry {
       return refuse("denied", decision.message ?? "Appel hors de ton périmètre.", "Hors périmètre");
     }
     context.callCounts?.set(tool.name, calls + 1);
+
+    // Contrôle des sorties (P69) : cohérence, format, conformité, fuites. Seulement pour les
+    // outils qui écrivent ; un blocage est journalisé comme refus, un avertissement n'arrête rien.
+    if (context.outputs && tool.effect === "write") {
+      const verdict = await context.outputs
+        .validate(
+          { surface: "tool_input", subject: tool.name, data: parsed.data },
+          { agentId: context.agentId, missionId: context.missionId },
+        )
+        .catch(() => null);
+      if (verdict?.verdict === "block") {
+        return refuse("denied", describeBlock(verdict), "Sortie bloquée");
+      }
+    }
 
     // Niveau de permission appliqué STRICTEMENT avant toute exécution (P61).
     const levelDecision = resolveLevel(tool, grant);

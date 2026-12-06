@@ -119,6 +119,10 @@ describe("API — exécution des agents (invocation, outils, prompts, modèles, 
     readFileText: svc.services.readFileText,
     createMission: svc.services.createMission,
     requestApproval: svc.services.requestApproval,
+    safeguardCheck: async () => ({ allowed: true }),
+    outputRules: async () => [],
+    recordOutputValidation: async () => undefined,
+    reportQuotaViolation: async () => undefined,
   } as unknown as AgentRuntimeStore;
 
   const templateStore: AgentTemplateStore = {

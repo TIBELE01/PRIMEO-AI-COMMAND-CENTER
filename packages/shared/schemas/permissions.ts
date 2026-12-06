@@ -61,6 +61,41 @@ export const PERMISSION_DEFINITIONS = [
   },
   { code: "audit.export", category: "Audit", label: "Exporter le journal d'audit de sécurité" },
   {
+    code: "killswitch.read",
+    category: "Sécurité",
+    label: "Consulter l'état des arrêts d'urgence",
+  },
+  {
+    code: "killswitch.trigger",
+    category: "Sécurité",
+    label: "Déclencher et lever un arrêt d'urgence (agent, direction, système)",
+  },
+  {
+    code: "quotas.read",
+    category: "Sécurité",
+    label: "Consulter les quotas et les dépassements des agents",
+  },
+  {
+    code: "quotas.manage",
+    category: "Sécurité",
+    label: "Définir les quotas et limites des agents",
+  },
+  {
+    code: "outputs.read",
+    category: "Sécurité",
+    label: "Consulter les contrôles de sortie et les sorties bloquées",
+  },
+  {
+    code: "outputs.configure",
+    category: "Sécurité",
+    label: "Régler les règles de validation des sorties des agents",
+  },
+  {
+    code: "secrets.manage",
+    category: "Sécurité",
+    label: "Gérer les secrets d'intégration chiffrés",
+  },
+  {
     code: "approvals.decide",
     category: "Gouvernance",
     label: "Trancher une demande de validation ou une escalade",

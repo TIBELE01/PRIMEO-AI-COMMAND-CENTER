@@ -32,6 +32,8 @@ export function createInvocationPorts(deps: {
     registry,
     knowledge: extensions.knowledge,
     budget: extensions.budget,
+    safeguards: extensions.safeguards,
+    outputs: extensions.outputs,
     services: {
       ...extensions.services,
       queryDataset: (query) => runtime.queryDataset(query),

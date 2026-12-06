@@ -155,6 +155,10 @@ describe("API — contrôle de la génération (régénérer, modifier)", () => 
         .filter((m) => !superseded.has(m.id))
         .slice(-limit),
     getGrants: async () => [],
+    safeguardCheck: async () => ({ allowed: true }),
+    outputRules: async () => [],
+    recordOutputValidation: async () => undefined,
+    reportQuotaViolation: async () => undefined,
   } as unknown as AgentRuntimeStore;
 
   const seed = (

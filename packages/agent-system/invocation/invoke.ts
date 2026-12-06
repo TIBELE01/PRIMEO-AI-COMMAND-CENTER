@@ -1,3 +1,5 @@
+import { safeguardError, type OutputGuard, type SafeguardPort } from "./safeguards";
+import { describeBlock } from "../validation";
 import {
   AIProviderError,
   describeProviderError,
@@ -170,6 +172,10 @@ export interface InvocationPorts {
   services: ToolServices;
   knowledge?: KnowledgePort;
   budget?: BudgetGuard;
+  /** Interrupteur d'urgence + quotas (P67/P68). */
+  safeguards?: SafeguardPort;
+  /** Contrôle des sorties (P69). */
+  outputs?: OutputGuard;
 }
 
 /** Événements émis pendant l'invocation (streaming). */
@@ -640,6 +646,18 @@ export async function invokeAgent(
       rounds += 1;
       if (rounds > 1) emit?.({ type: "round", round: rounds });
       const started = Date.now();
+      if (ports.safeguards) {
+        // Fermé par défaut : si le contrôle échoue, l'appel n'est pas fait.
+        const gate = await ports.safeguards
+          .check({ agentId: agent.id, missionId, purpose: "model_call" })
+          .catch(() => ({
+            allowed: false,
+            code: "unavailable",
+            message:
+              "Les garde-fous de sécurité sont indisponibles : appel suspendu par précaution.",
+          }));
+        if (!gate.allowed) throw safeguardError(gate);
+      }
       if (ports.budget) {
         const verdict = await safely(() => ports.budget!.check(), { blocked: false });
         if (verdict.blocked) {
@@ -706,6 +724,7 @@ export async function invokeAgent(
           missionId,
           conversationId: activeConversationId,
           services: ports.services,
+          ...(ports.outputs ? { outputs: ports.outputs } : {}),
           ...(room?.consult ? { consult: room.consult } : {}),
         });
         const report: ToolCallReport = {
@@ -856,6 +875,25 @@ export async function invokeAgent(
         : "(Réponse vide du modèle.)";
   }
 
+  // Contrôle de la réponse finale (P69) : une réponse bloquée est remplacée par un avis, jamais
+  // enregistrée telle quelle. Limite : le texte déjà diffusé en streaming ne peut pas être rappelé.
+  let outputBlocked = false;
+  let outputFlagged = false;
+  if (ports.outputs) {
+    const verdict = await ports.outputs
+      .validate(
+        { surface: "message", subject: "message", text: reply },
+        { agentId: agent.id, missionId },
+      )
+      .catch(() => null);
+    if (verdict?.verdict === "block") {
+      outputBlocked = true;
+      reply = `⚠️ Ma réponse a été retenue par le contrôle qualité et n'a pas été enregistrée. ${describeBlock(verdict)}`;
+    } else if (verdict?.verdict === "warn") {
+      outputFlagged = true;
+    }
+  }
+
   const durationMs = Date.now() - startedAt;
   const messageId = await runtime.recordMessage({
     conversationId: activeConversationId,
@@ -871,6 +909,8 @@ export async function invokeAgent(
       durationMs,
       configVersion: agent.configVersion,
       toolCalls: toolReports,
+      ...(outputBlocked ? { outputBlocked: true } : {}),
+      ...(outputFlagged ? { outputFlagged: true } : {}),
       ...(room?.messageKind ? { kind: room.messageKind } : {}),
     },
   });

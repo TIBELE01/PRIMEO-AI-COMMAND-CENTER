@@ -1,3 +1,4 @@
+import { describeBlock, type OutputGuard } from "@primeo/agent-system";
 import type { MissionOperationsStore } from "@primeo/integrations/supabase";
 import {
   AppError,
@@ -33,7 +34,9 @@ export type MissionOperationsStoreFactory = (accessToken: string) => MissionOper
  */
 export const registerMissionOperationsRoutes: ApiModule<{
   createStore: MissionOperationsStoreFactory;
-}> = (app, { requireUser, requirePermission }, { createStore }) => {
+  /** Contrôle des sorties (P69) appliqué aux livrables avant enregistrement. */
+  createOutputGuard?: (accessToken: string) => OutputGuard;
+}> = (app, { requireUser, requirePermission }, { createStore, createOutputGuard }) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Missions"];
   const storeOf = (user: { accessToken: string }) => createStore(user.accessToken);
@@ -82,6 +85,16 @@ export const registerMissionOperationsRoutes: ApiModule<{
       },
     },
     async (request, reply) => {
+      const verdict = await createOutputGuard?.(request.currentUser!.accessToken).validate(
+        { surface: "deliverable", subject: request.body.kind, text: request.body.content },
+        { agentId: request.body.agentId ?? null, missionId: request.params.id },
+      );
+      if (verdict?.verdict === "block") {
+        // Livrable suspect : refusé avant d'être enregistré ; le constat est au journal des sorties.
+        throw new AppError("validation_error", "Livrable bloqué par le contrôle des sorties.", {
+          userMessage: describeBlock(verdict),
+        });
+      }
       const id = await storeOf(request.currentUser!).submitDeliverable(
         request.params.id,
         request.body,

@@ -181,6 +181,10 @@ describe("API — communication (streaming, historique, salles, missions)", () =
   const runtimeStore = {
     ...rt.runtime,
     getGrants: async () => [{ capability: "agents.consult", authorizationLevel: 1 as const }],
+    safeguardCheck: async () => ({ allowed: true }),
+    outputRules: async () => [],
+    recordOutputValidation: async () => undefined,
+    reportQuotaViolation: async () => undefined,
   } as unknown as AgentRuntimeStore;
 
   beforeAll(async () => {

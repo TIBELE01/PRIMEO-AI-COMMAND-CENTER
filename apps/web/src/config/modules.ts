@@ -194,6 +194,23 @@ export const MODULES = [
     ],
   },
   {
+    id: "safeguards",
+    href: "/safeguards",
+    label: "Garde-fous",
+    eyebrow: "Safeguards",
+    description:
+      "Arrêt d'urgence d'un agent, d'une direction ou de tout le système, quotas par agent, contrôle automatique des sorties et coffre de secrets chiffrés.",
+    icon: "approvals",
+    group: "supervision",
+    status: "available",
+    capabilities: [
+      "Arrêt d'urgence immédiat, journalisé et réversible (agent, direction, système)",
+      "Quotas par agent : appels par heure, missions actives, budget quotidien",
+      "Contrôle des sorties : fuites de secrets, incohérences, termes interdits",
+      "Secrets chiffrés (AES-256-GCM), jamais réaffichés",
+    ],
+  },
+  {
     id: "operations",
     href: "/operations",
     label: "Opérations",

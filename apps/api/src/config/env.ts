@@ -18,6 +18,9 @@ export interface ApiEnv {
   /** Voix (ElevenLabs) : transcription et synthèse. Désactivée sans clé. */
   ELEVENLABS_API_KEY?: string;
   ELEVENLABS_VOICE_ID: string;
+  /** Clé maîtresse AES-256 du coffre de secrets (base64, 32 octets). Sans elle, le coffre est désactivé. */
+  SECRETS_ENCRYPTION_KEY?: string;
+  SECRETS_ENCRYPTION_KEY_VERSION: number;
 }
 
 /**
@@ -41,5 +44,7 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     ...(env.DEEPSEEK_API_KEY ? { DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY } : {}),
     ...(env.ELEVENLABS_API_KEY ? { ELEVENLABS_API_KEY: env.ELEVENLABS_API_KEY } : {}),
     ELEVENLABS_VOICE_ID: env.ELEVENLABS_VOICE_ID ?? "21m00Tcm4TlvDq8ikWAM",
+    ...(env.SECRETS_ENCRYPTION_KEY ? { SECRETS_ENCRYPTION_KEY: env.SECRETS_ENCRYPTION_KEY } : {}),
+    SECRETS_ENCRYPTION_KEY_VERSION: Number(env.SECRETS_ENCRYPTION_KEY_VERSION ?? 1),
   };
 }

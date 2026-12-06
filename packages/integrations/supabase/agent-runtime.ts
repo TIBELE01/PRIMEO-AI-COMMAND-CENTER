@@ -195,6 +195,42 @@ export interface AgentRuntimeStore {
   }): Promise<{ id: number; remaining: number }>;
   getCoordination(missionId: string, agentId: string | null): Promise<RuntimeCoordination | null>;
   budgetStatus(): Promise<RuntimeBudgetStatus>;
+  /** Interrupteur d'urgence + quotas (P67/P68) : à appeler avant un appel au modèle ou à un outil. */
+  safeguardCheck(input: {
+    agentId: string;
+    missionId: string | null;
+    purpose: "model_call" | "tool_call";
+  }): Promise<RuntimeSafeguardVerdict>;
+  /** Signale un dépassement de quota constaté hors base (ex. missions actives). */
+  reportQuotaViolation(input: {
+    agentId: string;
+    code: string;
+    limit: number | null;
+    current: number | null;
+    missionId: string | null;
+  }): Promise<void>;
+  /** Réglages des contrôles de sortie (P69). */
+  outputRules(): Promise<
+    Array<{ rule: string; mode: "block" | "warn" | "off"; params: Record<string, unknown> }>
+  >;
+  recordOutputValidation(input: {
+    agentId: string | null;
+    missionId: string | null;
+    surface: "tool_input" | "message" | "deliverable";
+    subject: string;
+    verdict: "warn" | "block";
+    findings: unknown[];
+    excerpt: string | null;
+  }): Promise<void>;
+}
+
+export interface RuntimeSafeguardVerdict {
+  allowed: boolean;
+  code?: string;
+  scope?: string;
+  message?: string;
+  limit?: number | null;
+  current?: number | null;
 }
 
 export interface RuntimeToolJournalEntry {
@@ -719,6 +755,38 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
       }),
 
     budgetStatus: () => callRpc<RuntimeBudgetStatus>(client, "ai_budget_status"),
+    safeguardCheck: (input) =>
+      callRpc<RuntimeSafeguardVerdict>(client, "agent_safeguard_check", {
+        p_agent_id: input.agentId,
+        p_mission_id: input.missionId,
+        p_purpose: input.purpose,
+      }),
+    reportQuotaViolation: async (input) => {
+      await callRpc(client, "quota_violation_report", {
+        p_agent_id: input.agentId,
+        p_code: input.code,
+        p_limit: input.limit,
+        p_current: input.current,
+        p_mission_id: input.missionId,
+      });
+    },
+    outputRules: async () => {
+      const rows = await callRpc<
+        Array<{ rule: string; mode: "block" | "warn" | "off"; params: Record<string, unknown> }>
+      >(client, "output_rules_get");
+      return Array.isArray(rows) ? rows : [];
+    },
+    recordOutputValidation: async (input) => {
+      await callRpc(client, "output_validation_record", {
+        p_agent_id: input.agentId,
+        p_mission_id: input.missionId,
+        p_surface: input.surface,
+        p_subject: input.subject.slice(0, 120),
+        p_verdict: input.verdict,
+        p_findings: input.findings,
+        p_excerpt: input.excerpt,
+      });
+    },
   };
 }
 

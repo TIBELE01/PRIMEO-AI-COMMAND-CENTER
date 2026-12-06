@@ -804,6 +804,17 @@ approbateur désigné), `approval_decisions` (votes, ajout seul) ; `approval_req
 [permission-levels](./architecture/permission-levels.md), [approval-workflow](./architecture/approval-workflow.md),
 [multi-level-approvals](./architecture/multi-level-approvals.md), [security-audit](./architecture/security-audit.md).
 
+## 15 quinquies. Garde-fous : arrêt d'urgence, quotas, validation des sorties (migration 3400)
+
+Tables : `kill_switches` (une activation active par cible ; levée une seule fois, jamais supprimée), `safeguard_events`
+(ajout seul : arrêts bloqués, quotas dépassés), `quota_defaults` (ligne unique), `agent_quotas`, `output_rules`,
+`output_validations` (ajout seul). Fonctions : `kill_switch_activate/release/status`, `agent_safeguard_check`,
+`quota_overview/save`, `quota_violation_report`, `output_rules_get`, `output_rule_save`, `output_validation_record`,
+`output_validations_list`, `security_event_record` (serveur seul) ; internes `private.safeguard_gate`, `kill_state`,
+`job_halted`. Réécrites : `job_claim`, `tool_begin`, `approval_execution_claim`, vue `security_audit_log`. Permissions
+`killswitch.read/trigger`, `quotas.read/manage`, `outputs.read/configure`, `secrets.manage`. Détail :
+[safeguards](./architecture/safeguards.md), [sécurité](./security.md).
+
 ## 16. Décisions et points ouverts
 
 | Sujet                   | Décision                                          | Justification                                                                                                                      |

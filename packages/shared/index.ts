@@ -25,3 +25,4 @@ export * from "./schemas/mission-threads";
 export * from "./schemas/mission-operations";
 export * from "./schemas/operations";
 export * from "./schemas/governance";
+export * from "./schemas/safeguards";
