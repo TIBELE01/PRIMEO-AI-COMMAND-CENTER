@@ -14,6 +14,7 @@ import {
   type ToolCallReport,
 } from "@primeo/shared";
 import { buildSystemPrompt, type PromptSection } from "../instructions/prompt";
+import { resolveAgentModel } from "./model";
 import { buildMemoryContext } from "../memory/context";
 import { estimateTokens } from "../memory/tokens";
 import type { ToolGrant, ToolRegistry } from "../tools/registry";
@@ -344,8 +345,9 @@ export async function invokeAgent(
       userMessage: `${agent.displayName} n'est pas actif : activez-le avant de lui parler.`,
     });
   }
-  const model = `${agent.modelProvider}/${agent.modelName}` as ModelReference;
-  if (!engine.isAvailable(model)) {
+  const resolved = resolveAgentModel(engine, agent);
+  const model = resolved?.model ?? (`${agent.modelProvider}/${agent.modelName}` as ModelReference);
+  if (!resolved) {
     throw new AppError(
       "dependency_unavailable",
       `Fournisseur ${agent.modelProvider} non configuré.`,

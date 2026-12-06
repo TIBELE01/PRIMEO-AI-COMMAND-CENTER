@@ -1,3 +1,4 @@
+import { AIEngine } from "@primeo/ai-engine";
 import {
   bootstrapDirectors,
   buildSystemPrompt,
@@ -417,11 +418,10 @@ describe("invocation d'un agent", () => {
         missionId: "99999999-9999-4999-8999-999999999999",
       }),
     ).rejects.toMatchObject({ code: "not_found" });
+    // Aucun fournisseur configuré du tout : refus clair (sinon l'agent bascule sur un autre fournisseur).
+    const noProvider = new AIEngine();
     await expect(
-      invokeAgent(ports(engine, makeAgent({ modelProvider: "openai" })).ports, {
-        agentId: AGENT_ID,
-        message: "x",
-      }),
+      invokeAgent(ports(noProvider).ports, { agentId: AGENT_ID, message: "x" }),
     ).rejects.toMatchObject({ code: "dependency_unavailable" });
     expect(rt.messages).toHaveLength(0);
   });

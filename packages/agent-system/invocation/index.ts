@@ -1,3 +1,4 @@
+export { resolveAgentModel, type ResolvedModel } from "./model";
 export {
   invokeAgent,
   type InvocationOptions,

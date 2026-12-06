@@ -4,6 +4,7 @@ import {
   compactMemory,
   createAiSummarizer,
   estimateTokens,
+  resolveAgentModel,
 } from "@primeo/agent-system";
 import type { AgentMemoryStore, AgentStore } from "@primeo/integrations/supabase";
 import {
@@ -177,7 +178,7 @@ export const registerAgentMemoryRoutes: ApiModule<{
     async (request) => {
       const user = request.currentUser!;
       const agent = await agentOf(createStore(user.accessToken, user.id), request.params.id);
-      const model = `${agent.modelProvider}/${agent.modelName}` as const;
+      const resolved = resolveAgentModel(engine, agent);
       // Le modèle de l'agent d'abord ; à défaut, n'importe quel fournisseur configuré.
       const available = engine.providerIds;
       if (available.length === 0) {
@@ -186,7 +187,7 @@ export const registerAgentMemoryRoutes: ApiModule<{
             "Le résumé de la mémoire nécessite une clé de fournisseur d'IA (Anthropic, OpenAI ou DeepSeek). Ajoutez-la dans la configuration du serveur.",
         });
       }
-      const chosen = engine.isAvailable(model) ? model : undefined;
+      const chosen = resolved?.model;
       if (!chosen) {
         throw new AppError(
           "dependency_unavailable",

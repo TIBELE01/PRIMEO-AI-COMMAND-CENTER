@@ -43,7 +43,11 @@ export function useTurnRunner(streamer: Streamer = streamRequest) {
           caught instanceof StreamRequestError ? caught.message : "Le flux a été interrompu.",
         );
       } finally {
-        if (state.error) setError(state.error);
+        // Une erreur propre à un directeur vit dans son tour, effacé avec l'état en direct : on la
+        // conserve pour que l'échec (clé API manquante, quota…) reste visible au lieu de disparaître.
+        const turnError = Object.values(state.turns).find((turn) => turn.status === "error")?.error;
+        const message = state.error ?? turnError ?? null;
+        if (message) setError(message);
         try {
           await onSettled?.(state);
         } finally {

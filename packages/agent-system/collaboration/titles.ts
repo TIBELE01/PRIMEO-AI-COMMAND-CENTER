@@ -1,6 +1,6 @@
-import type { ModelReference } from "@primeo/ai-engine";
 import type { Agent } from "@primeo/shared";
 import type { InvocationPorts } from "../invocation/invoke";
+import { resolveAgentModel } from "../invocation/model";
 
 const TITLE_SYSTEM =
   "Tu génères des titres de conversation. Réponds UNIQUEMENT par le titre : 3 à 7 mots, en français, " +
@@ -31,8 +31,9 @@ export async function titleConversation(
   input: { agent: Agent; conversationId: string; userText: string; replyText: string },
 ): Promise<string | null> {
   const { agent } = input;
-  const model = `${agent.modelProvider}/${agent.modelName}` as ModelReference;
-  if (!ports.engine.isAvailable(model)) return null;
+  const resolved = resolveAgentModel(ports.engine, agent);
+  if (!resolved) return null;
+  const model = resolved.model;
   const started = Date.now();
   try {
     const result = await ports.engine.generate({
