@@ -1,5 +1,6 @@
 import type { ToolCall, ToolDefinition } from "@primeo/ai-engine";
 import { toJSONSchema } from "zod";
+import { evaluateToolPolicy } from "./policy";
 import type { AgentTool, ToolContext, ToolDescriptorData, ToolOutcome } from "./types";
 
 const NAME = /^[a-z][a-z0-9_]{1,63}$/;
@@ -8,6 +9,8 @@ const NAME = /^[a-z][a-z0-9_]{1,63}$/;
 export interface ToolGrant {
   capability: string;
   authorizationLevel: 1 | 2 | 3;
+  /** Périmètre précis accordé (`agent_permissions.constraints`) : jeux de données, domaines, priorité… */
+  constraints?: Record<string, unknown>;
 }
 
 /**
@@ -69,7 +72,10 @@ export class ToolRegistry {
   async execute(
     call: ToolCall,
     grants: readonly ToolGrant[],
-    context: Omit<ToolContext, "authorizationLevel">,
+    context: Omit<ToolContext, "authorizationLevel" | "constraints"> & {
+      /** Compteur d'appels de l'exécution en cours (pour `maxCallsPerRun`). */
+      callCounts?: Map<string, number>;
+    },
   ): Promise<ToolOutcome> {
     const tool = this.tools.get(call.name);
     if (!tool) {
@@ -110,7 +116,28 @@ export class ToolRegistry {
       };
     }
 
-    const full: ToolContext = { ...context, authorizationLevel: grant.authorizationLevel };
+    // Périmètre : vérifié avant toute exécution (et avant toute demande de validation).
+    const calls = context.callCounts?.get(tool.name) ?? 0;
+    const decision = evaluateToolPolicy(tool, parsed.data, grant.constraints, calls);
+    if (!decision.allowed) {
+      return {
+        status: "denied",
+        tool: tool.name,
+        message: decision.message ?? "Appel hors de ton périmètre.",
+        summary: "Hors périmètre",
+      };
+    }
+    context.callCounts?.set(tool.name, calls + 1);
+
+    const full: ToolContext = {
+      agentId: context.agentId,
+      missionId: context.missionId,
+      conversationId: context.conversationId,
+      services: context.services,
+      ...(context.consult ? { consult: context.consult } : {}),
+      authorizationLevel: grant.authorizationLevel,
+      constraints: grant.constraints ?? {},
+    };
     try {
       if (tool.effect === "write" && grant.authorizationLevel >= 2) {
         const proposal = tool.describeProposal?.(parsed.data) ?? {

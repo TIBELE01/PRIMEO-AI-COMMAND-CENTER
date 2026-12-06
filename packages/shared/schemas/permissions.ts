@@ -38,6 +38,17 @@ export const PERMISSION_DEFINITIONS = [
     category: "Missions",
     label: "Créer, assigner, faire avancer, valider et supprimer des missions",
   },
+  {
+    code: "jobs.read",
+    category: "Opérations",
+    label: "Consulter la file de traitement, le planificateur et la surveillance des agents",
+  },
+  {
+    code: "jobs.manage",
+    category: "Opérations",
+    label:
+      "Lancer, annuler et relancer des traitements ; gérer le planificateur et les politiques de relance",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

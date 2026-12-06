@@ -1,0 +1,150 @@
+import type { AIEngine } from "@primeo/ai-engine";
+import {
+  invokeAgent,
+  type InvocationPorts,
+  type ToolRegistry,
+  type ToolServices,
+} from "@primeo/agent-system";
+import {
+  createAgentMemoryStore,
+  createAgentRuntimeStore,
+  createAgentStore,
+  createExecutiveDirectory,
+  createJobStore,
+  createMissionStore,
+  createNotificationWriter,
+  type AgentMemoryStore,
+  type AgentRuntimeStore,
+  type AgentStore,
+  type JobStore,
+  type TypedSupabaseClient,
+} from "@primeo/integrations/supabase";
+import { NotificationPublisher } from "../event-manager/notification-publisher";
+import { Orchestrator, type OrchestratorPorts } from "../engine/orchestrator";
+import { createJobHandlers } from "../jobs/handlers";
+import { JobRunner, type RunnerLogger } from "../jobs/runner";
+import { createBackgroundToolServices } from "./tool-services";
+
+/**
+ * Assemble les ports d'invocation d'un agent à partir de ses magasins. Partagé par l'API (jeton du PDG)
+ * et par le moteur de traitement (clé de service).
+ */
+export function createInvocationPorts(deps: {
+  store: AgentStore;
+  memory: AgentMemoryStore;
+  runtime: AgentRuntimeStore;
+  engine: AIEngine;
+  registry: ToolRegistry;
+  extraServices?: Partial<ToolServices>;
+}): InvocationPorts {
+  const { store, memory, runtime, engine, registry } = deps;
+  return {
+    getAgent: (id) => store.get(id),
+    getGrants: (agentId) => runtime.getGrants(agentId),
+    listMemory: (agentId) => memory.listLive(agentId),
+    runtime,
+    engine,
+    registry,
+    services: {
+      queryDataset: (query) => runtime.queryDataset(query),
+      readFileText: (fileId, max) => runtime.readFileText(fileId, max),
+      createMission: (input) => runtime.createMission(input),
+      requestApproval: (input) => runtime.requestApproval(input),
+      saveMemory: async (agentId, input) => {
+        const entry = await memory.add(agentId, input);
+        return { id: entry.id };
+      },
+      ...deps.extraServices,
+    },
+  };
+}
+
+export interface JobRuntime {
+  jobs: JobStore;
+  orchestrator: Orchestrator;
+  runner: JobRunner;
+  publisher: NotificationPublisher;
+}
+
+/** Moteur complet (client de service) : file, exécuteur, orchestrateur, tâches de fond. */
+export function createJobRuntime(deps: {
+  client: TypedSupabaseClient;
+  engine: AIEngine;
+  registry: ToolRegistry;
+  workerId: string;
+  logger: RunnerLogger;
+  concurrency?: number;
+  onError?: (error: unknown, context: { title: string }) => void;
+}): JobRuntime {
+  const { client, engine, registry, logger } = deps;
+  const jobs = createJobStore(client);
+  const publisher = new NotificationPublisher({
+    writer: createNotificationWriter(client),
+    directory: createExecutiveDirectory(client),
+    ...(deps.onError ? { onError: deps.onError } : {}),
+  });
+  // Le moteur agit avec la clé de service : le rôle « service » est reconnu côté base comme le
+  // dirigeant système ; le compte passé ici ne sert qu'aux lectures d'agents.
+  const agentStore = createAgentStore(client, "00000000-0000-0000-0000-000000000000");
+  const missions = createMissionStore(client);
+  const runtimeStore = createAgentRuntimeStore(client);
+  const memory = createAgentMemoryStore(client);
+  const ports = createInvocationPorts({
+    store: agentStore,
+    memory,
+    runtime: runtimeStore,
+    engine,
+    registry,
+    extraServices: createBackgroundToolServices({ client, publisher }),
+  });
+
+  const orchestratorPorts: OrchestratorPorts = {
+    listAgents: () => agentStore.list(),
+    async getMission(id) {
+      const mission = await missions.get(id);
+      return mission
+        ? {
+            id: mission.id,
+            reference: mission.reference,
+            title: mission.title,
+            description: mission.description,
+            status: mission.status,
+            priority: mission.priority,
+            dueAt: mission.dueAt,
+            assignees: mission.assignees.map((a) => ({ agentId: a.agentId, role: a.role })),
+          }
+        : null;
+    },
+    invoke: (request, options) => invokeAgent(ports, request, options),
+  };
+  const orchestrator = new Orchestrator(orchestratorPorts);
+  const handlers = createJobHandlers({
+    jobs,
+    orchestrator,
+    listAgents: () => agentStore.list(),
+    notify: async (draft) => {
+      const result = await publisher.publish(draft);
+      return { recipients: result.recipients };
+    },
+    publishReport: async (input) => {
+      const services = createBackgroundToolServices({ client, publisher });
+      return services.publishReport!({ ...input, missionId: null });
+    },
+  });
+  const runner = new JobRunner(jobs, handlers, {
+    workerId: deps.workerId,
+    logger,
+    ...(deps.concurrency ? { concurrency: deps.concurrency } : {}),
+    onFinalFailure: async (job, error) => {
+      await publisher.publish({
+        type: "alert",
+        severity: "warning",
+        title: `Traitement en échec : ${job.title}`,
+        body: error.slice(0, 500),
+        linkPath: `/operations/${job.id}`,
+        dedupeKey: `job-failed:${job.id}`,
+      });
+    },
+  });
+  return { jobs, orchestrator, runner, publisher };
+}

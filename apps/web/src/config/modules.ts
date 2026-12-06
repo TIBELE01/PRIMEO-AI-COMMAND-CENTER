@@ -194,6 +194,23 @@ export const MODULES = [
     ],
   },
   {
+    id: "operations",
+    href: "/operations",
+    label: "Opérations",
+    eyebrow: "Orchestration",
+    description:
+      "Le moteur d'orchestration au travail : file de traitement en direct, planificateur, surveillance des agents et périmètre d'outils.",
+    icon: "activity",
+    group: "supervision",
+    status: "available",
+    capabilities: [
+      "Traitements en arrière-plan avec statut, journal et erreurs consultables",
+      "Rapports, contrôles et surveillances d'indicateurs planifiés",
+      "Surveillance des agents : battement, santé, relance après échec",
+      "Registre des outils autorisés par agent",
+    ],
+  },
+  {
     id: "files",
     href: "/files",
     label: "Documents",

@@ -23,6 +23,8 @@ import {
   createAgentStore,
   createMissionStore,
   createMissionOperationsStore,
+  createJobStore,
+  createToolMatrixStore,
   createAgentTemplateStore,
   createFileStore,
   createNotificationReader,
@@ -78,6 +80,11 @@ import {
 } from "./modules/missions/mission-operations.routes";
 import { registerAgentRoutes, type AgentStoreFactory } from "./modules/agents/agents.routes";
 import { registerFileRoutes, type FileStoreFactory } from "./modules/files/files.routes";
+import {
+  registerOperationsRoutes,
+  type JobStoreFactory,
+  type ToolMatrixStoreFactory,
+} from "./modules/operations/operations.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 declare module "fastify" {
@@ -122,6 +129,8 @@ export interface AppDependencies {
   createAgentStore: AgentStoreFactory;
   createMissionStore: MissionStoreFactory;
   createMissionOperationsStore: MissionOperationsStoreFactory;
+  createJobStore: JobStoreFactory;
+  createToolMatrixStore: ToolMatrixStoreFactory;
   createAgentMemoryStore: MemoryStoreFactory;
   createAgentRuntimeStore: RuntimeStoreFactory;
   createConversationStore: ConversationStoreFactory;
@@ -182,6 +191,11 @@ export async function buildApp(
     createMissionOperationsStore:
       overrides.createMissionOperationsStore ??
       ((accessToken) => createMissionOperationsStore(userClient(accessToken))),
+    createJobStore:
+      overrides.createJobStore ?? ((accessToken) => createJobStore(userClient(accessToken))),
+    createToolMatrixStore:
+      overrides.createToolMatrixStore ??
+      ((accessToken, userId) => createToolMatrixStore(userClient(accessToken), userId)),
     createAgentMemoryStore:
       overrides.createAgentMemoryStore ??
       ((accessToken) => createAgentMemoryStore(userClient(accessToken))),
@@ -293,6 +307,11 @@ export async function buildApp(
   });
   registerMissionOperationsRoutes(typed, context, {
     createStore: dependencies.createMissionOperationsStore,
+  });
+  registerOperationsRoutes(typed, context, {
+    createStore: dependencies.createJobStore,
+    createToolMatrixStore: dependencies.createToolMatrixStore,
+    registry: dependencies.toolRegistry,
   });
   registerAgentMemoryRoutes(typed, context, {
     createStore: dependencies.createAgentStore,

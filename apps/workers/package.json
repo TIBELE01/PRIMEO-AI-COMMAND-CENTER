@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@primeo/agent-system": "workspace:*",
+    "@primeo/ai-engine": "workspace:*",
     "@primeo/integrations": "workspace:*",
     "@primeo/orchestration": "workspace:*",
     "@primeo/security": "workspace:*",

@@ -771,6 +771,15 @@ Ces migrations ajoutent aussi des lectures `authenticated` fondées sur les **pe
 plus seulement « dirigeant ») pour `users`, `user_invitations`, `activity_logs`, `app_settings`,
 `files` et `file_links` ; les écritures passent par des fonctions qui vérifient la permission.
 
+## 15 bis. Orchestration, file de traitement, planificateur (migration 3100)
+
+Tables `jobs` (file ; l'ancienne table vide du même nom a été remplacée), `job_logs` (journal par étape),
+`job_policies` (relance par type), `scheduled_tasks` (planificateur), `engine_heartbeats` (battements des moteurs).
+Fonctions : `job_enqueue`, `job_claim` (`FOR UPDATE SKIP LOCKED`), `job_heartbeat`, `job_log_add`, `job_complete`,
+`job_fail` (attente exponentielle), `job_cancel`, `job_retry`, `jobs_reap_stale`, `scheduled_task_*`, `scheduler_tick`
+(pg_cron `primeo-scheduler`, chaque minute), `agent_runtime_overview`, `indicator_evaluate`, `consistency_check`,
+`job_policy_save`, `engine_beat`. Permissions `jobs.read` / `jobs.manage`. Détail : [orchestration](./architecture/orchestration.md).
+
 ## 16. Décisions et points ouverts
 
 | Sujet                   | Décision                                          | Justification                                                                                                                      |

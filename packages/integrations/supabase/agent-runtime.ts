@@ -96,7 +96,11 @@ export interface AgentRuntimeStore {
     capability?: string;
     details?: Record<string, unknown>;
   }): Promise<void>;
-  getGrants(agentId: string): Promise<{ capability: string; authorizationLevel: Level }[]>;
+  getGrants(
+    agentId: string,
+  ): Promise<
+    { capability: string; authorizationLevel: Level; constraints: Record<string, unknown> }[]
+  >;
   queryDataset(request: {
     dataset: string;
     filters: Record<string, string>;
@@ -336,7 +340,7 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
       const rows = unwrap(
         await client
           .from("agent_permissions")
-          .select("authorization_level, expires_at, capabilities(slug, is_enabled)")
+          .select("authorization_level, constraints, expires_at, capabilities(slug, is_enabled)")
           .eq("agent_id", agentId)
           .is("revoked_at", null),
       );
@@ -349,6 +353,12 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
               {
                 capability: row.capabilities.slug,
                 authorizationLevel: level(row.authorization_level),
+                constraints:
+                  row.constraints !== null &&
+                  typeof row.constraints === "object" &&
+                  !Array.isArray(row.constraints)
+                    ? (row.constraints as Record<string, unknown>)
+                    : {},
               },
             ]
           : [],

@@ -14,7 +14,6 @@
     "@primeo/shared": "workspace:*",
     "@primeo/security": "workspace:*",
     "@primeo/ai-engine": "workspace:*",
-    "@primeo/orchestration": "workspace:*",
     "@primeo/integrations": "workspace:*",
     "zod": "4.6.7"
   }

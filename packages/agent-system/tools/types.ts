@@ -9,6 +9,8 @@ export interface ToolContext {
   conversationId: string | null;
   /** Niveau d'autorisation accordé à l'agent pour CET outil (1 autonome · 2 validation · 3 humain). */
   authorizationLevel: AutonomyLevel;
+  /** Périmètre accordé à l'agent pour CET outil (domaines, jeux de données…). */
+  constraints: Record<string, unknown>;
   services: ToolServices;
   /** Présent uniquement dans une salle partagée : permet de consulter un autre directeur. */
   consult?: ConsultHandler;
@@ -42,6 +44,36 @@ export interface ToolServices {
     dueAt: string | null;
   }): Promise<{ id: string; reference: string | null }>;
   saveMemory(agentId: string, input: MemoryCreate): Promise<{ id: string }>;
+  /** Notifie le PDG (centre de notifications). Absent : l'outil renvoie une erreur claire. */
+  sendNotification?(input: {
+    agentId: string;
+    title: string;
+    body: string;
+    severity: "info" | "warning" | "critical";
+    missionId: string | null;
+  }): Promise<{ recipients: number }>;
+  /** Publie un rapport dans la bibliothèque. */
+  publishReport?(input: {
+    agentId: string;
+    title: string;
+    summary: string;
+    content: string;
+    reportType:
+      | "daily"
+      | "weekly"
+      | "monthly"
+      | "financial"
+      | "commercial"
+      | "marketing"
+      | "operational"
+      | "ad_hoc";
+    missionId: string | null;
+  }): Promise<{ id: string }>;
+  /** Lecture HTTPS (GET) d'une API externe ; la politique de domaines est déjà vérifiée. */
+  httpGet?(request: {
+    url: string;
+    maxChars: number;
+  }): Promise<{ status: number; contentType: string | null; body: string; truncated: boolean }>;
   requestApproval(input: {
     agentId: string;
     missionId: string | null;

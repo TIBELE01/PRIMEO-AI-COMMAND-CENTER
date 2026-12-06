@@ -34,6 +34,8 @@ Communication en direct, conversations, missions multi-directeurs, collaboration
 Contrôle de la génération, recherche, modèles de messages, épinglage et dossiers : [`architecture/conversation-workspace.md`](./architecture/conversation-workspace.md).
 Missions — cycle de vie, statuts, interfaces, journalisation : [`architecture/missions.md`](./architecture/missions.md).
 
+Orchestration — moteur central, file de traitement, planificateur, surveillance des agents, périmètre d'outils : [`architecture/orchestration.md`](./architecture/orchestration.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

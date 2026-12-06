@@ -8,3 +8,4 @@ export type {
   ToolOutcome,
   ToolServices,
 } from "./types";
+export { evaluateToolPolicy, hostAllowed, type PolicyDecision } from "./policy";

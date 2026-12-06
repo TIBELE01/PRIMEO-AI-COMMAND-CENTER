@@ -490,6 +490,7 @@ export async function invokeAgent(
   // --- Boucle modèle ↔ outils --------------------------------------------------------------
   const definitions = registry.definitionsFor(grants, { room: roomMode });
   const toolReports: ToolCallReport[] = [];
+  const callCounts = new Map<string, number>();
   const usage = { inputTokens: 0, outputTokens: 0 };
   let reply = "";
   let finishReason = "stop";
@@ -549,6 +550,7 @@ export async function invokeAgent(
       }
       for (const call of result.toolCalls) {
         const outcome = await registry.execute(call, grants, {
+          callCounts,
           agentId: agent.id,
           missionId,
           conversationId: activeConversationId,

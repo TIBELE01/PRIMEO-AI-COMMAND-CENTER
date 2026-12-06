@@ -50,9 +50,12 @@ describe("registre d'outils", () => {
       "consult_agent",
       "create_task",
       "database_query",
+      "generate_report",
+      "http_fetch",
       "propose_decision",
       "read_file",
       "save_memory",
+      "send_notification",
     ]);
     for (const tool of described) {
       expect(tool.description.length).toBeGreaterThan(20);

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Répartition des tâches, gestion des événements et workflows n8n.",
+  "description": "Moteur d'orchestration, file de traitement, planificateur, surveillance et événements.",
   "exports": {
     ".": "./index.ts"
   },
@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@primeo/shared": "workspace:*",
-    "@primeo/security": "workspace:*"
+    "@primeo/security": "workspace:*",
+    "@primeo/agent-system": "workspace:*",
+    "@primeo/ai-engine": "workspace:*",
+    "@primeo/integrations": "workspace:*"
   }
 }

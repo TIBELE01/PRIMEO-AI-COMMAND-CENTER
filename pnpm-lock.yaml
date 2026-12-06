@@ -220,6 +220,9 @@ importers:
       '@primeo/agent-system':
         specifier: workspace:*
         version: link:../../packages/agent-system
+      '@primeo/ai-engine':
+        specifier: workspace:*
+        version: link:../../packages/ai-engine
       '@primeo/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
@@ -254,9 +257,6 @@ importers:
       '@primeo/integrations':
         specifier: workspace:*
         version: link:../integrations
-      '@primeo/orchestration':
-        specifier: workspace:*
-        version: link:../orchestration
       '@primeo/security':
         specifier: workspace:*
         version: link:../security
@@ -296,6 +296,15 @@ importers:
 
   packages/orchestration:
     dependencies:
+      '@primeo/agent-system':
+        specifier: workspace:*
+        version: link:../agent-system
+      '@primeo/ai-engine':
+        specifier: workspace:*
+        version: link:../ai-engine
+      '@primeo/integrations':
+        specifier: workspace:*
+        version: link:../integrations
       '@primeo/security':
         specifier: workspace:*
         version: link:../security

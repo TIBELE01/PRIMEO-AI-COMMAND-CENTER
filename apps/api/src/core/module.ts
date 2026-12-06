@@ -53,6 +53,11 @@ export const API_TAGS = [
       "Missions du PDG : création, tableau de bord, assignation, cycle de vie et historique.",
   },
   {
+    name: "Opérations",
+    description:
+      "Moteur d'orchestration, file de traitement, planificateur, surveillance des agents et périmètre d'outils.",
+  },
+  {
     name: "Voix",
     description:
       "Messages vocaux (transcription) et lecture des réponses à voix haute (ElevenLabs).",

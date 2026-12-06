@@ -5,6 +5,7 @@ import {
   type DatasetName,
 } from "@primeo/shared";
 import { z } from "zod";
+import { hostAllowed } from "./policy";
 import { ToolRegistry } from "./registry";
 import type { AgentTool } from "./types";
 
@@ -180,7 +181,6 @@ const proposeDecision: AgentTool<
   },
 };
 
-/** Registre des outils de base. Pour en ajouter un : l'écrire ci-dessus et l'enregistrer ici. */
 const consultAgent: AgentTool<
   { agent: string; question: string },
   { agent: string; answer: string }
@@ -209,6 +209,134 @@ const consultAgent: AgentTool<
   },
 };
 
+const sendNotification: AgentTool<
+  { title: string; body: string; severity?: "info" | "warning" | "critical" | undefined },
+  { recipients: number }
+> = {
+  name: "send_notification",
+  capability: "notifications.send",
+  title: "Notifier le PDG",
+  description:
+    "Envoie une notification au PDG (centre de notifications) pour l'informer d'un fait important. Sois bref et factuel ; réserve « critical » aux urgences.",
+  effect: "write",
+  input: z.object({
+    title: z.string().trim().min(3).max(200),
+    body: z.string().trim().min(3).max(2000),
+    severity: z.enum(["info", "warning", "critical"]).optional(),
+  }),
+  output: z.object({ recipients: z.number().int().nonnegative() }),
+  describeProposal: (input) => ({
+    title: `Notifier le PDG : ${input.title}`,
+    summary: input.body,
+  }),
+  async execute(input, { services, agentId, missionId }) {
+    if (!services.sendNotification)
+      throw new Error("L'envoi de notifications n'est pas disponible ici.");
+    return services.sendNotification({
+      agentId,
+      title: input.title,
+      body: input.body,
+      severity: input.severity ?? "info",
+      missionId,
+    });
+  },
+};
+
+const generateReport: AgentTool<
+  {
+    title: string;
+    summary: string;
+    content: string;
+    reportType?:
+      | "daily"
+      | "weekly"
+      | "monthly"
+      | "financial"
+      | "commercial"
+      | "marketing"
+      | "operational"
+      | "ad_hoc"
+      | undefined;
+  },
+  { reportId: string }
+> = {
+  name: "generate_report",
+  capability: "reports.generate",
+  title: "Générer un rapport",
+  description:
+    "Rédige et publie un rapport dans la bibliothèque de rapports : titre, résumé (2 à 3 phrases) et contenu complet en Markdown.",
+  effect: "write",
+  input: z.object({
+    title: z.string().trim().min(3).max(300),
+    summary: z.string().trim().min(3).max(1000),
+    content: z.string().trim().min(10).max(50_000),
+    reportType: z
+      .enum([
+        "daily",
+        "weekly",
+        "monthly",
+        "financial",
+        "commercial",
+        "marketing",
+        "operational",
+        "ad_hoc",
+      ])
+      .optional(),
+  }),
+  output: z.object({ reportId: z.uuid() }),
+  describeProposal: (input) => ({
+    title: `Publier le rapport : ${input.title}`,
+    summary: input.summary,
+  }),
+  async execute(input, { services, agentId, missionId }) {
+    if (!services.publishReport)
+      throw new Error("La publication de rapports n'est pas disponible ici.");
+    const report = await services.publishReport({
+      agentId,
+      title: input.title,
+      summary: input.summary,
+      content: input.content,
+      reportType: input.reportType ?? "ad_hoc",
+      missionId,
+    });
+    return { reportId: report.id };
+  },
+};
+
+const MAX_HTTP_CHARS = 20_000;
+const httpFetch: AgentTool<
+  { url: string },
+  { status: number; contentType: string | null; body: string; truncated: boolean }
+> = {
+  name: "http_fetch",
+  capability: "http.fetch",
+  title: "Appeler une API externe",
+  description: `Lit une API ou une page externe en HTTPS (méthode GET uniquement), sur les domaines que le PDG t'a autorisés. ${MAX_HTTP_CHARS} caractères au plus.`,
+  effect: "read",
+  input: z.object({
+    url: z
+      .url({ protocol: /^https$/ })
+      .max(2000)
+      .describe("Adresse HTTPS complète."),
+  }),
+  output: z.object({
+    status: z.number().int(),
+    contentType: z.string().nullable(),
+    body: z.string(),
+    truncated: z.boolean(),
+  }),
+  async execute({ url }, { services, constraints }) {
+    // Défense en profondeur : la politique du registre a déjà validé le domaine.
+    const hosts = Array.isArray(constraints.allowedHosts)
+      ? (constraints.allowedHosts as string[])
+      : [];
+    if (!hostAllowed(new URL(url).hostname, hosts)) throw new Error("Domaine non autorisé.");
+    if (!services.httpGet) throw new Error("Les appels externes ne sont pas disponibles ici.");
+    return services.httpGet({ url, maxChars: MAX_HTTP_CHARS });
+  },
+};
+
+/** Registre des outils de base. Pour en ajouter un : l'écrire ci-dessus et l'enregistrer ici. */
 export function createBuiltinToolRegistry(): ToolRegistry {
   return new ToolRegistry()
     .register(databaseQuery)
@@ -216,5 +344,8 @@ export function createBuiltinToolRegistry(): ToolRegistry {
     .register(createTask)
     .register(saveMemory)
     .register(proposeDecision)
-    .register(consultAgent);
+    .register(consultAgent)
+    .register(sendNotification)
+    .register(generateReport)
+    .register(httpFetch);
 }

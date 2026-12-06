@@ -23,3 +23,4 @@ export * from "./schemas/voice";
 export * from "./schemas/missions";
 export * from "./schemas/mission-threads";
 export * from "./schemas/mission-operations";
+export * from "./schemas/operations";

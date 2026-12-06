@@ -1140,84 +1140,247 @@ export type Database = {
         }
         Relationships: []
       }
+      engine_heartbeats: {
+        Row: {
+          beat_at: string
+          info: NonNullable<Json>
+          worker: string
+        }
+        ComputedFields: never
+        Insert: {
+          beat_at?: string
+          info?: NonNullable<Json>
+          worker: string
+        }
+        Update: {
+          beat_at?: string
+          info?: NonNullable<Json>
+          worker?: string
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
+          agent_id: string | null
           attempts: number
           created_at: string
+          created_by_user_id: string | null
+          error: string | null
           finished_at: string | null
+          heartbeat_at: string | null
           id: string
           idempotency_key: string | null
-          job_type: string
-          last_error: string | null
-          locked_at: string | null
+          kind: string
           locked_by: string | null
           max_attempts: number
           mission_id: string | null
           payload: NonNullable<Json>
           priority: number
-          run_after: string
-          schedule_id: string | null
+          result: Json | null
+          run_at: string
+          scheduled_task_id: string | null
           started_at: string | null
-          status: Database["public"]["Enums"]["job_status"]
+          status: string
+          title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          agent_id?: string | null
           attempts?: number
           created_at?: string
+          created_by_user_id?: string | null
+          error?: string | null
           finished_at?: string | null
+          heartbeat_at?: string | null
           id?: string
           idempotency_key?: string | null
-          job_type: string
-          last_error?: string | null
-          locked_at?: string | null
+          kind: string
           locked_by?: string | null
-          max_attempts?: number
+          max_attempts: number
           mission_id?: string | null
           payload?: NonNullable<Json>
           priority?: number
-          run_after?: string
-          schedule_id?: string | null
+          result?: Json | null
+          run_at?: string
+          scheduled_task_id?: string | null
           started_at?: string | null
-          status?: Database["public"]["Enums"]["job_status"]
+          status?: string
+          title: string
           updated_at?: string
         }
         Update: {
+          agent_id?: string | null
           attempts?: number
           created_at?: string
+          created_by_user_id?: string | null
+          error?: string | null
           finished_at?: string | null
+          heartbeat_at?: string | null
           id?: string
           idempotency_key?: string | null
-          job_type?: string
-          last_error?: string | null
-          locked_at?: string | null
+          kind?: string
           locked_by?: string | null
           max_attempts?: number
           mission_id?: string | null
           payload?: NonNullable<Json>
           priority?: number
-          run_after?: string
-          schedule_id?: string | null
+          result?: Json | null
+          run_at?: string
+          scheduled_task_id?: string | null
           started_at?: string | null
-          status?: Database["public"]["Enums"]["job_status"]
+          status?: string
+          title?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "jobs_mission_id_fkey"
-            columns: ["mission_id"]
-            isOneToOne: false
-            referencedRelation: "missions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "jobs_schedule_id_fkey"
-            columns: ["schedule_id"]
-            isOneToOne: false
-            referencedRelation: "mission_schedules"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      job_logs: {
+        Row: {
+          at: string
+          data: NonNullable<Json>
+          id: number
+          job_id: string
+          level: string
+          message: string
+          step: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          data?: NonNullable<Json>
+          id?: number
+          job_id: string
+          level?: string
+          message: string
+          step?: string
+        }
+        Update: {
+          at?: string
+          data?: NonNullable<Json>
+          id?: number
+          job_id?: string
+          level?: string
+          message?: string
+          step?: string
+        }
+        Relationships: []
+      }
+      job_policies: {
+        Row: {
+          backoff_factor: number
+          backoff_seconds: number
+          description: string | null
+          heartbeat_timeout_seconds: number
+          is_enabled: boolean
+          kind: string
+          max_attempts: number
+          max_backoff_seconds: number
+          notify_on_failure: boolean
+          retry_enabled: boolean
+          timeout_seconds: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          backoff_factor?: number
+          backoff_seconds?: number
+          description?: string | null
+          heartbeat_timeout_seconds?: number
+          is_enabled?: boolean
+          kind: string
+          max_attempts?: number
+          max_backoff_seconds?: number
+          notify_on_failure?: boolean
+          retry_enabled?: boolean
+          timeout_seconds?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          backoff_factor?: number
+          backoff_seconds?: number
+          description?: string | null
+          heartbeat_timeout_seconds?: number
+          is_enabled?: boolean
+          kind?: string
+          max_attempts?: number
+          max_backoff_seconds?: number
+          notify_on_failure?: boolean
+          retry_enabled?: boolean
+          timeout_seconds?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      scheduled_tasks: {
+        Row: {
+          consecutive_failures: number
+          created_at: string
+          created_by_user_id: string | null
+          frequency: string
+          id: string
+          interval_minutes: number | null
+          is_enabled: boolean
+          kind: string
+          last_job_id: string | null
+          last_run_at: string | null
+          last_status: string | null
+          month_day: number | null
+          name: string
+          next_run_at: string | null
+          payload: NonNullable<Json>
+          run_time: string
+          timezone: string
+          updated_at: string
+          weekday: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          consecutive_failures?: number
+          created_at?: string
+          created_by_user_id?: string | null
+          frequency: string
+          id?: string
+          interval_minutes?: number | null
+          is_enabled?: boolean
+          kind: string
+          last_job_id?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          month_day?: number | null
+          name: string
+          next_run_at?: string | null
+          payload?: NonNullable<Json>
+          run_time?: string
+          timezone?: string
+          updated_at?: string
+          weekday?: number | null
+        }
+        Update: {
+          consecutive_failures?: number
+          created_at?: string
+          created_by_user_id?: string | null
+          frequency?: string
+          id?: string
+          interval_minutes?: number | null
+          is_enabled?: boolean
+          kind?: string
+          last_job_id?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          month_day?: number | null
+          name?: string
+          next_run_at?: string | null
+          payload?: NonNullable<Json>
+          run_time?: string
+          timezone?: string
+          updated_at?: string
+          weekday?: number | null
+        }
+        Relationships: []
       }
       kpi_measurements: {
         Row: {
@@ -2398,6 +2561,46 @@ export type Database = {
         Args: { p_agent_id?: string; p_body: string; p_mission: string; p_parent?: string }
         Returns: string
       }
+      agent_runtime_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      consistency_check: { Args: Record<PropertyKey, never>; Returns: Json }
+      engine_beat: { Args: { p_info?: Json; p_worker: string }; Returns: undefined }
+      indicator_evaluate: {
+        Args: { p_indicator: string; p_operator: string; p_threshold: number }
+        Returns: Json
+      }
+      job_cancel: { Args: { p_id: string }; Returns: undefined }
+      job_claim: { Args: { p_kinds?: string[]; p_worker: string }; Returns: Json }
+      job_complete: { Args: { p_id: string; p_result?: Json; p_worker: string }; Returns: boolean }
+      job_enqueue: {
+        Args: {
+          p_agent_id?: string
+          p_key?: string
+          p_kind: string
+          p_mission_id?: string
+          p_payload?: Json
+          p_priority?: number
+          p_run_at?: string
+          p_title: string
+        }
+        Returns: string
+      }
+      job_fail: {
+        Args: { p_error: string; p_id: string; p_retryable?: boolean; p_worker: string }
+        Returns: string
+      }
+      job_heartbeat: { Args: { p_id: string; p_worker: string }; Returns: boolean }
+      job_log_add: {
+        Args: { p_data?: Json; p_id: string; p_level: string; p_message: string; p_step: string }
+        Returns: undefined
+      }
+      job_policy_save: { Args: { p_data: Json; p_kind: string }; Returns: undefined }
+      job_retry: { Args: { p_id: string }; Returns: undefined }
+      jobs_reap_stale: { Args: Record<PropertyKey, never>; Returns: number }
+      scheduled_task_delete: { Args: { p_id: string }; Returns: undefined }
+      scheduled_task_run_now: { Args: { p_id: string }; Returns: string }
+      scheduled_task_save: { Args: { p_data: Json; p_id: string | null }; Returns: string }
+      scheduled_task_set_enabled: { Args: { p_enabled: boolean; p_id: string }; Returns: undefined }
+      scheduler_tick: { Args: Record<PropertyKey, never>; Returns: Json }
       mission_comment_delete: { Args: { p_id: string }; Returns: undefined }
       mission_deliverable_review: {
         Args: { p_decision: string; p_id: string; p_note?: string }
