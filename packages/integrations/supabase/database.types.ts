@@ -1631,9 +1631,12 @@ export type Database = {
           created_at: string
           created_by_agent_id: string | null
           created_by_user_id: string | null
+          deliverable: string | null
           description: string | null
           due_at: string | null
           id: string
+          metadata: NonNullable<Json>
+          objective: string | null
           parent_mission_id: string | null
           priority: Database["public"]["Enums"]["mission_priority"]
           progress: number
@@ -1642,8 +1645,11 @@ export type Database = {
           result_summary: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["mission_status"]
+          submitted_at: string | null
           title: string
           updated_at: string
+          validated_at: string | null
+          validated_by_user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1651,9 +1657,12 @@ export type Database = {
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
+          deliverable?: string | null
           description?: string | null
           due_at?: string | null
           id?: string
+          metadata?: NonNullable<Json>
+          objective?: string | null
           parent_mission_id?: string | null
           priority?: Database["public"]["Enums"]["mission_priority"]
           progress?: number
@@ -1662,17 +1671,23 @@ export type Database = {
           result_summary?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["mission_status"]
+          submitted_at?: string | null
           title: string
           updated_at?: string
+          validated_at?: string | null
+          validated_by_user_id?: string | null
         }
         Update: {
           completed_at?: string | null
           created_at?: string
           created_by_agent_id?: string | null
           created_by_user_id?: string | null
+          deliverable?: string | null
           description?: string | null
           due_at?: string | null
           id?: string
+          metadata?: NonNullable<Json>
+          objective?: string | null
           parent_mission_id?: string | null
           priority?: Database["public"]["Enums"]["mission_priority"]
           progress?: number
@@ -1681,8 +1696,11 @@ export type Database = {
           result_summary?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["mission_status"]
+          submitted_at?: string | null
           title?: string
           updated_at?: string
+          validated_at?: string | null
+          validated_by_user_id?: string | null
         }
         Relationships: [
           {
@@ -1704,6 +1722,13 @@ export type Database = {
             columns: ["parent_mission_id"]
             isOneToOne: false
             referencedRelation: "missions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "missions_validated_by_user_id_fkey"
+            columns: ["validated_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -2212,6 +2237,41 @@ export type Database = {
           user_agent: string
         }[]
       }
+      mission_comment: {
+        Args: { p_id: string; p_note: string }
+        Returns: undefined
+      }
+      mission_create: {
+        Args: {
+          p_assignments?: Json
+          p_deliverable?: string
+          p_description?: string
+          p_due_at?: string
+          p_metadata?: Json
+          p_objective?: string
+          p_priority?: Database["public"]["Enums"]["mission_priority"]
+          p_title: string
+        }
+        Returns: string
+      }
+      mission_delete: { Args: { p_id: string }; Returns: undefined }
+      mission_set_assignments: {
+        Args: { p_assignments: Json; p_id: string }
+        Returns: undefined
+      }
+      mission_transition: {
+        Args: {
+          p_id: string
+          p_note?: string
+          p_result_summary?: string
+          p_to: Database["public"]["Enums"]["mission_status"]
+        }
+        Returns: undefined
+      }
+      mission_update: {
+        Args: { p_id: string; p_patch: Json }
+        Returns: undefined
+      }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
       record_activity: {
         Args: {
@@ -2349,6 +2409,7 @@ export type Database = {
         | "pending"
         | "in_progress"
         | "awaiting_approval"
+        | "validated"
         | "blocked"
         | "completed"
         | "failed"
@@ -2548,6 +2609,7 @@ export const Constants = {
         "pending",
         "in_progress",
         "awaiting_approval",
+        "validated",
         "blocked",
         "completed",
         "failed",
