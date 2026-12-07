@@ -12,6 +12,7 @@ import {
   type InvocationRequest,
   type RoomContext,
   type ToolRegistry,
+  type ToolServices,
 } from "@primeo/agent-system";
 import type {
   AgentMemoryStore,
@@ -82,10 +83,19 @@ export const registerCommunicationRoutes: ApiModule<{
   createConversationStore: ConversationStoreFactory;
   engine: AIEngine;
   registry: ToolRegistry;
+  createIntegrationServices?: (accessToken: string) => Partial<ToolServices>;
 }> = (
   app,
   { requireUser, requirePermission },
-  { createStore, createMemoryStore, createRuntimeStore, createConversationStore, engine, registry },
+  {
+    createStore,
+    createMemoryStore,
+    createRuntimeStore,
+    createConversationStore,
+    engine,
+    registry,
+    createIntegrationServices,
+  },
 ) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Communication"];
@@ -104,6 +114,9 @@ export const registerCommunicationRoutes: ApiModule<{
       runtime,
       engine,
       registry,
+      ...(createIntegrationServices
+        ? { extraServices: createIntegrationServices(user.accessToken) }
+        : {}),
     });
     return { store, runtime, conversations, ports };
   };

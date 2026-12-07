@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { createAIEngineFromEnvironment } from "@primeo/ai-engine";
 import { createBuiltinToolRegistry } from "@primeo/agent-system";
 import { createServiceClient } from "@primeo/integrations/supabase";
+import { buildIntegrationConfig, createVaultFromEnv } from "./config/integrations";
 import { createJobRuntime, type JobRuntime } from "@primeo/orchestration";
 import type { ApiEnv } from "./config/env";
 
@@ -20,8 +21,10 @@ export function startEmbeddedJobRunner(app: FastifyInstance, env: ApiEnv): JobRu
     app.log.warn("SUPABASE_SECRET_KEY absente : le moteur de traitement n'est pas démarré.");
     return null;
   }
+  const client = createServiceClient({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY });
   const runtime = createJobRuntime({
-    client: createServiceClient({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY }),
+    client,
+    integrations: buildIntegrationConfig(env, () => createVaultFromEnv(env, client)),
     engine: createAIEngineFromEnvironment(env),
     registry: createBuiltinToolRegistry(),
     workerId: `api-${hostname()}-${process.pid}`,

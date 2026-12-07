@@ -87,3 +87,12 @@ l'interface, mais une personne ayant accès au serveur et à la clé maîtresse 
 - Authentification multi-facteur imposée à tous les rôles (aujourd'hui exigée selon le rôle).
 - Activation de la protection contre les mots de passe compromis côté Supabase Auth (réglage du projet Supabase).
 - Source unique des clés des fournisseurs dans le coffre chiffré.
+
+## Intégrations externes (P76–P77)
+
+- Appels n8n signés HMAC-SHA256 (horodatage, tolérance 5 min) ; le rappel public `/integrations/n8n/callback/{runId}`
+  vérifie la signature sur le corps brut, est limité en débit et répond 503 sans secret configuré.
+- MCP : HTTPS + adresse publique uniquement (anti-SSRF), liste blanche d'outils, jeton dans le coffre chiffré.
+- Zoho : identifiants uniquement dans l'environnement de l'API ; écriture limitée à Leads/Contacts/Tasks, niveau 2.
+- Toute écriture externe (`run_workflow`, `zoho_create_record`, `mcp_act`) est de niveau 2 par défaut : validation du PDG.
+- Détails : [`architecture/integrations.md`](./architecture/integrations.md).

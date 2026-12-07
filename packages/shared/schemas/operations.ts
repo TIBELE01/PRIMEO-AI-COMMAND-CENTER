@@ -17,6 +17,7 @@ export const JOB_KINDS = [
   "kpi_snapshot",
   "meeting_round",
   "meeting_minutes",
+  "workflow_run",
 ] as const;
 export const jobKindSchema = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof jobKindSchema>;
@@ -32,6 +33,7 @@ export const JOB_KIND_LABELS: Record<JobKind, string> = {
   kpi_snapshot: "Mesure des indicateurs de performance",
   meeting_round: "Tour de parole d'une réunion",
   meeting_minutes: "Compte-rendu de réunion",
+  workflow_run: "Exécution d'un workflow n8n",
 };
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;
@@ -196,6 +198,7 @@ export const meetingRoundPayloadSchema = z.object({
   mentions: z.array(z.string()).default([]),
   instruction: z.string().nullish(),
 });
+export const workflowRunPayloadSchema = z.object({ runId: z.uuid() });
 export const meetingMinutesPayloadSchema = z.object({ meetingId: z.uuid() });
 
 export const approvalExecutePayloadSchema = z.object({ approvalId: z.uuid() });
@@ -421,6 +424,12 @@ export const toolConstraintsSchema = z
     maxPriority: z.enum(["low", "normal", "high", "critical"]).optional(),
     /** Nombre maximal d'appels de cet outil par exécution. */
     maxCallsPerRun: z.number().int().min(1).max(50).optional(),
+    /** run_workflow : identifiants des workflows n8n autorisés (obligatoire). */
+    workflows: z.array(z.string().min(1).max(60)).max(50).optional(),
+    /** mcp_read / mcp_act : identifiants des serveurs MCP autorisés (obligatoire). */
+    mcpServers: z.array(z.string().min(1).max(60)).max(20).optional(),
+    /** zoho_* : modules Zoho accessibles (sinon, ceux de la liste blanche du connecteur). */
+    zohoModules: z.array(z.string().min(1).max(40)).max(20).optional(),
   })
   .strict()
   .meta({ id: "ToolConstraints" });

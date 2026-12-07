@@ -5,7 +5,12 @@ import { generateOpenApiDocument } from "../../../apps/api/src/docs/openapi-docu
 import { createTestAuth, TEST_SUPABASE_URL } from "./test-auth";
 
 /** Routes volontairement publiques : tout le reste exige une identité vérifiée CÔTÉ SERVEUR. */
-const PUBLIC_ROUTES = new Set(["GET /health", "GET /health/ready", "POST /client-errors"]);
+const PUBLIC_ROUTES = new Set([
+  "GET /health",
+  "GET /health/ready",
+  "POST /client-errors",
+  "POST /integrations/n8n/callback/{runId}", // public : authentifié par signature HMAC
+]);
 
 type Doc = { paths: Record<string, Record<string, { security?: unknown[] }>> };
 const document = JSON.parse(await generateOpenApiDocument()) as Doc;

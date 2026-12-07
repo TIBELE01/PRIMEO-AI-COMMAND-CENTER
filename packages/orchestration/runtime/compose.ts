@@ -13,6 +13,7 @@ import {
   createAgentMemoryStore,
   createAgentRuntimeStore,
   createAgentStore,
+  createConnectorJobStore,
   createExecutiveDirectory,
   createExecutiveJobStore,
   createJobStore,
@@ -30,6 +31,11 @@ import { Orchestrator, type OrchestratorPorts } from "../engine/orchestrator";
 import { createJobHandlers, type MeetingRoundPort } from "../jobs/handlers";
 import { JobRunner, type RunnerLogger } from "../jobs/runner";
 import { createBackgroundToolServices } from "./tool-services";
+import {
+  createIntegrationToolServices,
+  createWorkflowExecutor,
+  type IntegrationConfig,
+} from "./integration-services";
 
 /**
  * Assemble les ports d'invocation d'un agent à partir de ses magasins. Partagé par l'API (jeton du PDG)
@@ -86,10 +92,13 @@ export function createJobRuntime(deps: {
   workerId: string;
   logger: RunnerLogger;
   concurrency?: number;
+  /** Connecteurs externes (n8n, Zoho, MCP) : configuration issue de l'environnement. */
+  integrations?: IntegrationConfig;
   onError?: (error: unknown, context: { title: string }) => void;
 }): JobRuntime {
   const { client, engine, registry, logger } = deps;
   const jobs = createJobStore(client);
+  const connectorStore = createConnectorJobStore(client);
   const publisher = new NotificationPublisher({
     writer: createNotificationWriter(client),
     directory: createExecutiveDirectory(client),
@@ -107,7 +116,13 @@ export function createJobRuntime(deps: {
     runtime: runtimeStore,
     engine,
     registry,
-    extraServices: createBackgroundToolServices({ client, publisher }),
+    extraServices: {
+      ...createBackgroundToolServices({ client, publisher }),
+      ...createIntegrationToolServices({
+        store: connectorStore,
+        config: deps.integrations ?? {},
+      }),
+    },
   });
 
   const orchestratorPorts: OrchestratorPorts = {
@@ -168,6 +183,10 @@ export function createJobRuntime(deps: {
     orchestrator,
     executive,
     meetings,
+    runWorkflow: createWorkflowExecutor({
+      store: connectorStore,
+      config: deps.integrations ?? {},
+    }),
     invokeAgent: async (request, options) => {
       const outcome = await invokeAgent(ports, request, options);
       return { reply: outcome.reply };

@@ -7,3 +7,4 @@ export * from "./jobs/runner";
 export * from "./jobs/handlers";
 export * from "./runtime/compose";
 export * from "./runtime/tool-services";
+export * from "./runtime/integration-services";

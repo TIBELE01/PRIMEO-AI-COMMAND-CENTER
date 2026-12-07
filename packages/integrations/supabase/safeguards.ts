@@ -99,6 +99,11 @@ export interface SecretVault {
   remove(input: { integration: string; name: string; actorId: string }): Promise<boolean>;
   /** Rechiffre avec la clé courante tous les secrets chiffrés avec une ancienne version. */
   rotate(actorId: string): Promise<SecretRotationResult>;
+  /**
+   * Valeur en clair d'un secret, pour un connecteur côté serveur UNIQUEMENT (jamais renvoyée à une route :
+   * les routes de l'API n'exposent que `list`). `null` si le secret n'existe pas.
+   */
+  reveal(input: { integration: string; name: string }): Promise<string | null>;
 }
 
 export function createSecretVault(options: {
@@ -202,6 +207,25 @@ export function createSecretVault(options: {
       if (rows.length === 0) return false;
       await audit("secrets.deleted", "success", actorId, { integration, name });
       return true;
+    },
+
+    async reveal({ integration, name }) {
+      const id = await integrationId(integration);
+      if (!id) return null;
+      const rows = unwrap(
+        (await table(client, "integration_secrets")
+          .select("ciphertext, iv, auth_tag, key_version")
+          .eq("integration_id", id)
+          .eq("name", name)) as never,
+      ) as Row[];
+      const row = rows[0];
+      if (!row) return null;
+      return needCipher().decrypt({
+        ciphertext: fromBytea(row.ciphertext),
+        iv: fromBytea(row.iv),
+        authTag: fromBytea(row.auth_tag),
+        keyVersion: Number(row.key_version),
+      });
     },
 
     async rotate(actorId) {

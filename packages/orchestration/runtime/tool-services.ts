@@ -1,43 +1,10 @@
-import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { NotificationPublisher } from "../event-manager/notification-publisher";
 import type { ToolServices } from "@primeo/agent-system";
 import { callRpc, type TypedSupabaseClient } from "@primeo/integrations/supabase";
+import { isPrivateAddress, resolveAddresses as defaultResolve } from "@primeo/integrations/net";
 
-/** Adresse privée, locale ou réservée : jamais jointe par un appel d'agent (protection SSRF). */
-export function isPrivateAddress(address: string): boolean {
-  const version = isIP(address);
-  if (version === 4) {
-    const [a = 0, b = 0] = address.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 192 && b === 0) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  if (version === 6) {
-    const lower = address.toLowerCase();
-    if (lower === "::1" || lower === "::") return true;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-    if (mapped?.[1]) return isPrivateAddress(mapped[1]);
-    return (
-      lower.startsWith("fc") ||
-      lower.startsWith("fd") ||
-      lower.startsWith("fe8") ||
-      lower.startsWith("fe9") ||
-      lower.startsWith("fea") ||
-      lower.startsWith("feb")
-    );
-  }
-  return true;
-}
+export { isPrivateAddress };
 
 export interface HttpGetOptions {
   /** Remplaçables pour les tests. */
@@ -46,9 +13,6 @@ export interface HttpGetOptions {
   timeoutMs?: number;
   maxRedirects?: number;
 }
-
-const defaultResolve = async (hostname: string): Promise<string[]> =>
-  (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
 /**
  * Lecture HTTPS (GET) sécurisée : HTTPS uniquement, pas d'identifiants dans l'URL, adresse résolue

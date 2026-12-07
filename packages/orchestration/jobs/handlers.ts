@@ -7,6 +7,7 @@ import {
   meetingMinutesDraftSchema,
   meetingMinutesPayloadSchema,
   meetingRoundPayloadSchema,
+  workflowRunPayloadSchema,
   periodicReportPayloadSchema,
   type Indicator,
   type Meeting,
@@ -24,6 +25,7 @@ import type {
 } from "@primeo/integrations/supabase";
 import type { ApprovedActionResult } from "@primeo/agent-system";
 import { OrchestrationError, type Orchestrator } from "../engine/orchestrator";
+import type { TraceSink } from "../engine/types";
 import { findGeneralDirector } from "../engine/router";
 import type { JobHandler } from "./runner";
 
@@ -58,6 +60,8 @@ export interface HandlerDeps {
   ): Promise<{ reply: string }>;
   /** Tours de parole d'une réunion de direction (P74). */
   meetings: MeetingRoundPort;
+  /** Exécution d'un workflow n8n (P76) ; absent : les demandes échouent avec un message clair. */
+  runWorkflow?: (runId: string, trace: TraceSink) => Promise<{ status: string; waiting?: boolean }>;
   /**
    * Quand défini, les dépassements de seuil, anomalies et budgets deviennent des alertes du centre
    * d'alertes (qui notifie lui-même les dirigeants) au lieu de simples notifications.
@@ -523,6 +527,14 @@ export function createJobHandlers(deps: HandlerDeps): Record<JobKind, JobHandler
         reportId: saved.reportId,
       });
       return saved;
+    },
+
+    async workflow_run({ job, trace }) {
+      const { runId } = workflowRunPayloadSchema.parse(job.payload);
+      if (!deps.runWorkflow) {
+        throw new OrchestrationError("Les workflows ne sont pas disponibles sur ce moteur.", false);
+      }
+      return deps.runWorkflow(runId, trace);
     },
 
     async budget_check({ trace }) {

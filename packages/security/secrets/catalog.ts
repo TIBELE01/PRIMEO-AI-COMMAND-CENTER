@@ -184,6 +184,15 @@ export const ENVIRONMENT_CATALOG = {
     schema: f.opaqueToken(32),
   }),
 
+  API_PUBLIC_URL: v({
+    group: "n8n",
+    description:
+      "Adresse publique de l'API (https://…) : sert à construire l'adresse de rappel signé donnée à n8n pour les workflows asynchrones.",
+    visibility: "public",
+    usedBy: { api: "optional" },
+    schema: f.httpsUrl,
+  }),
+
   // --- Zoho -----------------------------------------------------------------------
   ZOHO_DATA_CENTER: v({
     group: "Zoho",
@@ -212,6 +221,13 @@ export const ENVIRONMENT_CATALOG = {
     visibility: "secret",
     usedBy: { api: "optional", workers: "optional" },
     schema: f.opaqueToken(20),
+  }),
+  ZOHO_BOOKS_ORGANIZATION_ID: v({
+    group: "Zoho",
+    description: "Identifiant de l'organisation Zoho Books (nécessaire aux factures).",
+    visibility: "public",
+    usedBy: { api: "optional", workers: "optional" },
+    schema: f.opaqueToken(5),
   }),
 
   // --- ElevenLabs -----------------------------------------------------------------

@@ -21,6 +21,18 @@ export interface ApiEnv {
   /** Clé maîtresse AES-256 du coffre de secrets (base64, 32 octets). Sans elle, le coffre est désactivé. */
   SECRETS_ENCRYPTION_KEY?: string;
   SECRETS_ENCRYPTION_KEY_VERSION: number;
+  /** n8n (P76) : instance, secret de signature des échanges, clé API facultative. */
+  N8N_BASE_URL?: string;
+  N8N_API_KEY?: string;
+  N8N_WEBHOOK_SIGNING_SECRET?: string;
+  /** Adresse publique de l'API : base du rappel signé donné à n8n. */
+  API_PUBLIC_URL?: string;
+  /** Zoho (P77). */
+  ZOHO_DATA_CENTER?: string;
+  ZOHO_CLIENT_ID?: string;
+  ZOHO_CLIENT_SECRET?: string;
+  ZOHO_REFRESH_TOKEN?: string;
+  ZOHO_BOOKS_ORGANIZATION_ID?: string;
 }
 
 /**
@@ -46,5 +58,18 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     ELEVENLABS_VOICE_ID: env.ELEVENLABS_VOICE_ID ?? "21m00Tcm4TlvDq8ikWAM",
     ...(env.SECRETS_ENCRYPTION_KEY ? { SECRETS_ENCRYPTION_KEY: env.SECRETS_ENCRYPTION_KEY } : {}),
     SECRETS_ENCRYPTION_KEY_VERSION: Number(env.SECRETS_ENCRYPTION_KEY_VERSION ?? 1),
+    ...(env.N8N_BASE_URL ? { N8N_BASE_URL: env.N8N_BASE_URL } : {}),
+    ...(env.N8N_API_KEY ? { N8N_API_KEY: env.N8N_API_KEY } : {}),
+    ...(env.N8N_WEBHOOK_SIGNING_SECRET
+      ? { N8N_WEBHOOK_SIGNING_SECRET: env.N8N_WEBHOOK_SIGNING_SECRET }
+      : {}),
+    ...(env.API_PUBLIC_URL ? { API_PUBLIC_URL: env.API_PUBLIC_URL } : {}),
+    ...(env.ZOHO_DATA_CENTER ? { ZOHO_DATA_CENTER: env.ZOHO_DATA_CENTER } : {}),
+    ...(env.ZOHO_CLIENT_ID ? { ZOHO_CLIENT_ID: env.ZOHO_CLIENT_ID } : {}),
+    ...(env.ZOHO_CLIENT_SECRET ? { ZOHO_CLIENT_SECRET: env.ZOHO_CLIENT_SECRET } : {}),
+    ...(env.ZOHO_REFRESH_TOKEN ? { ZOHO_REFRESH_TOKEN: env.ZOHO_REFRESH_TOKEN } : {}),
+    ...(env.ZOHO_BOOKS_ORGANIZATION_ID
+      ? { ZOHO_BOOKS_ORGANIZATION_ID: env.ZOHO_BOOKS_ORGANIZATION_ID }
+      : {}),
   };
 }

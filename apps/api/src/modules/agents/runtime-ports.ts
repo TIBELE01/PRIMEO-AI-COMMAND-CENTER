@@ -3,6 +3,7 @@ import {
   createRuntimeExtensions,
   type InvocationPorts,
   type ToolRegistry,
+  type ToolServices,
 } from "@primeo/agent-system";
 import type {
   AgentMemoryStore,
@@ -20,6 +21,8 @@ export function createInvocationPorts(deps: {
   runtime: AgentRuntimeStore;
   engine: AIEngine;
   registry: ToolRegistry;
+  /** Services des intégrations externes (n8n, Zoho, MCP) pour la personne connectée. */
+  extraServices?: Partial<ToolServices>;
 }): InvocationPorts {
   const { store, memory, runtime, engine, registry } = deps;
   const extensions = createRuntimeExtensions(runtime);
@@ -44,6 +47,7 @@ export function createInvocationPorts(deps: {
         const entry = await memory.add(agentId, input);
         return { id: entry.id };
       },
+      ...deps.extraServices,
     },
   };
 }

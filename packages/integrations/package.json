@@ -8,7 +8,11 @@
     ".": "./index.ts",
     "./supabase": "./supabase/index.ts",
     "./external-apis": "./external-apis/index.ts",
-    "./monitoring": "./monitoring/index.ts"
+    "./monitoring": "./monitoring/index.ts",
+    "./net": "./net/index.ts",
+    "./n8n": "./n8n/index.ts",
+    "./zoho": "./zoho/index.ts",
+    "./mcp": "./mcp/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -197,6 +197,23 @@ export const MODULES = [
     ],
   },
   {
+    id: "integrations",
+    href: "/integrations",
+    label: "Intégrations",
+    eyebrow: "Integrations",
+    description:
+      "Workflows n8n, Zoho et serveurs MCP : ce que vos directeurs peuvent déclencher à l'extérieur, avec le journal de chaque exécution.",
+    icon: "settings",
+    group: "administration",
+    status: "available",
+    capabilities: [
+      "Catalogue de workflows n8n déclenchés par les agents (appel signé, résultat ou rappel)",
+      "Zoho CRM et Books en lecture, création contrôlée",
+      "Serveurs MCP autorisés outil par outil (lecture ou action)",
+      "Journal des exécutions et test de chaque connecteur",
+    ],
+  },
+  {
     id: "meetings",
     href: "/meetings",
     label: "Réunions",

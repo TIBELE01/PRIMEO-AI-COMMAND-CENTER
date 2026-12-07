@@ -80,6 +80,11 @@ export const API_TAGS = [
     description: "Anomalies, événements, dérives et risques : qualification, traitement, escalade.",
   },
   {
+    name: "Intégrations",
+    description:
+      "Workflows n8n, rappels signés, connecteurs Zoho et serveurs MCP : catalogue, exécutions, tests.",
+  },
+  {
     name: "Rapports",
     description:
       "Centre de rapports : consultation, export et rapports périodiques des directeurs.",

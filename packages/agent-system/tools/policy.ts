@@ -89,5 +89,56 @@ export function evaluateToolPolicy(
     }
   }
 
+  if (tool.capability === "workflows.run") {
+    const slug = String(args.workflow ?? "");
+    const allowed = constraints.workflows ?? [];
+    if (allowed.length === 0) {
+      return {
+        allowed: false,
+        message: "Aucun workflow n'est autorisé pour toi : demande au PDG de le configurer.",
+      };
+    }
+    if (!allowed.includes(slug)) {
+      return {
+        allowed: false,
+        message: `Le workflow « ${slug} » n'est pas autorisé pour toi. Autorisés : ${allowed.join(", ")}.`,
+      };
+    }
+  }
+
+  if (
+    tool.capability === "mcp.read" ||
+    tool.capability === "mcp.act" ||
+    tool.capability === "mcp.discover"
+  ) {
+    const server = String(args.server ?? "");
+    const allowed = constraints.mcpServers ?? [];
+    if (allowed.length === 0) {
+      return {
+        allowed: false,
+        message: "Aucun serveur MCP n'est autorisé pour toi : demande au PDG de le configurer.",
+      };
+    }
+    if (!allowed.includes(server)) {
+      return {
+        allowed: false,
+        message: `Le serveur MCP « ${server} » n'est pas autorisé pour toi. Autorisés : ${allowed.join(", ")}.`,
+      };
+    }
+  }
+
+  if (
+    (tool.capability === "zoho.read" || tool.capability === "zoho.write") &&
+    constraints.zohoModules
+  ) {
+    const module = String(args.module ?? "");
+    if (!constraints.zohoModules.includes(module)) {
+      return {
+        allowed: false,
+        message: `Le module Zoho « ${module} » n'est pas autorisé pour toi. Autorisés : ${constraints.zohoModules.join(", ") || "aucun"}.`,
+      };
+    }
+  }
+
   return { allowed: true };
 }

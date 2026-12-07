@@ -46,6 +46,7 @@ const EXPECTED_TABLES = [
   "knowledge_sources",
   "kpi_measurements",
   "kpis",
+  "mcp_servers",
   "meeting_actions",
   "meeting_agenda_items",
   "meetings",
@@ -74,6 +75,8 @@ const EXPECTED_TABLES = [
   "tool_limits",
   "user_invitations",
   "users",
+  "workflow_definitions",
+  "workflow_runs",
 ];
 
 describe.skipIf(!TEST_DATABASE_URL)("Base de données — migrations et garanties", () => {

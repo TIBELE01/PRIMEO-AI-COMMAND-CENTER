@@ -5,6 +5,7 @@ import {
   instructionTemplates,
   invokeAgent,
   type ToolRegistry,
+  type ToolServices,
 } from "@primeo/agent-system";
 import type {
   AgentMemoryStore,
@@ -54,10 +55,19 @@ export const registerAgentRuntimeRoutes: ApiModule<{
   createTemplateStore: TemplateStoreFactory;
   engine: AIEngine;
   registry: ToolRegistry;
+  createIntegrationServices?: (accessToken: string) => Partial<ToolServices>;
 }> = (
   app,
   { requireUser, requirePermission },
-  { createStore, createMemoryStore, createRuntimeStore, createTemplateStore, engine, registry },
+  {
+    createStore,
+    createMemoryStore,
+    createRuntimeStore,
+    createTemplateStore,
+    engine,
+    registry,
+    createIntegrationServices,
+  },
 ) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Agents IA"];
@@ -242,7 +252,16 @@ export const registerAgentRuntimeRoutes: ApiModule<{
       const memory: AgentMemoryStore = createMemoryStore(user.accessToken);
       const runtime = createRuntimeStore(user.accessToken);
       const outcome = await invokeAgent(
-        createInvocationPorts({ store, memory, runtime, engine, registry }),
+        createInvocationPorts({
+          store,
+          memory,
+          runtime,
+          engine,
+          registry,
+          ...(createIntegrationServices
+            ? { extraServices: createIntegrationServices(user.accessToken) }
+            : {}),
+        }),
         {
           agentId: request.params.id,
           message: request.body.message,

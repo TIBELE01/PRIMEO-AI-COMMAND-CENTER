@@ -145,6 +145,16 @@ export const PERMISSION_DEFINITIONS = [
     category: "Réunions",
     label: "Convoquer, animer, clôturer et annuler les réunions de direction",
   },
+  {
+    code: "integrations.read",
+    category: "Intégrations",
+    label: "Consulter les connecteurs, workflows n8n et serveurs MCP",
+  },
+  {
+    code: "integrations.manage",
+    category: "Intégrations",
+    label: "Déclarer les workflows et serveurs MCP, lancer et tester les connecteurs",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

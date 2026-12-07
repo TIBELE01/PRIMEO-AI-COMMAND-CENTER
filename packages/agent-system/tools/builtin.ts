@@ -5,6 +5,7 @@ import {
   type DatasetName,
 } from "@primeo/shared";
 import { z } from "zod";
+import { registerIntegrationTools } from "./integration-tools";
 import { hostAllowed } from "./policy";
 import { ToolRegistry } from "./registry";
 import { BLOCKER_KINDS, EXCHANGE_KINDS, type AgentTool, type DryRunReport } from "./types";
@@ -653,7 +654,7 @@ const missionExchange: AgentTool<
 
 /** Registre des outils de base. Pour en ajouter un : l'écrire ci-dessus et l'enregistrer ici. */
 export function createBuiltinToolRegistry(): ToolRegistry {
-  return new ToolRegistry()
+  const registry = new ToolRegistry()
     .register(databaseQuery)
     .register(readFile)
     .register(createTask)
@@ -667,4 +668,5 @@ export function createBuiltinToolRegistry(): ToolRegistry {
     .register(raiseBlocker)
     .register(searchKnowledge)
     .register(missionExchange);
+  return registerIntegrationTools(registry);
 }

@@ -5,6 +5,7 @@ import {
   createRuntimeExtensions,
   type OutputGuard,
   type ToolRegistry,
+  type ToolServices,
 } from "@primeo/agent-system";
 import rateLimit from "@fastify/rate-limit";
 import {
@@ -37,12 +38,13 @@ import {
   createProfileStore,
   createExecutiveStore,
   createSafeguardsStore,
-  createSecretVault,
+  createConnectorJobStore,
+  createConnectorStore,
   createServiceClient,
   createUserClient,
   type NotificationReader,
 } from "@primeo/integrations/supabase";
-import { SecretCipher } from "@primeo/security/secrets";
+import { createIntegrationToolServices, type IntegrationConfig } from "@primeo/orchestration";
 import { createAuthenticationGuard } from "./guards/authenticate";
 import { createPermissionGuard } from "./guards/permissions";
 import {
@@ -110,6 +112,11 @@ import {
   registerExecutiveRoutes,
   type ExecutiveStoreFactory,
 } from "./modules/executive/executive.routes";
+import {
+  registerIntegrationsRoutes,
+  type ConnectorStoreFactory,
+} from "./modules/integrations/integrations.routes";
+import { buildIntegrationConfig, createVaultFromEnv } from "./config/integrations";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 declare module "fastify" {
@@ -159,6 +166,12 @@ export interface AppDependencies {
   createSafeguardsStore: SafeguardsStoreFactory;
   /** Pilotage exécutif : tableau de bord, alertes, rapports, performance, réunions. */
   createExecutiveStore: ExecutiveStoreFactory;
+  /** Workflows n8n, serveurs MCP et connecteurs (P76–P77). */
+  createConnectorStore: ConnectorStoreFactory;
+  /** Connecteurs externes issus de l'environnement (tests : remplaçable). */
+  integrationConfig?: IntegrationConfig;
+  /** Services d'outils n8n / Zoho / MCP des agents invoqués par la personne connectée. */
+  createIntegrationServices?: (accessToken: string) => Partial<ToolServices>;
   /** Contrôle des sorties appliqué aux livrables. */
   createOutputGuard: (accessToken: string) => OutputGuard;
   /** Coffre de secrets chiffrés ; `null` sans clé de service. */
@@ -279,21 +292,10 @@ export async function buildApp(
       overrides.createOutputGuard ??
       ((accessToken) =>
         createRuntimeExtensions(createAgentRuntimeStore(userClient(accessToken))).outputs),
-    secretVault:
-      overrides.secretVault ??
-      (() =>
-        serviceClient
-          ? createSecretVault({
-              client: serviceClient,
-              cipher: env.SECRETS_ENCRYPTION_KEY
-                ? new SecretCipher({
-                    keys: { [env.SECRETS_ENCRYPTION_KEY_VERSION]: env.SECRETS_ENCRYPTION_KEY },
-                    currentVersion: env.SECRETS_ENCRYPTION_KEY_VERSION,
-                  })
-                : null,
-              currentKeyVersion: env.SECRETS_ENCRYPTION_KEY_VERSION,
-            })
-          : null),
+    secretVault: overrides.secretVault ?? (() => createVaultFromEnv(env, serviceClient)),
+    createConnectorStore:
+      overrides.createConnectorStore ??
+      ((accessToken) => createConnectorStore(userClient(accessToken))),
     toolRegistry,
     aiEngine: overrides.aiEngine ?? createAIEngineFromEnvironment(env),
     createFileStore:
@@ -345,6 +347,15 @@ export async function buildApp(
       return reporter;
     })();
   const requireUser = createAuthenticationGuard(dependencies);
+  const integrationConfig =
+    overrides.integrationConfig ?? buildIntegrationConfig(env, dependencies.secretVault);
+  const createIntegrationServices =
+    overrides.createIntegrationServices ??
+    ((accessToken: string): Partial<ToolServices> =>
+      createIntegrationToolServices({
+        store: createConnectorJobStore(userClient(accessToken)),
+        config: integrationConfig,
+      }));
 
   app.decorate("errorReporter", errorReporter);
   await registerSecurity(app, env);
@@ -448,6 +459,7 @@ export async function buildApp(
     createTemplateStore: dependencies.createAgentTemplateStore,
     engine: dependencies.aiEngine,
     registry: dependencies.toolRegistry,
+    createIntegrationServices,
   });
   registerCommunicationRoutes(typed, context, {
     createStore: dependencies.createAgentStore,
@@ -456,6 +468,13 @@ export async function buildApp(
     createConversationStore: dependencies.createConversationStore,
     engine: dependencies.aiEngine,
     registry: dependencies.toolRegistry,
+    createIntegrationServices,
+  });
+  registerIntegrationsRoutes(typed, context, {
+    createStore: dependencies.createConnectorStore,
+    serviceStore: () => (serviceClient ? createConnectorJobStore(serviceClient) : null),
+    config: integrationConfig,
+    vaultEnabled: () => dependencies.secretVault() !== null,
   });
   registerWorkspaceRoutes(typed, context, {
     createWorkspaceStore: dependencies.createWorkspaceStore,

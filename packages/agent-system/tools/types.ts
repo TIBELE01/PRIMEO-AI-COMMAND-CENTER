@@ -132,6 +132,56 @@ export interface ToolServices {
     content: string;
     replyToId: number | null;
   }): Promise<{ id: number; remaining: number }>;
+  // --- Intégrations externes (P76–P77) ------------------------------------------------------
+  /** Catalogue des workflows n8n activés. */
+  listWorkflows?(): Promise<
+    {
+      slug: string;
+      name: string;
+      description: string;
+      inputFields: { name: string; type: string; required?: boolean | undefined }[];
+    }[]
+  >;
+  /** Met un workflow en file d'exécution (traité par le moteur de traitement, résultat différé). */
+  startWorkflow?(input: {
+    agentId: string;
+    missionId: string | null;
+    slug: string;
+    input: Record<string, unknown>;
+  }): Promise<{ runId: string }>;
+  /** État et résultat d'une exécution de workflow demandée par cet agent. */
+  getWorkflowRun?(input: { agentId: string; runId: string }): Promise<{
+    status: string;
+    output: unknown;
+    error: string | null;
+    awaitingCallback: boolean;
+  } | null>;
+  /** Recherche dans Zoho CRM (modules en liste blanche). */
+  zohoSearch?(input: {
+    module: string;
+    query: string;
+    limit: number;
+  }): Promise<{ count: number; records: Record<string, unknown>[] }>;
+  /** Factures Zoho Books (lecture seule). */
+  zohoInvoices?(input: {
+    status?: "sent" | "draft" | "overdue" | "paid" | "unpaid" | "partially_paid" | undefined;
+    customerName?: string | undefined;
+    limit: number;
+  }): Promise<{ count: number; invoices: Record<string, unknown>[] }>;
+  /** Création d'un enregistrement Zoho CRM (modules d'écriture en liste blanche). */
+  zohoCreate?(input: { module: string; record: Record<string, unknown> }): Promise<{ id: string }>;
+  /** Outils exposés par un serveur MCP (liste blanche du serveur, lecture ou action). */
+  mcpListTools?(input: { server: string }): Promise<{
+    server: string;
+    tools: { name: string; description: string; kind: "read" | "action" }[];
+  }>;
+  /** Appel d'un outil MCP ; `kind` indique la catégorie attendue (vérifiée côté serveur). */
+  mcpCall?(input: {
+    server: string;
+    tool: string;
+    args: Record<string, unknown>;
+    kind: "read" | "action";
+  }): Promise<{ text: string; isError: boolean }>;
 }
 
 export const BLOCKER_KINDS = [

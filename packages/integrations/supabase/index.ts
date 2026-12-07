@@ -69,3 +69,10 @@ export {
   type ExecutiveStore,
   type PeriodFacts,
 } from "./executive";
+export {
+  createConnectorStore,
+  createConnectorJobStore,
+  type ConnectorStore,
+  type ConnectorJobStore,
+  type WorkflowRunBegin,
+} from "./connectors";
