@@ -42,6 +42,8 @@ Gouvernance et validation (P61–P65) : [niveaux de permission](./architecture/p
 
 Sécurité et garde-fous (P66–P69) : [sécurité applicative](./security.md) · [arrêt d'urgence, quotas, contrôle des sorties](./architecture/safeguards.md).
 
+Pilotage exécutif (P70–P75) — tableau de bord, rapports, rapports automatiques, performance, réunions, alertes : [`architecture/executive-center.md`](./architecture/executive-center.md).
+
 Voix (ElevenLabs) — message vocal et lecture des réponses, configuration requise : [`architecture/voice.md`](./architecture/voice.md).
 
 Cahier des charges initial : [`Contexte.MD`](../Contexte.MD).

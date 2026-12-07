@@ -62,3 +62,10 @@ export {
   type SecretVault,
 } from "./safeguards";
 export type { RuntimeSafeguardVerdict } from "./agent-runtime";
+export {
+  createExecutiveJobStore,
+  createExecutiveStore,
+  type ExecutiveJobStore,
+  type ExecutiveStore,
+  type PeriodFacts,
+} from "./executive";

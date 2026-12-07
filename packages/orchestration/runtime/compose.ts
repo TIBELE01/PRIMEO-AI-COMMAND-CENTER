@@ -3,7 +3,9 @@ import {
   createRuntimeExtensions,
   executeApprovedAction,
   invokeAgent,
+  runSequentialRound,
   type InvocationPorts,
+  type RoomContext,
   type ToolRegistry,
   type ToolServices,
 } from "@primeo/agent-system";
@@ -12,6 +14,7 @@ import {
   createAgentRuntimeStore,
   createAgentStore,
   createExecutiveDirectory,
+  createExecutiveJobStore,
   createJobStore,
   createKnowledgeIndexStore,
   createMissionStore,
@@ -24,7 +27,7 @@ import {
 } from "@primeo/integrations/supabase";
 import { NotificationPublisher } from "../event-manager/notification-publisher";
 import { Orchestrator, type OrchestratorPorts } from "../engine/orchestrator";
-import { createJobHandlers } from "../jobs/handlers";
+import { createJobHandlers, type MeetingRoundPort } from "../jobs/handlers";
 import { JobRunner, type RunnerLogger } from "../jobs/runner";
 import { createBackgroundToolServices } from "./tool-services";
 
@@ -127,17 +130,65 @@ export function createJobRuntime(deps: {
     invoke: (request, options) => invokeAgent(ports, request, options),
   };
   const orchestrator = new Orchestrator(orchestratorPorts);
+  const executive = createExecutiveJobStore(client);
+  // Réunions de direction : les directeurs présents parlent à tour de rôle (ou passent leur tour).
+  const meetings: MeetingRoundPort = {
+    async loadRoom(meetingId) {
+      const meeting = await executive.getMeeting(meetingId);
+      const agents = (
+        await Promise.all(meeting.participants.map((p) => agentStore.get(p.agentId)))
+      ).filter(
+        (agent): agent is NonNullable<typeof agent> => agent !== null && agent.status === "active",
+      );
+      if (agents.length === 0) return null;
+      const room: RoomContext = {
+        conversationId: meeting.conversationId,
+        missionId: null,
+        kind: "meeting",
+        agents,
+      };
+      return room;
+    },
+    async runRound(room, trigger, options) {
+      const outcomes = await runSequentialRound(
+        ports,
+        room as RoomContext,
+        trigger,
+        () => undefined,
+        options,
+      );
+      return {
+        spoke: outcomes.filter((outcome) => !outcome.skipped).length,
+        passed: outcomes.filter((outcome) => outcome.skipped).length,
+      };
+    },
+  };
   const handlers = createJobHandlers({
     jobs,
     orchestrator,
+    executive,
+    meetings,
+    invokeAgent: async (request, options) => {
+      const outcome = await invokeAgent(ports, request, options);
+      return { reply: outcome.reply };
+    },
+    raiseAlert: (input) => executive.raiseAlert(input),
+    publishReportNotifies: true,
     listAgents: () => agentStore.list(),
     notify: async (draft) => {
       const result = await publisher.publish(draft);
       return { recipients: result.recipients };
     },
     publishReport: async (input) => {
-      const services = createBackgroundToolServices({ client, publisher });
-      return services.publishReport!({ ...input, missionId: null });
+      const published = await executive.publishReport({
+        agentId: input.agentId,
+        title: input.title,
+        summary: input.summary,
+        content: input.content,
+        type: input.reportType,
+        source: "system",
+      });
+      return { id: published.id };
     },
     knowledge: createKnowledgeIndexStore(client),
     readDocument: async (fileId, maxChars) => runtimeStore.readFileText(fileId, maxChars),

@@ -105,6 +105,16 @@ export interface ToolServices {
     duplicate: boolean;
     missionBlocked: boolean;
   }>;
+  /** Remonte une alerte (anomalie, événement, dérive, risque) au centre d'alertes du PDG. */
+  raiseAlert?(input: {
+    agentId: string;
+    severity: "info" | "warning" | "critical";
+    category: "anomaly" | "event" | "drift" | "risk";
+    title: string;
+    description: string;
+    missionId: string | null;
+    dedupeKey: string | null;
+  }): Promise<{ id: string; reference: string; created: boolean }>;
   /** Recherche dans la mémoire longue durée (conversations, missions, décisions, documents). */
   searchKnowledge?(input: {
     agentId: string;

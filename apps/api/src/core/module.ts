@@ -72,6 +72,27 @@ export const API_TAGS = [
     description: "Journal d'exécution, limites de fréquence et simulation (dry-run) des outils.",
   },
   {
+    name: "Tableau de bord",
+    description: "Vue exécutive consolidée et mise en page personnalisée.",
+  },
+  {
+    name: "Alertes",
+    description: "Anomalies, événements, dérives et risques : qualification, traitement, escalade.",
+  },
+  {
+    name: "Rapports",
+    description:
+      "Centre de rapports : consultation, export et rapports périodiques des directeurs.",
+  },
+  {
+    name: "Performance",
+    description: "Objectifs et indicateurs par directeur : mesures, séries et comparaison.",
+  },
+  {
+    name: "Réunions de direction",
+    description: "Réunions animées : ordre du jour, tours de parole, compte-rendu et actions.",
+  },
+  {
     name: "Mémoire longue durée",
     description: "Index sémantique des conversations, missions, décisions et documents.",
   },

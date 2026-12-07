@@ -292,6 +292,75 @@ const sendNotification: AgentTool<
   },
 };
 
+const raiseAlertTool: AgentTool<
+  {
+    severity: "info" | "warning" | "critical";
+    category: "anomaly" | "event" | "drift" | "risk";
+    title: string;
+    description: string;
+    dedupeKey?: string | undefined;
+  },
+  { alertId: string; reference: string; created: boolean }
+> = {
+  name: "raise_alert",
+  capability: "alerts.raise",
+  title: "Remonter une alerte au PDG",
+  description:
+    "Signale au PDG, dans le centre d'alertes, une anomalie constatée, un événement important, une dérive ou un risque identifié. Décris le fait et son impact, avec des éléments vérifiables. Une alerte répétée (même clé) est regroupée ; réserve « critical » aux urgences. Limite : 10 nouvelles alertes par heure.",
+  effect: "write",
+  input: z.object({
+    severity: z.enum(["info", "warning", "critical"]),
+    category: z.enum(["anomaly", "event", "drift", "risk"]),
+    title: z.string().trim().min(3).max(200),
+    description: z.string().trim().min(3).max(2000),
+    dedupeKey: z
+      .string()
+      .trim()
+      .min(3)
+      .max(120)
+      .optional()
+      .describe("Identifiant stable du sujet, pour regrouper les répétitions."),
+  }),
+  output: z.object({ alertId: z.uuid(), reference: z.string(), created: z.boolean() }),
+  describeProposal: (input) => ({
+    title: `Remonter une alerte : ${input.title}`,
+    summary: input.description,
+  }),
+  async dryRun(input, { services }): Promise<DryRunReport> {
+    if (!services.raiseAlert) {
+      return {
+        ok: false,
+        summary: "Le centre d'alertes n'est pas disponible ici.",
+        effects: [],
+      };
+    }
+    const effects = [
+      `Créerait l'alerte « ${input.title} » (${input.severity}, ${input.category}).`,
+    ];
+    return {
+      ok: true,
+      summary: effects[0]!,
+      effects,
+      ...(input.severity === "critical"
+        ? { warnings: ["Niveau critique : réservé aux urgences."] }
+        : {}),
+    };
+  },
+  async execute(input, { services, agentId, missionId }) {
+    if (!services.raiseAlert) throw new Error("Le centre d'alertes n'est pas disponible ici.");
+    const alert = await services.raiseAlert({
+      agentId,
+      severity: input.severity,
+      category: input.category,
+      title: input.title,
+      description: input.description,
+      missionId,
+      dedupeKey: input.dedupeKey ?? null,
+    });
+    return { alertId: alert.id, reference: alert.reference, created: alert.created };
+  },
+};
+
 const generateReport: AgentTool<
   {
     title: string;
@@ -592,6 +661,7 @@ export function createBuiltinToolRegistry(): ToolRegistry {
     .register(proposeDecision)
     .register(consultAgent)
     .register(sendNotification)
+    .register(raiseAlertTool)
     .register(generateReport)
     .register(httpFetch)
     .register(raiseBlocker)

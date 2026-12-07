@@ -23,6 +23,8 @@ describe("configuration des modules", () => {
       "AI Directors",
       "Performance Center",
       "Reports Center",
+      "Alerts Center",
+      "Executive Meetings",
       "Security Audit",
       "Safeguards",
       "Orchestration",
@@ -66,7 +68,7 @@ describe("configuration des modules", () => {
     for (const item of MODULES.filter((entry) => entry.id !== "dashboard")) {
       const source = readFileSync(resolve(APP, `${item.href.slice(1)}/page.tsx`), "utf8");
       expect(source, item.id).toContain(`moduleMetadata("${item.id}")`);
-      if (item.status === "soon") {
+      if ((item.status as string) === "soon") {
         expect(source, item.id).toContain(`<ModulePage id="${item.id}" />`);
       } else {
         expect(source, item.id).not.toContain("<ModulePage");

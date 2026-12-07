@@ -26,3 +26,4 @@ export * from "./schemas/mission-operations";
 export * from "./schemas/operations";
 export * from "./schemas/governance";
 export * from "./schemas/safeguards";
+export * from "./schemas/executive";

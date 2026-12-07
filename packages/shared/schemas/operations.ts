@@ -13,6 +13,10 @@ export const JOB_KINDS = [
   "knowledge_index",
   "budget_check",
   "approval_execute",
+  "director_report",
+  "kpi_snapshot",
+  "meeting_round",
+  "meeting_minutes",
 ] as const;
 export const jobKindSchema = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof jobKindSchema>;
@@ -24,6 +28,10 @@ export const JOB_KIND_LABELS: Record<JobKind, string> = {
   knowledge_index: "Indexation de la mémoire",
   budget_check: "Contrôle du budget IA",
   approval_execute: "Exécution d'une action approuvée",
+  director_report: "Rapport périodique d'un directeur",
+  kpi_snapshot: "Mesure des indicateurs de performance",
+  meeting_round: "Tour de parole d'une réunion",
+  meeting_minutes: "Compte-rendu de réunion",
 };
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancelled"] as const;
@@ -171,6 +179,24 @@ export const reportPeriodSchema = z.enum(REPORT_PERIODS);
 export const periodicReportPayloadSchema = z.object({
   period: reportPeriodSchema.default("weekly"),
 });
+
+export const directorReportPayloadSchema = z.object({
+  agentId: z.uuid(),
+  period: reportPeriodSchema,
+  reportType: z
+    .enum(["daily", "weekly", "monthly", "financial", "commercial", "marketing", "operational"])
+    .optional(),
+  scheduleId: z.uuid().optional(),
+});
+export const kpiSnapshotPayloadSchema = z.object({ force: z.boolean().optional() });
+export const meetingRoundPayloadSchema = z.object({
+  meetingId: z.uuid(),
+  agendaItemId: z.uuid().nullish(),
+  replyTo: z.uuid().nullish(),
+  mentions: z.array(z.string()).default([]),
+  instruction: z.string().nullish(),
+});
+export const meetingMinutesPayloadSchema = z.object({ meetingId: z.uuid() });
 
 export const approvalExecutePayloadSchema = z.object({ approvalId: z.uuid() });
 

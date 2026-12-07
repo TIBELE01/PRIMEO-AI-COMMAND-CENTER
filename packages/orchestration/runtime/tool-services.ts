@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { NotificationPublisher } from "../event-manager/notification-publisher";
 import type { ToolServices } from "@primeo/agent-system";
-import type { TypedSupabaseClient } from "@primeo/integrations/supabase";
+import { callRpc, type TypedSupabaseClient } from "@primeo/integrations/supabase";
 
 /** Adresse privée, locale ou réservée : jamais jointe par un appel d'agent (protection SSRF). */
 export function isPrivateAddress(address: string): boolean {
@@ -134,22 +134,21 @@ export function createBackgroundToolServices(deps: {
       return { recipients: result.recipients };
     },
     async publishReport(input) {
-      const { data, error } = await client
-        .from("reports")
-        .insert({
-          title: input.title,
-          summary: input.summary,
-          content: input.content,
-          report_type: input.reportType,
-          status: "published",
-          published_at: new Date().toISOString(),
-          author_agent_id: input.agentId,
-          mission_id: input.missionId,
-        })
-        .select("id")
-        .single();
-      if (error) throw new Error(`Rapport non enregistré : ${error.message}`);
-      return { id: data.id };
+      // Passe par la fonction SQL : source « agent », notification des dirigeants, remplacement géré.
+      const published = await callRpc<{ id: string }>(client, "report_publish", {
+        p_agent_id: input.agentId,
+        p_title: input.title,
+        p_summary: input.summary,
+        p_content: input.content,
+        p_type: input.reportType,
+        p_mission_id: input.missionId,
+        p_source: "agent",
+        p_period_start: null,
+        p_period_end: null,
+        p_schedule_id: null,
+        p_job_id: null,
+      });
+      return { id: published.id };
     },
     httpGet: createHttpGet(deps.http),
   };

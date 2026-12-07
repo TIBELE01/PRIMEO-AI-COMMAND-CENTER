@@ -23,7 +23,10 @@ export function createRuntimeExtensions(
   runtime: AgentRuntimeStore,
   embedder: Embedder = new HashingEmbedder(),
 ): {
-  services: Pick<ToolServices, "raiseBlocker" | "searchKnowledge" | "postMissionExchange">;
+  services: Pick<
+    ToolServices,
+    "raiseBlocker" | "raiseAlert" | "searchKnowledge" | "postMissionExchange"
+  >;
   knowledge: KnowledgePort;
   budget: BudgetGuard;
   safeguards: SafeguardPort;
@@ -54,6 +57,7 @@ export function createRuntimeExtensions(
   return {
     services: {
       raiseBlocker: (input) => runtime.raiseBlocker({ ...input, kind: input.kind as BlockerKind }),
+      raiseAlert: (input) => runtime.raiseAlert(input),
       searchKnowledge: (input) => search(input),
       postMissionExchange: (input) =>
         runtime.postMissionExchange({ ...input, kind: input.kind as ExchangeKind }),

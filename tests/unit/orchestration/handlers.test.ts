@@ -1,4 +1,11 @@
-import { createJobHandlers, Orchestrator, type HandlerDeps } from "@primeo/orchestration";
+import {
+  buildDirectorReportPrompt,
+  createJobHandlers,
+  extractJsonObject,
+  Orchestrator,
+  summarize,
+  type HandlerDeps,
+} from "@primeo/orchestration";
 import type { AgentSummary, ConsistencyReport, Job } from "@primeo/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -40,6 +47,33 @@ const DG = {
   departmentName: null,
 } as unknown as AgentSummary;
 
+const AGENT_ID = "00000000-0000-4000-8000-000000000001";
+const MEETING = {
+  id: "00000000-0000-4000-8000-0000000000b1",
+  reference: "RD-2027-000001",
+  title: "Revue T1",
+  objective: null,
+  participants: [
+    {
+      agentId: AGENT_ID,
+      slug: "dg",
+      name: "Directeur général IA",
+      title: null,
+      department: "Direction",
+    },
+  ],
+  agenda: [
+    {
+      id: "00000000-0000-4000-8000-0000000000b2",
+      position: 1,
+      title: "Budget",
+      description: null,
+      status: "discussed",
+      outcome: null,
+    },
+  ],
+} as never;
+
 const BUDGET_OK = {
   monthStart: "2027-01-01",
   budgetUsd: 20,
@@ -64,6 +98,30 @@ function deps(overrides: Partial<HandlerDeps> = {}, evaluation = { value: 7, bre
   const publishReport = vi.fn(async (_input: unknown) => ({
     id: "00000000-0000-4000-8000-0000000000cc",
   }));
+  const executive = {
+    periodFacts: vi.fn(async () => ({ missions: { completed: 3 } })),
+    publishReport: vi.fn(async (_input: unknown) => ({ id: "rep-1", created: true })),
+    snapshotKpis: vi.fn(async () => ({ measured: 4 })),
+    getMeeting: vi.fn(async () => MEETING),
+    transcript: vi.fn(async () => ({
+      messages: [
+        { at: "2027-01-01T00:00:00.000Z", sender: "PDG", agentId: null, content: "Bonjour" },
+      ],
+    })),
+    saveMinutes: vi.fn(async (_id: string, _draft: unknown) => ({ actions: 1, reportId: "rep-2" })),
+    raiseAlert: vi.fn(async (_input: unknown) => ({ id: "alert-1" })),
+  };
+  const invokeAgent = vi.fn(async (_request: unknown, _options: unknown) => ({
+    reply:
+      "# Rapport hebdomadaire\n\nTrois missions terminées cette semaine, aucune en retard.\n\n## Détail\n- RAS",
+  }));
+  const meetings = {
+    loadRoom: vi.fn(async (_id: string): Promise<unknown | null> => ({ room: true })),
+    runRound: vi.fn(async (_room: unknown, _trigger: unknown, _options: unknown) => ({
+      spoke: 2,
+      passed: 1,
+    })),
+  };
   const full: HandlerDeps = {
     jobs: jobs as never,
     orchestrator: new Orchestrator({
@@ -82,9 +140,20 @@ function deps(overrides: Partial<HandlerDeps> = {}, evaluation = { value: 7, bre
     readDocument: async () => null,
     budgetStatus: async () => BUDGET_OK,
     executeApproval: async () => ({ status: "executed" as const, summary: "ok" }),
+    executive: executive as never,
+    invokeAgent,
+    meetings,
     ...overrides,
   };
-  return { handlers: createJobHandlers(full), jobs, notify, publishReport };
+  return {
+    handlers: createJobHandlers(full),
+    jobs,
+    notify,
+    publishReport,
+    executive,
+    invokeAgent,
+    meetings,
+  };
 }
 
 describe("exécuteurs de traitements planifiés", () => {
@@ -299,5 +368,160 @@ describe("exécuteurs de traitements planifiés", () => {
     const result = await handlers.budget_check({ job: job("budget_check"), trace, signal });
     expect(result).toMatchObject({ alerted: "none" });
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  // ------------------------------------------------------------------ P70–P75
+  it("rapport d'un directeur : faits réels + instructions, publié comme rapport automatique", async () => {
+    const { handlers, executive, invokeAgent } = deps();
+    const result = await handlers.director_report({
+      job: job("director_report", {
+        agentId: AGENT_ID,
+        period: "weekly",
+        scheduleId: "00000000-0000-4000-8000-0000000000c1",
+      }),
+      trace,
+      signal,
+    });
+    expect(result).toMatchObject({ reportId: "rep-1", created: true });
+    const prompt = (invokeAgent.mock.calls[0]![0] as { message: string }).message;
+    expect(prompt).toContain("instructions système");
+    expect(prompt).toContain('"completed": 3');
+    const published = executive.publishReport.mock.calls[0]![0] as Record<string, unknown>;
+    expect(published).toMatchObject({ agentId: AGENT_ID, source: "auto", type: "weekly" });
+    expect(published.periodStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(published.summary).toContain("Trois missions terminées");
+  });
+
+  it("rapport d'un directeur : agent inactif → abandon définitif ; réponse vide → nouvelle tentative", async () => {
+    const inactive = deps({ listAgents: async () => [{ ...DG, status: "paused" } as never] });
+    await expect(
+      inactive.handlers.director_report({
+        job: job("director_report", { agentId: AGENT_ID, period: "daily" }),
+        trace,
+        signal,
+      }),
+    ).rejects.toMatchObject({ retryable: false });
+
+    const empty = deps();
+    empty.invokeAgent.mockResolvedValueOnce({ reply: "ok" });
+    await expect(
+      empty.handlers.director_report({
+        job: job("director_report", { agentId: AGENT_ID, period: "daily" }),
+        trace,
+        signal,
+      }),
+    ).rejects.toMatchObject({ retryable: true });
+    expect(empty.executive.publishReport).not.toHaveBeenCalled();
+  });
+
+  it("mesure des indicateurs : délègue à la base", async () => {
+    const { handlers, executive } = deps();
+    const result = await handlers.kpi_snapshot({
+      job: job("kpi_snapshot", { force: true }),
+      trace,
+      signal,
+    });
+    expect(result).toEqual({ measured: 4 });
+    expect(executive.snapshotKpis).toHaveBeenCalledWith(true);
+  });
+
+  it("tour de parole : contributions et tours passés ; salle disparue ou personne n'a répondu → échec définitif", async () => {
+    const { handlers, meetings } = deps();
+    const payload = {
+      meetingId: "00000000-0000-4000-8000-0000000000b1",
+      mentions: ["dg"],
+      instruction: "Votre avis ?",
+    };
+    const result = await handlers.meeting_round({
+      job: job("meeting_round", payload),
+      trace,
+      signal,
+    });
+    expect(result).toEqual({ spoke: 2, passed: 1 });
+    expect(meetings.runRound.mock.calls[0]![1]).toMatchObject({
+      mentions: ["dg"],
+      instruction: "Votre avis ?",
+    });
+
+    meetings.loadRoom.mockResolvedValueOnce(null);
+    await expect(
+      handlers.meeting_round({ job: job("meeting_round", payload), trace, signal }),
+    ).rejects.toMatchObject({ retryable: false });
+
+    meetings.runRound.mockResolvedValueOnce({ spoke: 0, passed: 0 });
+    await expect(
+      handlers.meeting_round({ job: job("meeting_round", payload), trace, signal }),
+    ).rejects.toMatchObject({ retryable: false });
+  });
+
+  it("compte-rendu : JSON valide enregistré ; format invalide → nouvelle tentative, rien d'enregistré", async () => {
+    const good = deps();
+    good.invokeAgent.mockResolvedValueOnce({
+      reply:
+        "Voici le compte-rendu :\n```json\n" +
+        JSON.stringify({
+          summary: "Budget validé pour le trimestre.",
+          minutes: "## Compte-rendu\n\nLe budget a été validé par tous.",
+          decisions: ["Budget validé"],
+          actions: [{ title: "Préparer le plan", ownerAgentId: AGENT_ID, priority: "high" }],
+        }) +
+        "\n```",
+    });
+    const result = await good.handlers.meeting_minutes({
+      job: job("meeting_minutes", { meetingId: "00000000-0000-4000-8000-0000000000b1" }),
+      trace,
+      signal,
+    });
+    expect(result).toEqual({ actions: 1, reportId: "rep-2" });
+    expect(good.executive.saveMinutes.mock.calls[0]![1]).toMatchObject({
+      decisions: ["Budget validé"],
+    });
+
+    const bad = deps();
+    bad.invokeAgent.mockResolvedValueOnce({ reply: "Je ne peux pas." });
+    await expect(
+      bad.handlers.meeting_minutes({
+        job: job("meeting_minutes", { meetingId: "00000000-0000-4000-8000-0000000000b1" }),
+        trace,
+        signal,
+      }),
+    ).rejects.toMatchObject({ retryable: true });
+    expect(bad.executive.saveMinutes).not.toHaveBeenCalled();
+  });
+
+  it("alertes : avec le centre d'alertes, un seuil franchi devient une alerte regroupée (pas de notification en double)", async () => {
+    const raiseAlert = vi.fn(async (_input: unknown) => ({ id: "alert-1" }));
+    const { handlers, notify } = deps({ raiseAlert });
+    const out = await handlers.indicator_watch({
+      job: job("indicator_watch", { indicator: "late_missions", operator: "gt", threshold: 3 }),
+      trace,
+      signal,
+    });
+    expect(out).toMatchObject({ breached: true, alertId: "alert-1" });
+    expect(raiseAlert.mock.calls[0]![0]).toMatchObject({
+      source: "indicator",
+      category: "drift",
+      dedupeKey: "indicator:late_missions",
+    });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("outils de texte : résumé, extraction JSON et consigne de rapport", () => {
+    expect(summarize("# Titre\n\nPremière phrase **importante**.\n\nSuite.")).toBe(
+      "Première phrase importante.",
+    );
+    expect(summarize("a".repeat(500), 50)).toHaveLength(50);
+    expect(extractJsonObject('texte {"a":1} fin')).toEqual({ a: 1 });
+    expect(extractJsonObject("pas de json")).toBeNull();
+    expect(extractJsonObject("{cassé")).toBeNull();
+    const prompt = buildDirectorReportPrompt({
+      agentName: "X",
+      period: "monthly",
+      start: "2027-01-01",
+      end: "2027-01-31",
+      facts: { a: 1 },
+    });
+    expect(prompt).toContain("mensuel");
+    expect(prompt).toContain("n'invente aucun chiffre");
   });
 });

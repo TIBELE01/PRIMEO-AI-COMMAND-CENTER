@@ -61,6 +61,7 @@ describe("registre d'outils", () => {
       "http_fetch",
       "mission_exchange",
       "propose_decision",
+      "raise_alert",
       "raise_blocker",
       "read_file",
       "save_memory",

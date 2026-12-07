@@ -35,6 +35,7 @@ import {
   createFileStore,
   createNotificationReader,
   createProfileStore,
+  createExecutiveStore,
   createSafeguardsStore,
   createSecretVault,
   createServiceClient,
@@ -105,6 +106,10 @@ import {
   type SafeguardsStoreFactory,
   type SecretVaultProvider,
 } from "./modules/safeguards/safeguards.routes";
+import {
+  registerExecutiveRoutes,
+  type ExecutiveStoreFactory,
+} from "./modules/executive/executive.routes";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
 
 declare module "fastify" {
@@ -152,6 +157,8 @@ export interface AppDependencies {
   createJobStore: JobStoreFactory;
   createToolMatrixStore: ToolMatrixStoreFactory;
   createSafeguardsStore: SafeguardsStoreFactory;
+  /** Pilotage exécutif : tableau de bord, alertes, rapports, performance, réunions. */
+  createExecutiveStore: ExecutiveStoreFactory;
   /** Contrôle des sorties appliqué aux livrables. */
   createOutputGuard: (accessToken: string) => OutputGuard;
   /** Coffre de secrets chiffrés ; `null` sans clé de service. */
@@ -265,6 +272,9 @@ export async function buildApp(
     createSafeguardsStore:
       overrides.createSafeguardsStore ??
       ((accessToken) => createSafeguardsStore(userClient(accessToken))),
+    createExecutiveStore:
+      overrides.createExecutiveStore ??
+      ((accessToken) => createExecutiveStore(userClient(accessToken))),
     createOutputGuard:
       overrides.createOutputGuard ??
       ((accessToken) =>
@@ -420,6 +430,7 @@ export async function buildApp(
     createMemoryStore: dependencies.createAgentMemoryStore,
     registry: dependencies.toolRegistry,
   });
+  registerExecutiveRoutes(typed, context, { createStore: dependencies.createExecutiveStore });
   registerSafeguardsRoutes(typed, context, {
     createStore: dependencies.createSafeguardsStore,
     vault: dependencies.secretVault,

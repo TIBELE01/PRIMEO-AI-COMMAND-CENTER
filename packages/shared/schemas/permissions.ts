@@ -105,6 +105,46 @@ export const PERMISSION_DEFINITIONS = [
     category: "Opérations",
     label: "Consulter la consommation et le budget d'IA",
   },
+  {
+    code: "alerts.read",
+    category: "Alertes",
+    label: "Consulter les alertes et leur historique",
+  },
+  {
+    code: "alerts.manage",
+    category: "Alertes",
+    label: "Qualifier, traiter et escalader les alertes",
+  },
+  {
+    code: "performance.read",
+    category: "Performance",
+    label: "Consulter les objectifs, indicateurs et comparaisons de performance",
+  },
+  {
+    code: "performance.manage",
+    category: "Performance",
+    label: "Définir, ajuster et archiver les objectifs et indicateurs",
+  },
+  {
+    code: "reports.read",
+    category: "Rapports",
+    label: "Consulter et exporter les rapports",
+  },
+  {
+    code: "reports.manage",
+    category: "Rapports",
+    label: "Archiver les rapports et planifier les rapports des directeurs",
+  },
+  {
+    code: "meetings.read",
+    category: "Réunions",
+    label: "Consulter les réunions de direction, comptes-rendus et actions",
+  },
+  {
+    code: "meetings.manage",
+    category: "Réunions",
+    label: "Convoquer, animer, clôturer et annuler les réunions de direction",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

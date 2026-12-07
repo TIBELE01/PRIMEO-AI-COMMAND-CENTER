@@ -12,6 +12,7 @@ type ModuleIcon =
   | "activity"
   | "settings"
   | "bell"
+  | "alert"
   | "palette";
 
 export type ModuleGroup = "pilotage" | "organisation" | "supervision" | "administration";
@@ -150,14 +151,16 @@ export const MODULES = [
     href: "/performance",
     label: "Performance",
     eyebrow: "Performance Center",
-    description: "Objectifs et indicateurs mesurables, par agent et par direction.",
+    description:
+      "Objectifs et indicateurs mesurables de chaque directeur : suivi dans le temps, comparaison entre directeurs, ajustement par le PDG.",
     icon: "performance",
     group: "organisation",
-    status: "soon",
+    status: "available",
     capabilities: [
-      "Objectifs et indicateurs de chaque direction",
-      "Performance individuelle et collective des agents",
-      "Suivi de la consommation et des coûts d'IA",
+      "Objectifs et indicateurs (KPI) par directeur, direction ou entreprise",
+      "Mesures automatiques tirées de l'activité réelle ou saisies à la main",
+      "Courbes d'évolution et comparaison entre directeurs",
+      "Création, ajustement et archivage par le PDG",
     ],
   },
   {
@@ -166,14 +169,47 @@ export const MODULES = [
     label: "Rapports",
     eyebrow: "Reports Center",
     description:
-      "Tous les rapports de l'entreprise au même endroit : quotidiens, hebdomadaires, mensuels et thématiques.",
+      "Tous les rapports de l'entreprise au même endroit : lisibles, filtrables, exportables, avec leur auteur, leur date et leur mission d'origine.",
     icon: "reports",
     group: "supervision",
-    status: "soon",
+    status: "available",
     capabilities: [
-      "Rapports quotidiens, hebdomadaires et mensuels",
-      "Rapports financiers, commerciaux, marketing et opérationnels",
-      "Archivage et recherche",
+      "Rapports quotidiens, hebdomadaires, mensuels et thématiques",
+      "Filtres par type, direction, auteur, mission et période",
+      "Export Markdown, JSON ou CSV",
+      "Rapports périodiques générés automatiquement par chaque directeur",
+    ],
+  },
+  {
+    id: "alerts",
+    href: "/alerts",
+    label: "Alertes",
+    eyebrow: "Alerts Center",
+    description:
+      "Anomalies, événements, dérives et risques remontés par les agents et le système : à qualifier, traiter ou escalader, avec historique.",
+    icon: "alert",
+    group: "supervision",
+    status: "available",
+    capabilities: [
+      "Alertes classées par gravité et par catégorie",
+      "Qualification, traitement et escalade vers une mission",
+      "Historique complet des décisions prises",
+    ],
+  },
+  {
+    id: "meetings",
+    href: "/meetings",
+    label: "Réunions",
+    eyebrow: "Executive Meetings",
+    description:
+      "Réunions de direction animées : ordre du jour, tours de parole des directeurs, compte-rendu et actions concrètes transformables en missions.",
+    icon: "communications",
+    group: "organisation",
+    status: "available",
+    capabilities: [
+      "Convocation de directeurs avec ordre du jour",
+      "Tours de parole animés point par point",
+      "Compte-rendu, décisions et actions à suivre",
     ],
   },
   {

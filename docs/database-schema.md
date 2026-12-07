@@ -815,6 +815,21 @@ Tables : `kill_switches` (une activation active par cible ; levée une seule foi
 `killswitch.read/trigger`, `quotas.read/manage`, `outputs.read/configure`, `secrets.manage`. Détail :
 [safeguards](./architecture/safeguards.md), [sécurité](./security.md).
 
+## 15 sexies. Pilotage exécutif (migrations 3500–3900)
+
+3500 — `alerts`, `alert_events` (ajout seul), `agent_alert_raise`, `alert_raise_system`, `alerts_list`, `alert_get`,
+`alert_qualify`, `alert_set_status`, `alert_comment`, `alert_escalate` ; déclencheurs depuis les garde-fous, les
+sorties bloquées et les traitements en échec ; capacité `alerts.raise`. 3600 — `objectives`/`kpis` étendus,
+`kpi_measurements`, `performance_overview/compare/snapshot`, `kpi_series`, `objective_save/archive`,
+`kpi_save/archive/record` ; tâche planifiée `kpi_snapshot`. 3700 — `reports` étendue, `report_schedules`,
+`report_publish`, `reports_list`, `report_get`, `report_set_read/status`, `report_schedule_*`,
+`agent_period_facts` ; type de traitement `director_report`. 3800 — `meetings`, `meeting_agenda_items`,
+`meeting_actions`, `meeting_create/update/cancel/start/round/close`, `meeting_minutes_save`,
+`meeting_action_save/set_status/to_mission`, `meetings_list/get/transcript` ; traitements `meeting_round`,
+`meeting_minutes`. 3900 — `executive_overview`, `dashboard_layout_get/save`, `private.require_member`.
+Permissions `alerts|reports|performance|meetings` `.read/.manage`. Détail :
+[executive-center](./architecture/executive-center.md).
+
 ## 16. Décisions et points ouverts
 
 | Sujet                   | Décision                                          | Justification                                                                                                                      |

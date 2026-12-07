@@ -172,6 +172,16 @@ export interface AgentRuntimeStore {
     duplicate: boolean;
     missionBlocked: boolean;
   }>;
+  /** Remonte une alerte au PDG (limite : 10 nouvelles alertes par heure et par agent). */
+  raiseAlert(input: {
+    agentId: string;
+    severity: string;
+    category: string;
+    title: string;
+    description: string;
+    missionId: string | null;
+    dedupeKey: string | null;
+  }): Promise<{ id: string; reference: string; created: boolean }>;
   getDecisionFeedback(
     agentId: string,
     missionId: string | null,
@@ -714,6 +724,17 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
         p_question: input.question,
         p_options: input.options,
         p_block_mission: input.blockMission,
+      }),
+
+    raiseAlert: (input) =>
+      callRpc(client, "agent_alert_raise", {
+        p_agent_id: input.agentId,
+        p_severity: input.severity,
+        p_category: input.category,
+        p_title: input.title,
+        p_description: input.description,
+        p_mission_id: input.missionId,
+        p_dedupe_key: input.dedupeKey,
       }),
 
     getDecisionFeedback: (agentId, missionId) =>
