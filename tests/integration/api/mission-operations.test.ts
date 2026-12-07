@@ -72,6 +72,9 @@ const record =
     return result;
   };
 const store: MissionOperationsStore = {
+  orgChart: record("orgChart", { generalDirectorId: null, items: [] }),
+  agentTasks: record("agentTasks", { items: [] }),
+  missionTree: record("missionTree", { items: [] }),
   listDeliveries: record("listDeliveries", { items: [], pendingCount: 2 }),
   submitDeliverable: record("submitDeliverable", ID),
   reviewDeliverable: record("reviewDeliverable", undefined),
@@ -94,7 +97,7 @@ const store: MissionOperationsStore = {
 const access = (executive: boolean): AccessStore =>
   ({
     async myPermissions() {
-      return executive ? ["missions.read", "missions.manage"] : ["missions.read"];
+      return executive ? ["missions.read", "missions.manage", "agents.read"] : ["missions.read"];
     },
   }) as unknown as AccessStore;
 
@@ -162,6 +165,7 @@ describe("API — livrables, modèles, récurrence, discussion, analytique", () 
     `/mission-templates/${ID}`,
     "/mission-schedules",
     "/mission-analytics",
+    `/missions/${ID}/tree`,
   ];
 
   it.each([...READS.map((u) => ["GET", u] as const), ...WRITES.map(([m, u]) => [m, u] as const)])(
@@ -386,5 +390,23 @@ describe("API — livrables, modèles, récurrence, discussion, analytique", () 
     expect(calls.at(-1)).toEqual(["analytics", [{ days: 90, bucket: "week" }]]);
     expect((await send("GET", "/mission-analytics?days=0")).statusCode).toBe(400);
     expect((await send("GET", "/mission-analytics?bucket=year")).statusCode).toBe(400);
+  });
+
+  it("hiérarchie : organigramme, tâches d'un agent (limite validée) et arborescence", async () => {
+    expect((await app.inject({ method: "GET", url: "/organization/chart" })).statusCode).toBe(401);
+    const chart = await send("GET", "/organization/chart");
+    expect(chart.statusCode).toBe(200);
+    expect(chart.json()).toEqual({ generalDirectorId: null, items: [] });
+    expect((await send("GET", `/agents/${ID}/tasks`)).statusCode).toBe(200);
+    expect(calls.at(-1)).toEqual(["agentTasks", [ID, 50]]);
+    await send("GET", `/agents/${ID}/tasks?limit=5`);
+    expect(calls.at(-1)).toEqual(["agentTasks", [ID, 5]]);
+    expect((await send("GET", `/agents/${ID}/tasks?limit=0`)).statusCode).toBe(400);
+    expect((await send("GET", "/agents/pas-un-uuid/tasks")).statusCode).toBe(400);
+    // Sans le droit de lecture des agents, ni organigramme ni tâches d'agent.
+    expect((await send("GET", "/organization/chart", undefined, OBSERVER_ID)).statusCode).toBe(403);
+    expect((await send("GET", `/agents/${ID}/tasks`, undefined, OBSERVER_ID)).statusCode).toBe(403);
+    expect((await send("GET", `/missions/${ID}/tree`)).json()).toEqual({ items: [] });
+    expect(calls.at(-1)).toEqual(["missionTree", [ID]]);
   });
 });

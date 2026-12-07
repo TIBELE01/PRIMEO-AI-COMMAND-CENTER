@@ -5,6 +5,7 @@ import {
   type DatasetName,
 } from "@primeo/shared";
 import { z } from "zod";
+import { registerHierarchyTools } from "./hierarchy-tools";
 import { registerIntegrationTools } from "./integration-tools";
 import { hostAllowed } from "./policy";
 import { ToolRegistry } from "./registry";
@@ -668,5 +669,5 @@ export function createBuiltinToolRegistry(): ToolRegistry {
     .register(raiseBlocker)
     .register(searchKnowledge)
     .register(missionExchange);
-  return registerIntegrationTools(registry);
+  return registerHierarchyTools(registerIntegrationTools(registry));
 }

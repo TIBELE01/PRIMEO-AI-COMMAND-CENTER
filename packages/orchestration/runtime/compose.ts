@@ -68,6 +68,11 @@ export function createInvocationPorts(deps: {
       readFileText: (fileId, max) => runtime.readFileText(fileId, max),
       createMission: (input) => runtime.createMission(input),
       requestApproval: (input) => runtime.requestApproval(input),
+      listSubordinates: (agentId) => runtime.listSubordinates(agentId),
+      delegateMission: (input) => runtime.delegateMission(input),
+      submitMissionResult: (input) => runtime.submitMissionResult(input),
+      reviewMissionResult: (input) => runtime.reviewMissionResult(input),
+      missionReport: (input) => runtime.missionReport(input),
       saveMemory: async (agentId, input) => {
         const entry = await memory.add(agentId, input);
         return { id: entry.id };
@@ -138,6 +143,7 @@ export function createJobRuntime(deps: {
             status: mission.status,
             priority: mission.priority,
             dueAt: mission.dueAt,
+            level: mission.level,
             assignees: mission.assignees.map((a) => ({ agentId: a.agentId, role: a.role })),
           }
         : null;

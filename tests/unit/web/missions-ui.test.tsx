@@ -54,6 +54,8 @@ const summary = (
   status: "in_progress",
   priority: "high",
   progress: 40,
+  level: null,
+  parentMissionId: null,
   dueAt: "2999-01-01T00:00:00.000Z",
   createdAt: iso,
   updatedAt: iso,

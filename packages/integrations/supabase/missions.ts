@@ -52,7 +52,7 @@ const iso = (value: string): string => new Date(value).toISOString();
 const isoOrNull = (value: string | null): string | null => (value ? iso(value) : null);
 const ASSIGNMENT_COLUMNS = "mission_id, role, agent_id, agents(display_name, title)";
 const SUMMARY_COLUMNS =
-  "id, reference, title, status, priority, progress, due_at, created_at, updated_at";
+  "id, reference, title, status, priority, progress, level, parent_mission_id, due_at, created_at, updated_at";
 const DAY_MS = 86_400_000;
 
 const ROLE_ORDER: Record<string, number> = { lead: 0, contributor: 1, reviewer: 2 };
@@ -81,6 +81,8 @@ function toSummary(
     | "status"
     | "priority"
     | "progress"
+    | "level"
+    | "parent_mission_id"
     | "due_at"
     | "created_at"
     | "updated_at"
@@ -94,6 +96,8 @@ function toSummary(
     status: row.status,
     priority: row.priority,
     progress: row.progress,
+    level: row.level,
+    parentMissionId: row.parent_mission_id,
     dueAt: isoOrNull(row.due_at),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),

@@ -147,6 +147,23 @@ export const MODULES = [
     ],
   },
   {
+    id: "organization",
+    href: "/organization",
+    label: "Organigramme",
+    eyebrow: "Organization Chart",
+    description:
+      "La chaîne de commandement : Directeur Général, directeurs de département et sous-agents, avec leurs tâches et leurs résultats.",
+    icon: "directors",
+    group: "organisation",
+    status: "available",
+    capabilities: [
+      "Organigramme complet : Directeur Général, directeurs, sous-agents",
+      "Disponibilité et charge de chaque agent",
+      "Tâches en cours, historique et résultats remis par agent",
+      "Missions transmises niveau par niveau, jamais en dehors de la hiérarchie",
+    ],
+  },
+  {
     id: "performance",
     href: "/performance",
     label: "Performance",

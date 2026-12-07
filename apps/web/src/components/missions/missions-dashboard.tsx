@@ -7,9 +7,19 @@ import {
   type MissionList,
   type MissionSummary,
 } from "@primeo/shared";
-import { Alert, Avatar, Badge, Card, cx, EmptyState, Icon, ProgressBar } from "@primeo/ui";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  CARD_LIFT,
+  Card,
+  cx,
+  EmptyState,
+  Icon,
+  ProgressBar,
+} from "@primeo/ui";
 import Link from "next/link";
-import { MissionPriorityBadge, MissionStatusBadge } from "./badges";
+import { MissionLevelBadge, MissionPriorityBadge, MissionStatusBadge } from "./badges";
 import { formatDue, missionsHref, type DashboardParams } from "./format";
 import { MissionFilters, type DirectorOption } from "./mission-filters";
 import { MissionPager } from "./mission-pager";
@@ -58,7 +68,7 @@ export function MissionsDashboard({
     ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       {toValidate > 0 || blocked > 0 || counts.overdue > 0 ? (
         <Alert tone="warning" title="À traiter">
           {[
@@ -130,7 +140,7 @@ export function MissionsDashboard({
             {list.total} mission{list.total > 1 ? "s" : ""}
             {pageCount > 1 ? ` · page ${page} sur ${pageCount}` : ""}
           </p>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {list.items.map((mission) => (
               <MissionCard key={mission.id} mission={mission} timeZone={timeZone} now={now} />
             ))}
@@ -160,7 +170,10 @@ function MissionCard({
     <li>
       <Link
         href={`/missions/${mission.id}`}
-        className="group block rounded-lg border border-line bg-surface p-4 shadow-xs transition hover:border-brand/50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-5"
+        className={cx(
+          "group block rounded-xl border border-line/80 bg-surface p-5 shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-6",
+          CARD_LIFT,
+        )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -170,12 +183,13 @@ function MissionCard({
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <MissionLevelBadge level={mission.level} />
             <MissionPriorityBadge priority={mission.priority} />
             <MissionStatusBadge status={mission.status} />
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <ProgressBar label="Avancement" value={mission.progress} showValue />
           <p
             className={cx(
@@ -195,7 +209,7 @@ function MissionCard({
           </p>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           {mission.assignees.length === 0 ? (
             <Badge tone="neutral">Aucun directeur assigné</Badge>
           ) : (

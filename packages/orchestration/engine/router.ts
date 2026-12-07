@@ -1,6 +1,12 @@
 import { isTerminalMissionStatus, type AgentSummary } from "@primeo/shared";
 import { suggestAgentsForMission } from "@primeo/agent-system";
-import type { OrchestrationRequest, RoutedAgent, RoutingContext, RoutingDecision } from "./types";
+import type {
+  MissionView,
+  OrchestrationRequest,
+  RoutedAgent,
+  RoutingContext,
+  RoutingDecision,
+} from "./types";
 
 const EVENT_LABELS: Record<string, string> = {
   "mission.blocked": "Une mission est bloquée",
@@ -95,9 +101,7 @@ export function routeRequest(
         mission.id,
       );
     }
-    const instruction =
-      request.instruction ??
-      `Fais avancer la mission « ${mission.title} » selon ton rôle : indique où elle en est, ce que tu fais maintenant et ce qui reste à faire.`;
+    const instruction = request.instruction ?? defaultMissionInstruction(mission);
     let team = missionTeam(context, mission);
     if (team.length === 0) {
       const suggestion = suggestAgentsForMission(
@@ -204,4 +208,16 @@ export function routeRequest(
     instruction,
     missionId: mission?.id ?? null,
   };
+}
+
+/** Consigne par défaut d'une mission selon son niveau hiérarchique (les missions libres gardent la consigne générale). */
+export function defaultMissionInstruction(mission: MissionView): string {
+  const base = `Fais avancer la mission « ${mission.title} » selon ton rôle : indique où elle en est, ce que tu fais maintenant et ce qui reste à faire.`;
+  if (mission.level === 1)
+    return `${base} Mission stratégique : découpe-la en sous-missions pour les directeurs de département (list_subordinates, delegate_mission), puis consolide leurs résultats.`;
+  if (mission.level === 2)
+    return `${base} Découpe-la en tâches précises pour tes propres sous-agents (list_subordinates, delegate_mission), valide leurs résultats (review_mission_result) puis remets ton résultat consolidé.`;
+  if (mission.level === 3)
+    return `${base} Exécute la tâche toi-même puis remets ton résultat avec submit_mission_result.`;
+  return base;
 }

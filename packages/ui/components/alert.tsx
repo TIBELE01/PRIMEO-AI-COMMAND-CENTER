@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Tone } from "../design-system/tokens";
 import { cx } from "../utilities";
 
-type AlertTone = Exclude<Tone, "neutral" | "accent"> | "info";
+type AlertTone = Exclude<Tone, "neutral" | "accent" | "violet"> | "info";
 
 const tones: Record<AlertTone, string> = {
   info: "border-brand/25 bg-brand-soft text-ink",

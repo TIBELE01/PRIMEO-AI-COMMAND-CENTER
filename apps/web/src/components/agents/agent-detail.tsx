@@ -18,6 +18,7 @@ import {
   type MemoryEntry,
   type MemoryStats,
   type Objective,
+  type OrgNode,
 } from "@primeo/shared";
 import {
   Alert,
@@ -50,6 +51,7 @@ import { AgentMemoryPanel, type MemoryActions } from "./agent-memory-panel";
 import { AgentObjectives, type ObjectivesActions } from "./agent-objectives";
 import { AgentProfileForm } from "./agent-profile-form";
 import { AgentTools, type ToolsActions } from "./agent-tools";
+import { TeamPanel, type TeamActions } from "./team-panel";
 import { formatUsd, STATUS_TONE } from "./labels";
 
 export interface AgentDetailActions {
@@ -86,6 +88,8 @@ export interface AgentDetailProps {
     context: MemoryContextPreview | null;
   } | null;
   canManage: boolean;
+  /** Sous-agents du directeur (`members: null` = organigramme indisponible). */
+  team?: { members: OrgNode[] | null; actions: TeamActions } | undefined;
   timeZone?: string | undefined;
   actions: AgentDetailActions;
   /** Navigation après suppression (retour à la liste). */
@@ -112,6 +116,7 @@ export function AgentDetail(props: AgentDetailProps) {
     canInvoke = false,
     memory,
     canManage,
+    team,
     timeZone,
     actions,
   } = props;
@@ -190,6 +195,23 @@ export function AgentDetail(props: AgentDetailProps) {
                       active={agent.status === "active"}
                       invoke={actions.invoke}
                       communicationHref={`/communications/new?agent=${agent.id}`}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(team && agent.kind === "director"
+            ? [
+                {
+                  id: "team",
+                  label: "Mon Équipe",
+                  ...(team.members ? { count: team.members.length } : {}),
+                  content: (
+                    <TeamPanel
+                      director={agent}
+                      members={team.members}
+                      canManage={writable}
+                      actions={team.actions}
                     />
                   ),
                 },

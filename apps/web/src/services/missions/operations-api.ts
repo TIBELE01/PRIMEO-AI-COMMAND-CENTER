@@ -1,10 +1,13 @@
 import "server-only";
 
 import {
+  agentTaskListSchema,
   deliveryListSchema,
   missionAnalyticsSchema,
   missionIdResultSchema,
   missionScheduleListSchema,
+  missionTreeSchema,
+  orgChartSchema,
   missionTemplateListSchema,
   missionTemplateSchema,
   scheduleRunResultSchema,
@@ -88,3 +91,10 @@ export const fetchAnalytics = (query: Partial<MissionAnalyticsQuery>) =>
     schema: missionAnalyticsSchema,
     query: query as Record<string, string | number>,
   });
+
+// ------------------------------------------------------------------ Hiérarchie
+export const fetchOrgChart = () => callApi("/organization/chart", { schema: orgChartSchema });
+export const fetchAgentTasks = (agentId: string, limit = 50) =>
+  callApi(`/agents/${agentId}/tasks`, { schema: agentTaskListSchema, query: { limit } });
+export const fetchMissionTree = (missionId: string) =>
+  callApi(`/missions/${missionId}/tree`, { schema: missionTreeSchema });

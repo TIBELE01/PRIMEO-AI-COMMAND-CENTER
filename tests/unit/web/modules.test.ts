@@ -21,6 +21,7 @@ describe("configuration des modules", () => {
       "Communication Center",
       "Centre de notifications",
       "AI Directors",
+      "Organization Chart",
       "Performance Center",
       "Reports Center",
       "Alerts Center",

@@ -44,4 +44,4 @@ export const brandColors = {
 } as const;
 
 /** Tonalités partagées par les badges, alertes et indicateurs. */
-export type Tone = "neutral" | "brand" | "accent" | "success" | "warning" | "danger";
+export type Tone = "neutral" | "brand" | "accent" | "success" | "warning" | "danger" | "violet";

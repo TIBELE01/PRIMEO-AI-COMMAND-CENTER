@@ -7,6 +7,7 @@ import { moduleMetadata } from "@/config/modules";
 import { fetchAccess } from "@/services/access/api";
 import {
   addMemoryAction,
+  createAgentAction,
   addObjectiveAction,
   compactMemoryAction,
   deleteAgentAction,
@@ -25,6 +26,8 @@ import {
 import * as api from "@/services/agents/api";
 import { ApiError } from "@/services/api/client";
 import { fetchProfile } from "@/services/profile/api";
+import { fetchOrgChart } from "@/services/missions/operations-api";
+import { loadAgentTasksAction } from "@/services/missions/operations-actions";
 
 export const metadata = moduleMetadata("directors");
 
@@ -68,6 +71,7 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
     access,
     profile,
     templates,
+    orgChart,
   ] = await Promise.all([
     optional("objectifs", api.fetchObjectives(id)),
     optional("outils", api.fetchTools(id)),
@@ -80,6 +84,7 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
     optional("accès", fetchAccess()),
     optional("profil", fetchProfile()),
     optional("modèles", api.fetchTemplates()),
+    optional("organigramme", fetchOrgChart()),
   ]);
 
   return (
@@ -96,6 +101,10 @@ export default async function DirectorPage({ params }: { params: Promise<{ id: s
       canInvoke={access?.permissions.includes("agents.invoke") ?? false}
       memory={memory ? { entries: memory.items, stats: memory.stats, context } : null}
       canManage={access?.permissions.includes("agents.manage") ?? false}
+      team={{
+        members: orgChart ? orgChart.items.filter((node) => node.supervisorId === id) : null,
+        actions: { loadTasks: loadAgentTasksAction, create: createAgentAction },
+      }}
       timeZone={profile?.preferences.timeZone}
       actions={{
         update: updateAgentAction.bind(null, id),

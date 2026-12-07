@@ -1953,6 +1953,7 @@ export type Database = {
           id: string
           metadata: NonNullable<Json>
           objective: string | null
+          level: number | null
           parent_mission_id: string | null
           priority: Database["public"]["Enums"]["mission_priority"]
           progress: number
@@ -1979,6 +1980,7 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           objective?: string | null
+          level?: number | null
           parent_mission_id?: string | null
           priority?: Database["public"]["Enums"]["mission_priority"]
           progress?: number
@@ -2004,6 +2006,7 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           objective?: string | null
+          level?: number | null
           parent_mission_id?: string | null
           priority?: Database["public"]["Enums"]["mission_priority"]
           progress?: number

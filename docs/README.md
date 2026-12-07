@@ -44,6 +44,8 @@ Sécurité et garde-fous (P66–P69) : [sécurité applicative](./security.md) �
 
 Pilotage exécutif (P70–P75) — tableau de bord, rapports, rapports automatiques, performance, réunions, alertes : [`architecture/executive-center.md`](./architecture/executive-center.md).
 
+Hiérarchie PDG → Directeur Général → directeurs → sous-agents : [`architecture/hierarchy.md`](./architecture/hierarchy.md).
+
 Intégrations externes (P76–P77) — n8n, Zoho, MCP, ajout d'un connecteur : [`architecture/integrations.md`](./architecture/integrations.md).
 
 Finalisation (P78) : [guide utilisateur](./user-guide.md) · [déploiement](./deployment/deploy.md) · [démarrer une nouvelle session](./getting-started-new-session.md).

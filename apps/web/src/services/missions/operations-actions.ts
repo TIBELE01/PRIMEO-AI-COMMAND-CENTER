@@ -2,6 +2,8 @@
 
 import {
   idParamsSchema,
+  type AgentTaskList,
+  type MissionTree,
   missionDeliverableReviewSchema,
   missionDeliverableSubmitSchema,
   missionScheduleInputSchema,
@@ -216,4 +218,19 @@ export async function deleteMissionThreadCommentAction(
   commentId: string,
 ): Promise<ActionResult<null>> {
   return deleteThreadCommentAction(commentId, missionId);
+}
+
+// ------------------------------------------------------------------ Hiérarchie (lecture)
+export async function loadAgentTasksAction(agentId: string): Promise<ActionResult<AgentTaskList>> {
+  if (!validId(agentId)) return invalid("Agent invalide.");
+  return runAction("hierarchy", "Impossible de charger les tâches de cet agent.", () =>
+    api.fetchAgentTasks(agentId),
+  );
+}
+
+export async function loadMissionTreeAction(missionId: string): Promise<ActionResult<MissionTree>> {
+  if (!validId(missionId)) return invalid("Mission invalide.");
+  return runAction("hierarchy", "Impossible de charger l'arborescence de cette mission.", () =>
+    api.fetchMissionTree(missionId),
+  );
 }

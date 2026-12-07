@@ -4,6 +4,7 @@ import {
   type AttachmentRef,
   type AgentTemplateCreate,
   type DatasetName,
+  type Subordinate,
 } from "@primeo/shared";
 import type { TypedSupabaseClient } from "./clients";
 import type { Json } from "./database.types";
@@ -204,6 +205,30 @@ export interface AgentRuntimeStore {
     replyToId: number | null;
   }): Promise<{ id: number; remaining: number }>;
   getCoordination(missionId: string, agentId: string | null): Promise<RuntimeCoordination | null>;
+  // --- Hiérarchie (directeurs → sous-agents) : les règles sont portées par la base.
+  listSubordinates(agentId: string): Promise<Subordinate[]>;
+  delegateMission(input: {
+    agentId: string;
+    parentMissionId: string;
+    assigneeId: string;
+    title: string;
+    description: string | null;
+    priority: "low" | "normal" | "high" | "critical";
+    dueAt: string | null;
+  }): Promise<{ missionId: string; reference: string; level: number; assignee: string }>;
+  submitMissionResult(input: {
+    agentId: string;
+    missionId: string;
+    summary: string;
+    result: Record<string, unknown> | null;
+  }): Promise<{ missionId: string; status: string; level: number }>;
+  reviewMissionResult(input: {
+    agentId: string;
+    missionId: string;
+    decision: "approve" | "revise";
+    note: string | null;
+  }): Promise<{ missionId: string; status: string }>;
+  missionReport(input: { agentId: string; missionId: string }): Promise<Record<string, unknown>>;
   budgetStatus(): Promise<RuntimeBudgetStatus>;
   /** Interrupteur d'urgence + quotas (P67/P68) : à appeler avant un appel au modèle ou à un outil. */
   safeguardCheck(input: {
@@ -774,6 +799,39 @@ export function createAgentRuntimeStore(client: TypedSupabaseClient): AgentRunti
         p_mission_id: missionId,
         p_agent_id: agentId,
       }),
+
+    listSubordinates: async (agentId) =>
+      (
+        await callRpc<{ items: Subordinate[] }>(client, "agent_subordinates", {
+          p_agent_id: agentId,
+        })
+      ).items,
+    delegateMission: (input) =>
+      callRpc(client, "mission_delegate", {
+        p_agent_id: input.agentId,
+        p_parent: input.parentMissionId,
+        p_assignee: input.assigneeId,
+        p_title: input.title,
+        p_description: input.description,
+        p_priority: input.priority,
+        p_due_at: input.dueAt,
+      }),
+    submitMissionResult: (input) =>
+      callRpc(client, "mission_submit_result", {
+        p_agent_id: input.agentId,
+        p_mission: input.missionId,
+        p_summary: input.summary,
+        p_result: input.result,
+      }),
+    reviewMissionResult: (input) =>
+      callRpc(client, "mission_review_result", {
+        p_agent_id: input.agentId,
+        p_mission: input.missionId,
+        p_decision: input.decision,
+        p_note: input.note,
+      }),
+    missionReport: (input) =>
+      callRpc(client, "mission_report", { p_agent_id: input.agentId, p_mission: input.missionId }),
 
     budgetStatus: () => callRpc<RuntimeBudgetStatus>(client, "ai_budget_status"),
     safeguardCheck: (input) =>

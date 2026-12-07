@@ -114,6 +114,8 @@ function memoryStore(): MissionStore {
         status: assignees.length > 0 ? "pending" : "draft",
         priority: input.priority,
         progress: 0,
+        level: null,
+        parentMissionId: null,
         dueAt: input.dueAt ?? null,
         createdAt: now(),
         updatedAt: now(),

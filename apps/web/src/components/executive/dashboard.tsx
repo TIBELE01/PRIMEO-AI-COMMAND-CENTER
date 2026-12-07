@@ -117,7 +117,7 @@ export function ExecutiveDashboard({
 
   const shown = entries.filter((e) => (editing ? available(e.id) : e.visible && available(e.id)));
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-subtle">Données du {dateTime(overview.generatedAt)}</p>
         <div className="flex flex-wrap gap-2">
@@ -164,7 +164,7 @@ export function ExecutiveDashboard({
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {shown.map((entry) => {
           const index = entries.findIndex((e) => e.id === entry.id);
           return (
@@ -245,17 +245,17 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card>
+    <Card interactive className="h-full">
       <CardBody>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">{title}</h2>
           {href ? (
             <Link href={href} className="text-sm text-brand-ink underline">
               {linkLabel}
             </Link>
           ) : null}
         </div>
-        <div className="mt-3">{children}</div>
+        <div className="mt-2">{children}</div>
       </CardBody>
     </Card>
   );
@@ -273,9 +273,12 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
           {items.length === 0 ? (
             <Empty>Aucune direction.</Empty>
           ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((d) => (
-                <li key={d.id} className="rounded-md border border-line p-3">
+                <li
+                  key={d.id}
+                  className="rounded-xl bg-surface-muted p-4 transition duration-200 ease-premium hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
                   <p className="text-sm font-semibold text-ink">{d.name}</p>
                   <p className="text-xs text-subtle">
                     {d.activeAgents}/{d.agents} directeurs actifs · dernière activité{" "}

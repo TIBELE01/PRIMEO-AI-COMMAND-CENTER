@@ -11,7 +11,7 @@ export {
   type ButtonSize,
   type ButtonVariant,
 } from "./components/button";
-export { Card, CardBody, CardFooter, CardHeader } from "./components/card";
+export { CARD_LIFT, Card, CardBody, CardFooter, CardHeader } from "./components/card";
 export { Checkbox, type CheckboxProps } from "./components/checkbox";
 export {
   DropdownMenu,

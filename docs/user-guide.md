@@ -18,6 +18,13 @@ Public : le PDG. Chaque module est dans le menu latéral.
 | **Orchestration**               | File de tâches, planificateur, surveillance des agents.                                       |
 | **Administration**              | Utilisateurs, rôles, configuration, secrets.                                                  |
 
+## Organigramme, directeurs et sous-agents
+
+- **Missions stratégiques** : vous les confiez au Directeur Général. Il les découpe pour les directeurs de département, qui les répartissent à leur équipe de sous-agents. Les résultats remontent niveau par niveau (chaque responsable valide ou renvoie), puis vous recevez le rapport final dans **Validations**.
+- **Organigramme** (menu Organisation) : toute la chaîne, la disponibilité de chacun ; cliquez sur un agent pour voir ses tâches en cours, son historique et ses résultats.
+- **Mon Équipe** : sur la fiche d'un directeur, onglet qui liste ses sous-agents et permet d'en ajouter (nom, fonction précise, instructions). Un directeur ne peut confier du travail qu'à ses propres sous-agents.
+- Couleurs : violet = directeurs, bleu = sous-agents, vert = terminé, orange = en attente.
+
 ## Niveaux d'autorisation
 
 1 = l'agent agit seul ; 2 = **vous validez** avant l'action ; 3 = action humaine uniquement. Tout ce qui écrit

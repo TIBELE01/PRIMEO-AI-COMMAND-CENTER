@@ -82,6 +82,8 @@ export function MissionForm({
   const adopt = (items: AgentSuggestion[]) => {
     const merged = [...assignments];
     for (const item of items) {
+      // Seuls les agents proposés dans la liste peuvent être retenus (ex. : le Directeur Général seul).
+      if (!agents.some((agent) => agent.id === item.agentId)) continue;
       if (!merged.some((entry) => entry.agentId === item.agentId))
         merged.push({ agentId: item.agentId, role: item.suggestedRole });
     }

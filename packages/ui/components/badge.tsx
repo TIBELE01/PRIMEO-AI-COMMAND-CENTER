@@ -9,6 +9,7 @@ const tones: Record<Tone, string> = {
   success: "bg-success-soft text-success-ink ring-success/30",
   warning: "bg-warning-soft text-warning-ink ring-warning/30",
   danger: "bg-danger-soft text-danger-ink ring-danger/30",
+  violet: "bg-violet-soft text-violet-ink ring-violet/30",
 };
 
 const dots: Record<Tone, string> = {
@@ -18,6 +19,7 @@ const dots: Record<Tone, string> = {
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-danger",
+  violet: "bg-violet",
 };
 
 /** Étiquette de statut (mission, validation, priorité…). */

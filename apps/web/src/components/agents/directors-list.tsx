@@ -198,8 +198,8 @@ export function DirectorsList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Agents actifs" value={totals.active} />
         <StatCard label="Missions en cours" value={totals.missions} />
         <StatCard label="Missions terminées (30 j)" value={totals.done} />
@@ -333,9 +333,9 @@ export function DirectorsList({
           )}
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
           {visible.map((agent) => (
-            <li key={agent.id}>
+            <li key={agent.id} className="h-full">
               <AgentCard
                 agent={agent}
                 canManage={canManage}
@@ -362,6 +362,7 @@ function AgentCard({
   onStatus: (status: "active" | "paused") => void;
 }) {
   const { indicators } = agent;
+  const [open, setOpen] = useState(false);
   const stats: { label: string; value: string }[] = [
     { label: "En cours", value: String(indicators.activeMissions) },
     { label: "Terminées 30 j", value: String(indicators.completed30d) },
@@ -369,51 +370,61 @@ function AgentCard({
     { label: "Coût du mois", value: formatUsd(indicators.costMonthUsd) },
   ];
   return (
-    <Card>
-      <article aria-label={agent.displayName} className="flex h-full flex-col gap-4 p-5">
-        <header className="flex items-start gap-3">
+    <Card interactive className="h-full">
+      <article aria-label={agent.displayName} className="flex h-full flex-col gap-5 p-6">
+        <header className="flex items-start gap-4">
           <Avatar name={agent.displayName} size="lg" />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-semibold text-ink">
+            <h3 className="truncate text-lg font-semibold tracking-tight text-ink">
               <Link href={`/directors/${agent.id}`} className="hover:underline">
                 {agent.displayName}
               </Link>
             </h3>
             <p className="truncate text-sm text-muted">{agent.title}</p>
-            <p className="truncate text-xs text-subtle">
-              {agent.departmentName ?? "—"} · {AGENT_KIND_LABELS[agent.kind]}
-            </p>
           </div>
+        </header>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={agent.kind === "director" ? "violet" : "brand"}>
+            {AGENT_KIND_LABELS[agent.kind]}
+          </Badge>
           <Badge tone={STATUS_TONE[agent.status]} dot>
             {AGENT_STATUS_LABELS[agent.status]}
           </Badge>
-        </header>
+          {indicators.activeMissions > 0 ? (
+            <Badge tone="warning">{indicators.activeMissions} en cours</Badge>
+          ) : null}
+          <span className="truncate text-xs text-subtle">{agent.departmentName ?? "—"}</span>
+        </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label}>
-              <dt className="text-xs text-muted">{stat.label}</dt>
-              <dd className="tabular text-lg font-semibold text-ink">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          <span>Autonomie : {AUTONOMY_LABELS[agent.autonomyLevel].label}</span>
-          <span>{indicators.objectivesActive} objectif(s) actif(s)</span>
-          <span>
-            {indicators.lastActivityAt ? (
-              <>
-                Actif{" "}
-                <time dateTime={indicators.lastActivityAt} suppressHydrationWarning>
-                  {formatRelativeTime(indicators.lastActivityAt)}
-                </time>
-              </>
-            ) : (
-              "Aucune activité"
-            )}
-          </span>
-        </p>
+        {open ? (
+          <div className="flex flex-col gap-4 rounded-lg bg-surface-muted p-4">
+            <dl className="grid grid-cols-2 gap-4">
+              {stats.map((stat) => (
+                <div key={stat.label}>
+                  <dt className="text-xs text-muted">{stat.label}</dt>
+                  <dd className="tabular text-lg font-semibold text-ink">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              <span>Autonomie : {AUTONOMY_LABELS[agent.autonomyLevel].label}</span>
+              <span>{indicators.objectivesActive} objectif(s) actif(s)</span>
+              <span>
+                {indicators.lastActivityAt ? (
+                  <>
+                    Actif{" "}
+                    <time dateTime={indicators.lastActivityAt} suppressHydrationWarning>
+                      {formatRelativeTime(indicators.lastActivityAt)}
+                    </time>
+                  </>
+                ) : (
+                  "Aucune activité"
+                )}
+              </span>
+            </p>
+          </div>
+        ) : null}
 
         <footer className="mt-auto flex flex-wrap items-center gap-2">
           <Link
@@ -423,6 +434,14 @@ function AgentCard({
             <Icon name="chevron-right" className="h-4 w-4" />
             Ouvrir la fiche
           </Link>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? "Masquer les détails" : "Détails"}
+          </Button>
           {canManage && agent.status === "active" ? (
             <Button size="sm" variant="ghost" loading={busy} onClick={() => onStatus("paused")}>
               Mettre en pause

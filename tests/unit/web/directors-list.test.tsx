@@ -118,7 +118,8 @@ describe("filtrage et tri (fonctions pures)", () => {
 });
 
 describe("liste des directeurs", () => {
-  it("affiche les directeurs actifs et en pause, avec leurs indicateurs, sans retirés ni sous-agents", () => {
+  it("affiche les directeurs actifs et en pause, avec leurs indicateurs (au clic sur « Détails »), sans retirés ni sous-agents", async () => {
+    const user = userEvent.setup();
     wrap(
       <DirectorsList initialAgents={all} departments={departments} canManage actions={actions()} />,
     );
@@ -129,6 +130,8 @@ describe("liste des directeurs", () => {
     const card = within(screen.getByRole("article", { name: "Léa Marchand" }));
     expect(card.getByText("Actif")).toBeTruthy();
     expect(card.getByText("Directrice commerciale IA")).toBeTruthy();
+    expect(card.queryByText("Terminées 30 j")).toBeNull();
+    await user.click(card.getByRole("button", { name: "Détails" }));
     expect(card.getByText("En cours").nextSibling?.textContent).toBe("3");
     expect(screen.getByText("2 résultats")).toBeTruthy();
   });

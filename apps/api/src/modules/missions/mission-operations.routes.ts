@@ -1,6 +1,7 @@
 import { describeBlock, type OutputGuard } from "@primeo/agent-system";
 import type { MissionOperationsStore } from "@primeo/integrations/supabase";
 import {
+  agentTaskListSchema,
   AppError,
   deliveryListQuerySchema,
   deliveryListSchema,
@@ -13,6 +14,8 @@ import {
   missionScheduleEnabledSchema,
   missionScheduleInputSchema,
   missionScheduleListSchema,
+  missionTreeSchema,
+  orgChartSchema,
   missionTemplateFromMissionSchema,
   missionTemplateInputSchema,
   missionTemplateLaunchSchema,
@@ -49,6 +52,59 @@ export const registerMissionOperationsRoutes: ApiModule<{
       });
     return template;
   };
+
+  // ------------------------------------------------------------------ Hiérarchie
+  app.get(
+    "/organization/chart",
+    {
+      onRequest: guard("agents.read"),
+      schema: {
+        tags,
+        summary: "Organigramme des agents",
+        description:
+          "Directeur Général, directeurs de département et sous-agents, avec disponibilité et charge. À plat : le client assemble l'arbre.",
+        security,
+        response: { 200: orgChartSchema, ...privateErrorResponses() },
+      },
+    },
+    async (request) => storeOf(request.currentUser!).orgChart(),
+  );
+
+  app.get(
+    "/agents/:id/tasks",
+    {
+      onRequest: guard("agents.read"),
+      schema: {
+        tags,
+        summary: "Tâches d'un agent",
+        description:
+          "Tâches en cours, historique et résultats remis par l'agent (les plus récentes d'abord).",
+        security,
+        params: idParamsSchema,
+        querystring: z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) }),
+        response: { 200: agentTaskListSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) =>
+      storeOf(request.currentUser!).agentTasks(request.params.id, request.query.limit),
+  );
+
+  app.get(
+    "/missions/:id/tree",
+    {
+      onRequest: guard("missions.read"),
+      schema: {
+        tags,
+        summary: "Arborescence d'une mission",
+        description:
+          "La mission et toutes ses sous-missions (niveaux 1 à 3), avec statut, avancement et résultat remis.",
+        security,
+        params: idParamsSchema,
+        response: { 200: missionTreeSchema, ...privateErrorResponses(400) },
+      },
+    },
+    async (request) => storeOf(request.currentUser!).missionTree(request.params.id),
+  );
 
   // ------------------------------------------------------------------ Livrables
   app.get(

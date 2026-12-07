@@ -273,6 +273,9 @@ export const missionSummarySchema = z
     status: missionStatusSchema,
     priority: missionPrioritySchema,
     progress: z.number().int().min(0).max(100),
+    /** Niveau de la pyramide (1 stratégique, 2 direction, 3 opérationnelle) ; absent = mission libre. */
+    level: z.number().int().min(1).max(3).nullable().default(null),
+    parentMissionId: z.uuid().nullable().default(null),
     dueAt: isoDateTime.nullable(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,

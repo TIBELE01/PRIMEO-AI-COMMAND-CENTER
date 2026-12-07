@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "@primeo/ai-engine";
-import type { AutonomyLevel, MemoryCreate } from "@primeo/shared";
+import type { AutonomyLevel, MemoryCreate, Subordinate } from "@primeo/shared";
 import type { z } from "zod";
 
 /** Ce qu'un outil sait de l'appel en cours. */
@@ -132,6 +132,30 @@ export interface ToolServices {
     content: string;
     replyToId: number | null;
   }): Promise<{ id: number; remaining: number }>;
+  // --- Hiérarchie : directeurs et sous-agents ----------------------------------------------
+  listSubordinates?(agentId: string): Promise<Subordinate[]>;
+  delegateMission?(input: {
+    agentId: string;
+    parentMissionId: string;
+    assigneeId: string;
+    title: string;
+    description: string | null;
+    priority: "low" | "normal" | "high" | "critical";
+    dueAt: string | null;
+  }): Promise<{ missionId: string; reference: string; level: number; assignee: string }>;
+  submitMissionResult?(input: {
+    agentId: string;
+    missionId: string;
+    summary: string;
+    result: Record<string, unknown> | null;
+  }): Promise<{ missionId: string; status: string; level: number }>;
+  reviewMissionResult?(input: {
+    agentId: string;
+    missionId: string;
+    decision: "approve" | "revise";
+    note: string | null;
+  }): Promise<{ missionId: string; status: string }>;
+  missionReport?(input: { agentId: string; missionId: string }): Promise<Record<string, unknown>>;
   // --- Intégrations externes (P76–P77) ------------------------------------------------------
   /** Catalogue des workflows n8n activés. */
   listWorkflows?(): Promise<

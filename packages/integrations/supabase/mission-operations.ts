@@ -1,6 +1,12 @@
 import {
+  agentTaskListSchema,
   describeSchedule,
   missionAnalyticsSchema,
+  missionTreeSchema,
+  orgChartSchema,
+  type AgentTaskList,
+  type MissionTree,
+  type OrgChart,
   type DeliveryItem,
   type DeliveryList,
   type DeliveryListQuery,
@@ -17,6 +23,7 @@ import {
 } from "@primeo/shared";
 import type { TypedSupabaseClient } from "./clients";
 import type { Json } from "./database.types";
+import { callRpc } from "./agent-runtime";
 import { unwrap } from "./query";
 
 /**
@@ -24,6 +31,11 @@ import { unwrap } from "./query";
  * Lecture sous RLS (`missions.read`) ; écriture par les fonctions SQL gardées par `missions.manage`.
  */
 export interface MissionOperationsStore {
+  /** Hiérarchie : organigramme, tâches d'un agent, arbre d'une mission (PDG → DG → directeurs → sous-agents). */
+  orgChart(): Promise<OrgChart>;
+  agentTasks(agentId: string, limit: number): Promise<AgentTaskList>;
+  missionTree(rootId: string): Promise<MissionTree>;
+
   listDeliveries(query: DeliveryListQuery): Promise<DeliveryList>;
   submitDeliverable(missionId: string, input: MissionDeliverableSubmit): Promise<string>;
   reviewDeliverable(id: string, review: MissionDeliverableReview): Promise<void>;
@@ -373,6 +385,20 @@ export function createMissionOperationsStore(client: TypedSupabaseClient): Missi
 
     async deleteComment(id) {
       unwrap(await client.rpc("mission_comment_delete", { p_id: id }));
+    },
+
+    async orgChart() {
+      return orgChartSchema.parse(await callRpc(client, "org_chart"));
+    },
+
+    async agentTasks(agentId, limit) {
+      return agentTaskListSchema.parse(
+        await callRpc(client, "agent_tasks", { p_agent_id: agentId, p_limit: limit }),
+      );
+    },
+
+    async missionTree(rootId) {
+      return missionTreeSchema.parse(await callRpc(client, "mission_tree", { p_root: rootId }));
     },
 
     async analytics(query) {

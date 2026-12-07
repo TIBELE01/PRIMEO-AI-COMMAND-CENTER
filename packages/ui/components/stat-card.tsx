@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../utilities";
+import { CARD_LIFT } from "./card";
 import { Icon } from "./icons";
 
 export interface StatTrend {
@@ -34,7 +35,12 @@ export function StatCard({
   }[sentiment];
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5 shadow-sm">
+    <div
+      className={cx(
+        "flex flex-col gap-3 rounded-xl border border-line/80 bg-surface p-6 shadow-card",
+        CARD_LIFT,
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-muted">{label}</p>
         {icon ? <span className="text-subtle">{icon}</span> : null}

@@ -75,7 +75,7 @@ export function CommandCenterLayout({
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10 lg:px-8"
+                className="flex-1 px-4 py-8 outline-none sm:px-8 sm:py-12 lg:px-12"
               >
                 <div className="mx-auto w-full max-w-6xl">{children}</div>
               </main>

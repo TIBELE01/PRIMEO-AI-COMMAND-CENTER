@@ -15,6 +15,8 @@ export interface MissionView {
   status: string;
   priority: string;
   dueAt: string | null;
+  /** Niveau hiérarchique (1 stratégique, 2 direction, 3 opérationnelle) ; null = mission libre. */
+  level?: number | null;
   assignees: { agentId: string; role: "lead" | "contributor" | "reviewer" }[];
 }
 
