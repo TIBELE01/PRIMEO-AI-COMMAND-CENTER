@@ -14,10 +14,10 @@
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
-    "@fastify/helmet": "13.2.0",
+    "@fastify/helmet": "13.2.1",
     "@fastify/multipart": "10.1.9",
     "@fastify/rate-limit": "11.3.0",
-    "@fastify/swagger": "9.7.0",
+    "@fastify/swagger": "9.9.6",
     "@primeo/agent-system": "workspace:*",
     "@primeo/ai-engine": "workspace:*",
     "@primeo/integrations": "workspace:*",
@@ -26,7 +26,7 @@
     "@primeo/shared": "workspace:*",
     "fastify": "5.12.8",
     "fastify-type-provider-zod": "7.0.0",
-    "jose": "6.2.18",
+    "jose": "6.3.1",
     "openapi-types": "12.1.3",
     "zod": "4.6.7"
   },
