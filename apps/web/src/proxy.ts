@@ -51,8 +51,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Toutes les routes sauf les ressources statiques.
+  // Toutes les routes sauf les ressources statiques et les fichiers PWA publics.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

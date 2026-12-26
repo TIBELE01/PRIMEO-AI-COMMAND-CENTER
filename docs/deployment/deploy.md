@@ -8,6 +8,8 @@
 | `apps/api` (Fastify + exécuteur de jobs intégré) | Render web service `api-primeo-ai-center`  | idem                                          |
 | Base de données, Auth, Storage                   | Supabase (projet dédié)                    | **migrations manuelles, avant le push**       |
 | n8n                                              | instance au choix du PDG (hors dépôt)      | voir `integrations/n8n/README.md`             |
+| Primeo Link (connecteur OpenCode ↔ 24 agents)    | Termux du fondateur (HTTPS sortant seul)   | voir [`primeo-link.md`](primeo-link.md)       |
+| Domaine public de la PWA                         | Cloudflare → `command.primeo.ci`           | voir [`primeo-link.md`](primeo-link.md)       |
 
 ## Règle d'or : migration AVANT code
 
@@ -41,4 +43,4 @@ additives ; ne pas les annuler à la main sans sauvegarde (voir `infrastructure/
 
 ## Après déploiement
 
-Se connecter, ouvrir `/integrations` et `/executive` ; vérifier que `/health/ready` répond 200.
+Se connecter, ouvrir `/integrations` et `/executive` ; vérifier que `/health/ready` répond 200. Ouvrir `/team` (Équipe IA) et `/approvals` : si Primeo Link n'est pas encore appairé, générer un jeton dans `/team` puis suivre [`primeo-link.md`](primeo-link.md). La migration `20261128000100_opencode_bridge.sql` doit avoir été appliquée avant le push, et `SUPABASE_SECRET_KEY` être définie côté API.

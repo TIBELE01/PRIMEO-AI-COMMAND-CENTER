@@ -39,6 +39,8 @@ describe("autorisations : jamais côté client uniquement", () => {
       {
         verifyAccessToken: auth.verifyAccessToken,
         loadUserProfile: auth.loadUserProfile,
+        // Aucun jeton connecteur valide dans ce test : les routes Primeo Link répondent 401.
+        opencodeStore: { authenticateConnector: async () => null } as never,
         abuseLimits: {
           generalPerMinute: 1e9,
           sensitivePerMinute: 1e9,

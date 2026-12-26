@@ -1,0 +1,81 @@
+# =============================================================================
+# Primeo AI Command Center — Render Blueprint (offres gratuites uniquement)
+# -----------------------------------------------------------------------------
+# Deux services web :
+#   - primeo-command-center  : PWA Next.js (apps/web)
+#   - api-primeo-ai-center   : API Fastify (apps/api)
+#
+# Le connecteur « Primeo Link » ne tourne PAS sur Render : il s'exécute sur le
+# Termux du fondateur et ne fait que des appels HTTPS SORTANTS vers l'API.
+#
+# Règle d'or : appliquer les migrations Supabase AVANT de pousser le code.
+# Variables marquées `sync: false` : à renseigner dans Render (jamais dans Git).
+# =============================================================================
+services:
+  - type: web
+    name: primeo-command-center
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /login
+    buildCommand: corepack enable && corepack pnpm install --frozen-lockfile && corepack pnpm --filter @primeo/web build
+    startCommand: corepack pnpm --filter @primeo/web start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Domaine public de la PWA (Cloudflare → Render), voir docs/deployment/primeo-link.md
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://command.primeo.ci
+      # URL publique de l'API (service Render ci-dessous ou domaine personnalisé)
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api-primeo-ai-center.onrender.com
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+
+  - type: web
+    name: api-primeo-ai-center
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health
+    buildCommand: corepack enable && corepack pnpm install --frozen-lockfile && corepack pnpm --filter @primeo/api build
+    startCommand: corepack pnpm --filter @primeo/api start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # En conteneur/Render, l'API doit écouter sur toutes les interfaces.
+      - key: API_HOST
+        value: 0.0.0.0
+      # Origine autorisée par le CORS (la PWA)
+      - key: APP_URL
+        value: https://command.primeo.ci
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # Clé de service : indispensable au pont Primeo Link (tables opencode_*, team_*)
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Chiffrement du coffre de secrets — à sauvegarder hors Render
+      - key: SECRETS_ENCRYPTION_KEY
+        sync: false
+      - key: SECRETS_ENCRYPTION_KEY_VERSION
+        value: 1
+      # Connexion directe PostgreSQL (outillage uniquement)
+      - key: DATABASE_URL
+        sync: false
+      # Facultatives : fonctionnalités IA / voix / automatisations
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false

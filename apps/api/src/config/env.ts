@@ -45,7 +45,8 @@ export function parseApiEnv(source: Record<string, string | undefined> = process
     NODE_ENV: env.NODE_ENV ?? "development",
     LOG_LEVEL: env.LOG_LEVEL ?? "info",
     API_HOST: env.API_HOST ?? "127.0.0.1",
-    API_PORT: env.API_PORT ?? 4000,
+    // Render (et la plupart des hébergeurs) impose le port via PORT : il est prioritaire.
+    API_PORT: env.PORT ?? env.API_PORT ?? 4000,
     APP_URL: env.APP_URL ?? "http://localhost:3000",
     // Variables obligatoires pour l'API : leur présence est garantie par loadEnvironment.
     SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL!,

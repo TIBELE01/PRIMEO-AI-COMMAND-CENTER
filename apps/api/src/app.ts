@@ -40,9 +40,11 @@ import {
   createSafeguardsStore,
   createConnectorJobStore,
   createConnectorStore,
+  createOpenCodeStore,
   createServiceClient,
   createUserClient,
   type NotificationReader,
+  type OpenCodeStore,
 } from "@primeo/integrations/supabase";
 import { createIntegrationToolServices, type IntegrationConfig } from "@primeo/orchestration";
 import { createAuthenticationGuard } from "./guards/authenticate";
@@ -118,6 +120,8 @@ import {
 } from "./modules/integrations/integrations.routes";
 import { buildIntegrationConfig, createVaultFromEnv } from "./config/integrations";
 import { registerNotificationRoutes } from "./modules/notifications/notifications.routes";
+import { registerOpenCodeRoutes } from "./modules/opencode/opencode.routes";
+import { registerConnectorRoutes } from "./modules/opencode/connector.routes";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -192,6 +196,8 @@ export interface AppDependencies {
   errorReporter: ErrorReporter;
   /** Seuils anti-abus (tests). */
   abuseLimits?: Partial<AbuseOptions>;
+  /** Pont Primeo Link (OpenCode) ; `null` le désactive ; par défaut créé si la clé de service existe. */
+  opencodeStore?: OpenCodeStore | null;
 }
 
 /**
@@ -223,6 +229,12 @@ export async function buildApp(
   const serviceClient = env.SUPABASE_SECRET_KEY
     ? createServiceClient({ url: env.SUPABASE_URL, secretKey: env.SUPABASE_SECRET_KEY })
     : null;
+  const opencodeStore =
+    overrides.opencodeStore !== undefined
+      ? overrides.opencodeStore
+      : serviceClient
+        ? createOpenCodeStore(serviceClient)
+        : null;
   const userClient = (accessToken: string) =>
     createUserClient({
       url: env.SUPABASE_URL,
@@ -483,6 +495,8 @@ export async function buildApp(
     voice: dependencies.voice,
     defaultVoiceId: env.ELEVENLABS_VOICE_ID,
   });
+  registerOpenCodeRoutes(typed, context, { store: opencodeStore });
+  registerConnectorRoutes(typed, context, { store: opencodeStore });
   registerOpenApiRoute(typed, context);
 
   return app;

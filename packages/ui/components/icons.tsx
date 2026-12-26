@@ -130,6 +130,16 @@ const PATHS = {
   "arrow-up": <path d="M12 19V5M5 12l7-7 7 7" />,
   "arrow-down": <path d="M12 5v14M19 12l-7 7-7-7" />,
   minus: <path d="M5 12h14" />,
+  team: (
+    <>
+      <rect x="7" y="8" width="10" height="8" rx="2" />
+      <path d="M12 4v4M9 16v4M15 16v4M3 12h4M17 12h4" />
+      <circle cx="12" cy="3" r="1" />
+      <circle cx="12" cy="21" r="1" />
+      <circle cx="3" cy="12" r="1" />
+      <circle cx="21" cy="12" r="1" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

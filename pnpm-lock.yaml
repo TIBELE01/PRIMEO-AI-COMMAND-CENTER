@@ -157,6 +157,28 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
+  apps/connector:
+    dependencies:
+      '@primeo/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@primeo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+    devDependencies:
+      pino-pretty:
+        specifier: 13.2.0
+        version: 13.2.0
+      tsup:
+        specifier: 9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
   apps/web:
     dependencies:
       '@fontsource-variable/inter':

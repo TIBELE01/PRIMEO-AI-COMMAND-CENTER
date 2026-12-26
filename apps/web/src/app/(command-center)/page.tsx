@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiStatus } from "@/components/api-status";
 import { ExecutiveDashboard } from "@/components/executive/dashboard";
+import { TeamOverview } from "@/components/team/team-overview";
 import { fetchApiHealth, fetchCurrentUserFromApi } from "@/services/api-client";
 import { getCurrentUser } from "@/services/auth/current-user";
 import {
@@ -11,6 +12,7 @@ import {
   saveDashboardLayoutAction,
 } from "@/services/executive/actions";
 import { fetchDashboardLayout, fetchOverview } from "@/services/executive/api";
+import { fetchTeamOverview } from "@/services/opencode/api";
 import { createSupabaseServerClient } from "@/services/supabase/server";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -22,7 +24,7 @@ export default async function HomePage() {
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getSession();
-  const [health, apiUser, overview, layout] = await Promise.all([
+  const [health, apiUser, overview, layout, teamOverview] = await Promise.all([
     fetchApiHealth(),
     data.session ? fetchCurrentUserFromApi(data.session.access_token) : Promise.resolve(null),
     fetchOverview().catch((error: unknown) => {
@@ -34,6 +36,13 @@ export default async function HomePage() {
     fetchDashboardLayout()
       .then((result) => result.layout)
       .catch(() => null),
+    fetchTeamOverview().catch((error: unknown) => {
+      // Droit absent ou API momentanément indisponible : le bloc Équipe IA reste masqué.
+      console.warn("[dashboard] vue équipe IA indisponible", {
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }),
   ]);
 
   return (
@@ -61,6 +70,8 @@ export default async function HomePage() {
           </Link>
         </Alert>
       )}
+
+      {teamOverview ? <TeamOverview overview={teamOverview} compact /> : null}
 
       <Card aria-label="État du système">
         <CardHeader

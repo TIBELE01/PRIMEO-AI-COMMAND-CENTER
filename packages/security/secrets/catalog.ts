@@ -1,7 +1,7 @@
 import { z } from "zod";
 import * as f from "./formats";
 
-export type ServiceName = "web" | "api" | "workers" | "tests";
+export type ServiceName = "web" | "api" | "workers" | "connector" | "tests";
 
 /**
  * Exigence d'une variable :
@@ -82,11 +82,19 @@ export const ENVIRONMENT_CATALOG = {
   }),
   API_PORT: v({
     group: "Application",
-    description: "Port d'écoute de l'API.",
+    description: "Port d'écoute de l'API. Défaut : 4000.",
     visibility: "public",
     usedBy: { api: "optional" },
     schema: f.port,
     default: "4000",
+  }),
+  PORT: v({
+    group: "Application",
+    description:
+      "Port fourni par l'hébergeur (Render) : prioritaire sur API_PORT quand il est défini.",
+    visibility: "public",
+    usedBy: { api: "optional" },
+    schema: f.port,
   }),
 
   // --- Supabase ------------------------------------------------------------------
@@ -247,6 +255,57 @@ export const ENVIRONMENT_CATALOG = {
     usedBy: { api: "optional" },
     schema: f.elevenLabsVoiceId,
     default: "21m00Tcm4TlvDq8ikWAM",
+  }),
+
+  // --- Primeo Link (connecteur Termux ↔ OpenCode) ---------------------------------
+  PRIMEO_API_URL: v({
+    group: "Primeo Link",
+    description:
+      "Adresse de l'API du Command Center appelée par le connecteur (https en production).",
+    visibility: "public",
+    usedBy: { connector: "optional" },
+    schema: f.anyUrl,
+    default: "http://localhost:4000",
+  }),
+  PRIMEO_CONNECTOR_TOKEN: v({
+    group: "Primeo Link",
+    description:
+      "Jeton du connecteur Primeo Link (fourni une seule fois par l'API lors de sa création). Obligatoire pour le connecteur.",
+    visibility: "secret",
+    usedBy: { connector: "required" },
+    schema: f.opaqueToken(32),
+  }),
+  PRIMEO_CONNECTOR_NAME: v({
+    group: "Primeo Link",
+    description: "Nom du connecteur déclaré dans le Command Center. Défaut : termux.",
+    visibility: "public",
+    usedBy: { connector: "optional" },
+    schema: z.string().trim().min(1).max(80),
+    default: "termux",
+  }),
+  PRIMEO_TEAM_DIR: v({
+    group: "Primeo Link",
+    description:
+      "Dossier local du dépôt primeo-ai-team (workspace, décisions, demandes). Défaut : ~/primeo-ai-team.",
+    visibility: "public",
+    usedBy: { connector: "optional" },
+    schema: z.string().trim().min(1),
+  }),
+  OPENCODE_SERVER_URL: v({
+    group: "Primeo Link",
+    description:
+      "Adresse locale de l'API OpenCode (loopback uniquement). Découverte automatique via « opencode service status » si absente.",
+    visibility: "public",
+    usedBy: { connector: "optional" },
+    schema: f.anyUrl,
+  }),
+  OPENCODE_SERVER_PASSWORD: v({
+    group: "Primeo Link",
+    description:
+      "Mot de passe du service OpenCode local (lu dans ~/.config/opencode/service.json s'il est absent).",
+    visibility: "secret",
+    usedBy: { connector: "optional" },
+    schema: z.string().min(1),
   }),
 
   // --- Tests ----------------------------------------------------------------------

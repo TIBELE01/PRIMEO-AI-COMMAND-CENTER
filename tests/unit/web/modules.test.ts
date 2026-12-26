@@ -19,6 +19,7 @@ describe("configuration des modules", () => {
       "Mission Control",
       "Approval Center",
       "Communication Center",
+      "AI Team",
       "Centre de notifications",
       "AI Directors",
       "Organization Chart",

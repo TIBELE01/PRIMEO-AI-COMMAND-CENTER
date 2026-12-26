@@ -29,3 +29,4 @@ export * from "./schemas/safeguards";
 export * from "./schemas/executive";
 export * from "./schemas/integrations";
 export * from "./schemas/hierarchy";
+export * from "./schemas/opencode";

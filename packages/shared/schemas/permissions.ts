@@ -155,6 +155,16 @@ export const PERMISSION_DEFINITIONS = [
     category: "Intégrations",
     label: "Déclarer les workflows et serveurs MCP, lancer et tester les connecteurs",
   },
+  {
+    code: "opencode.read",
+    category: "Équipe IA",
+    label: "Consulter l'équipe OpenCode, les conversations, missions et validations",
+  },
+  {
+    code: "opencode.manage",
+    category: "Équipe IA",
+    label: "Dialoguer avec les agents, décider des validations et gérer Primeo Link",
+  },
 ] as const;
 
 export const PERMISSION_CODES = PERMISSION_DEFINITIONS.map((definition) => definition.code);

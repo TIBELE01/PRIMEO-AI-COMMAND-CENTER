@@ -115,5 +115,15 @@ export const API_TAGS = [
     description:
       "Messages vocaux (transcription) et lecture des réponses à voix haute (ElevenLabs).",
   },
+  {
+    name: "Équipe IA",
+    description:
+      "Équipe OpenCode (24 agents), conversation directe avec chaque agent, validations de primeo-ai-team et permissions d'outils via Primeo Link.",
+  },
+  {
+    name: "Primeo Link",
+    description:
+      "Connecteur sortant Termux ↔ OpenCode : battement, file de commandes, synchronisation des agents et des données de travail.",
+  },
   { name: "Supervision", description: "Remontée des erreurs du navigateur." },
 ] as const;

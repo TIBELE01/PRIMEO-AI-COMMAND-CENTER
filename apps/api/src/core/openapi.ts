@@ -24,6 +24,13 @@ export async function registerOpenApi(app: FastifyInstance): Promise<void> {
       components: {
         securitySchemes: {
           bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+          connectorBearerAuth: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "prl_…",
+            description:
+              "Jeton propre au connecteur Primeo Link (haché SHA-256 en base), distinct des sessions du fondateur.",
+          },
         },
       },
     },

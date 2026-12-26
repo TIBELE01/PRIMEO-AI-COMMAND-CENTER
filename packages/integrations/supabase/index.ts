@@ -76,3 +76,13 @@ export {
   type ConnectorJobStore,
   type WorkflowRunBegin,
 } from "./connectors";
+export {
+  CONNECTOR_ONLINE_MS,
+  HEARTBEAT_SECONDS,
+  POLL_SECONDS,
+  SYNC_SECONDS,
+  createOpenCodeStore,
+  hashConnectorToken,
+  type ConnectorIdentity,
+  type OpenCodeStore,
+} from "./opencode";
