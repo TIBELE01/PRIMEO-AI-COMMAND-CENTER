@@ -34,7 +34,7 @@ export function Alert({
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cx(
-        "flex gap-3 rounded-md border px-3.5 py-3 text-sm leading-relaxed",
+        "flex gap-3 rounded-xl border px-4 py-2.5 text-sm leading-relaxed",
         tones[tone],
       )}
     >
@@ -42,9 +42,9 @@ export function Alert({
         aria-hidden
         className={cx("mt-0.5 w-1 shrink-0 self-stretch rounded-full", bars[tone])}
       />
-      <div className="flex flex-col gap-0.5">
-        {title ? <p className="font-semibold">{title}</p> : null}
-        <div>{children}</div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {title ? <p className="text-[13px] font-semibold">{title}</p> : null}
+        <div className="min-w-0 break-words">{children}</div>
       </div>
     </div>
   );

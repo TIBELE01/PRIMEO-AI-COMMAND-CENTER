@@ -32,7 +32,7 @@ export default async function ValidationPage({
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Mission Control"
         title="Validation des livrables"

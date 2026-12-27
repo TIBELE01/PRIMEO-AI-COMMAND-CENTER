@@ -25,7 +25,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     }),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader eyebrow="Orchestration" title="Détail du traitement" />
       {detail ? (
         <JobDetail

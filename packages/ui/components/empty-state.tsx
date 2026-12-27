@@ -31,16 +31,18 @@ export function EmptyState({
   } as const;
 
   return (
-    <div className={cx("flex flex-col items-center gap-4 px-6 py-12 text-center", className)}>
+    <div className={cx("flex flex-col items-center gap-3 px-5 py-9 text-center", className)}>
       <span
         aria-hidden
-        className={cx("flex h-12 w-12 items-center justify-center rounded-full", tones[tone])}
+        className={cx("flex h-12 w-12 items-center justify-center rounded-2xl", tones[tone])}
       >
         <Icon name={icon} className="h-6 w-6" />
       </span>
-      <div className="flex max-w-md flex-col gap-1.5">
-        <Heading className="text-base font-semibold tracking-tight text-ink">{title}</Heading>
-        {description ? <p className="text-sm leading-relaxed text-muted">{description}</p> : null}
+      <div className="flex max-w-sm flex-col gap-1">
+        <Heading className="text-[15px] font-semibold tracking-tight text-ink">{title}</Heading>
+        {description ? (
+          <p className="text-[13px] leading-relaxed text-muted">{description}</p>
+        ) : null}
       </div>
       {children}
       {actions ? (

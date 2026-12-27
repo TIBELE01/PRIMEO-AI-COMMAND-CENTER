@@ -40,7 +40,7 @@ export default async function RecurringPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Mission Control"
         title="Missions récurrentes"

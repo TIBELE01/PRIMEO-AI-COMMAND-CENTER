@@ -52,15 +52,16 @@
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
 
-  /* --- Ombres (multi-couches, discrètes) ------------------------------------ */
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.08);
-  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 12px 24px -6px rgb(16 24 40 / 0.12);
-  --shadow-lg: 0 8px 16px -6px rgb(16 24 40 / 0.1), 0 24px 48px -12px rgb(16 24 40 / 0.18);
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 16px -4px rgb(16 24 40 / 0.08);
-  --shadow-card-hover: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 16px 32px -8px rgb(16 24 40 / 0.16);
-  --shadow-brand: 0 10px 28px -8px rgb(16 86 224 / 0.45);
+  /* --- Ombres (multi-couches, très discrètes : « Premium Executive ») -------- */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-md: 0 4px 10px -3px rgb(16 24 40 / 0.07), 0 12px 28px -10px rgb(16 24 40 / 0.1);
+  --shadow-lg: 0 10px 20px -8px rgb(16 24 40 / 0.08), 0 28px 56px -16px rgb(16 24 40 / 0.16);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.03), 0 8px 24px -12px rgb(16 24 40 / 0.1);
+  --shadow-card-hover: 0 4px 10px -4px rgb(16 24 40 / 0.07), 0 20px 40px -16px rgb(16 24 40 / 0.16);
+  --shadow-brand: 0 10px 24px -10px rgb(0 85 255 / 0.5);
 
   /* --- Animation ------------------------------------------------------------ */
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,18 +102,18 @@
 
 :root {
   color-scheme: light;
-  --pm-canvas: #f1f4f9;
+  --pm-canvas: #f2f5fa;
   --pm-surface: #ffffff;
-  --pm-surface-muted: #f8fafc;
-  --pm-line: #e6eaf2;
-  --pm-line-strong: #d3dae6;
-  --pm-ink: #0f1729;
+  --pm-surface-muted: #f7f9fd;
+  --pm-line: #e7ecf4;
+  --pm-line-strong: #d5ddea;
+  --pm-ink: #0f172a;
   --pm-muted: #475569;
-  --pm-subtle: #64748b;
-  --pm-brand: #1056e0;
-  --pm-brand-hover: #0f45c7;
-  --pm-brand-soft: #eff5ff;
-  --pm-brand-ink: #0f45c7;
+  --pm-subtle: #5d6b82;
+  --pm-brand: #0055ff;
+  --pm-brand-hover: #0047d6;
+  --pm-brand-soft: #edf3ff;
+  --pm-brand-ink: #0046c7;
   --pm-on-brand: #ffffff;
   --pm-accent: #ff6600;
   --pm-accent-soft: #fff4ec;
@@ -129,7 +130,7 @@
   --pm-violet: #7c3aed;
   --pm-violet-soft: #f3edff;
   --pm-violet-ink: #5b21b6;
-  --pm-focus: #3a6bf0;
+  --pm-focus: #0055ff;
 }
 
 /* Mode sombre : bâti sur le bleu nuit Primeo. */
@@ -216,6 +217,28 @@
   /* Chiffres alignés dans les tableaux et indicateurs. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Rubans horizontaux (filtres, onglets) : défilement tactile sans barre visible. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Barre de navigation mobile : respecte la zone sûre des téléphones à encoche. */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* <details> sans puce native, pour les accordéons et infobulles du design system. */
+  summary.no-marker {
+    list-style: none;
+  }
+  summary.no-marker::-webkit-details-marker {
+    display: none;
   }
 
   :focus-visible {

@@ -19,7 +19,7 @@ export default async function ToolsPage() {
     }),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Orchestration"
         title="Outils autorisés par agent"

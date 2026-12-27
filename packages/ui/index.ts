@@ -31,7 +31,7 @@ export { Pagination, pageWindow } from "./components/pagination";
 export { ProgressBar } from "./components/progress-bar";
 export { Select, type SelectProps } from "./components/select";
 export { Skeleton, SkeletonText } from "./components/skeleton";
-export { StatCard, type StatTrend } from "./components/stat-card";
+export { StatCard, type StatTone, type StatTrend } from "./components/stat-card";
 export { Switch, type SwitchProps } from "./components/switch";
 export {
   Table,

@@ -28,7 +28,7 @@ export default async function TeamPage() {
 
   if (!canRead) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         <PageHeader
           eyebrow="AI Team"
           title="Équipe IA"
@@ -51,7 +51,7 @@ export default async function TeamPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="AI Team"
         title="Équipe IA"

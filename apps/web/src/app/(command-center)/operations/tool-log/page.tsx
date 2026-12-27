@@ -30,7 +30,7 @@ export default async function ToolLogPage() {
   ]);
   const permissions = access?.permissions ?? [];
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Gouvernance"
         title="Exécution sécurisée des outils"

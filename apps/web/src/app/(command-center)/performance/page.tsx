@@ -34,7 +34,7 @@ export default async function PerformancePage() {
     can("performance.read") ? quiet("comparaison", fetchCompare(30)) : null,
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Performance Center"
         title="Performance"

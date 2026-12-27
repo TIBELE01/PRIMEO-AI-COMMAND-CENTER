@@ -66,7 +66,7 @@ export function Field({
 /** Classes communes aux contrôles de saisie (champ texte, liste, zone de texte). */
 export function controlClasses(hasError: boolean, extra?: string): string {
   return [
-    "w-full rounded-md border bg-surface px-3.5 text-base text-ink shadow-xs sm:text-sm",
+    "w-full rounded-lg border bg-surface px-3.5 text-base text-ink shadow-xs sm:text-sm",
     "transition duration-200 ease-premium placeholder:text-subtle",
     "hover:border-line-strong focus:outline-none focus:ring-4",
     "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle",

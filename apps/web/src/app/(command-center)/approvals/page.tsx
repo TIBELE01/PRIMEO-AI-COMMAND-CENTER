@@ -55,7 +55,7 @@ export default async function ApprovalsPage() {
       : [null, null];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Approval Center"
         title="Validations et blocages"
@@ -76,11 +76,12 @@ export default async function ApprovalsPage() {
       {canReadTeam ? (
         <section aria-label="Validations de l'équipe IA OpenCode" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-ink">Équipe IA — validations N1/N2</h2>
-            <p className="text-sm text-muted">
-              Demandes de <code className="font-mono text-xs">primeo-ai-team</code> et tâches
-              réservées au fondateur. Vos décisions sont tracées en Markdown partagé dans{" "}
-              <code className="font-mono text-xs">workspace/90-partage/decisions/</code>.
+            <h2 className="text-base font-semibold tracking-tight text-ink">
+              Équipe IA — validations N1/N2
+            </h2>
+            <p className="text-[13px] text-muted">
+              Demandes <code className="font-mono text-xs">primeo-ai-team</code> · décisions tracées
+              dans <code className="font-mono text-xs">workspace/90-partage/decisions/</code>.
             </p>
           </div>
           {teamRequests ? (
@@ -103,12 +104,12 @@ export default async function ApprovalsPage() {
           className="flex flex-col gap-3"
         >
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="text-base font-semibold tracking-tight text-ink">
               Équipe IA — permissions d&apos;outils
             </h2>
-            <p className="text-sm text-muted">
-              Demandes émises par les agents OpenCode pendant leur exécution. Seules deux réponses
-              existent : « Autoriser une fois » ou « Refuser » (jamais « toujours »).
+            <p className="text-[13px] text-muted">
+              Outils demandés par les agents · réponses possibles : « Autoriser une fois » ou «
+              Refuser » uniquement.
             </p>
           </div>
           {teamPermissions ? (
@@ -133,7 +134,9 @@ export default async function ApprovalsPage() {
           aria-label="Niveaux de permission et règles de validation"
           className="flex flex-col gap-3"
         >
-          <h2 className="text-lg font-semibold text-ink">Niveaux de permission et règles</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">
+            Niveaux de permission et règles
+          </h2>
           <ApprovalRulesPanel
             initial={rules}
             canConfigure={access?.permissions.includes("approvals.configure") ?? false}

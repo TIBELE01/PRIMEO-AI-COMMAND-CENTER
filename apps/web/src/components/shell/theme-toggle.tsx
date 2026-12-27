@@ -47,7 +47,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={current === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
       title={current === "dark" ? "Mode clair" : "Mode sombre"}
-      className="rounded-full p-2 text-muted transition hover:bg-surface-muted hover:text-ink"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-muted hover:text-ink"
     >
       <Icon name={current === "dark" ? "sun" : "moon"} className="h-5 w-5" />
     </button>

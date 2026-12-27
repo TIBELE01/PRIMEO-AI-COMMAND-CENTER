@@ -57,12 +57,12 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="-mx-1 overflow-x-auto px-1">
+      <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
         <div
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="flex min-w-max gap-1 border-b border-line"
+          className="flex w-max min-w-full gap-1 rounded-2xl border border-line/70 bg-surface p-1 shadow-card"
         >
           {items.map((item) => {
             const isSelected = item.id === selected;
@@ -81,16 +81,21 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
                 disabled={item.disabled}
                 onClick={() => select(item.id)}
                 className={cx(
-                  "-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition",
+                  "inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium whitespace-nowrap transition",
                   "disabled:cursor-not-allowed disabled:opacity-50",
                   isSelected
-                    ? "border-brand text-brand-ink"
-                    : "border-transparent text-muted hover:border-line-strong hover:text-ink",
+                    ? "bg-brand-soft font-semibold text-brand-ink"
+                    : "text-muted hover:bg-surface-muted hover:text-ink",
                 )}
               >
                 {item.label}
                 {item.count !== undefined ? (
-                  <span className="rounded-full bg-surface-muted px-1.5 text-xs font-semibold text-muted tabular">
+                  <span
+                    className={cx(
+                      "tabular rounded-full px-1.5 text-[11px] font-semibold",
+                      isSelected ? "bg-brand text-on-brand" : "bg-surface-muted text-muted",
+                    )}
+                  >
                     {item.count}
                   </span>
                 ) : null}

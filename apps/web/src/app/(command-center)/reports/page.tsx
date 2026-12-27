@@ -38,7 +38,7 @@ export default async function ReportsPage() {
     can("reports.read") ? quiet("directions", fetchDepartments()) : null,
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Reports Center"
         title="Rapports"

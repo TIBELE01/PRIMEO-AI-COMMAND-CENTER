@@ -42,7 +42,7 @@ export default async function NewConversationPage({
     : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow={definition.eyebrow}
         title={preset ? `Conversation avec ${preset.displayName}` : "Nouvelle conversation"}

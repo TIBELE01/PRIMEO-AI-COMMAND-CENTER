@@ -20,7 +20,7 @@ export default async function NewMissionPage() {
   );
   if (!access?.permissions.includes("missions.manage")) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         {header}
         <Card>
           <EmptyState
@@ -39,7 +39,7 @@ export default async function NewMissionPage() {
   // Missions stratégiques : confiées au seul Directeur Général (la base l'impose aussi).
   const generalDirectorId = chart?.generalDirectorId ?? null;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {header}
       {agents && generalDirectorId ? (
         <Alert tone="info" title="Mission stratégique">

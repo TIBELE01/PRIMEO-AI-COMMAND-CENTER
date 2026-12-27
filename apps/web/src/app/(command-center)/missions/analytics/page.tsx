@@ -29,7 +29,7 @@ export default async function AnalyticsPage({
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Mission Control"
         title="Analytique des missions"

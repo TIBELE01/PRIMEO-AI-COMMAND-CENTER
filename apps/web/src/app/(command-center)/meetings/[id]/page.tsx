@@ -53,7 +53,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
     .map((a) => ({ id: a.id, name: a.displayName, department: a.departmentName ?? "—" }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader eyebrow="Executive Meetings" title={meeting.title} />
       <MeetingRoom
         initial={meeting}

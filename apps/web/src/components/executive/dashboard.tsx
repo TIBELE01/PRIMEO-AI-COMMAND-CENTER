@@ -117,9 +117,9 @@ export function ExecutiveDashboard({
 
   const shown = entries.filter((e) => (editing ? available(e.id) : e.visible && available(e.id)));
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-subtle">Données du {dateTime(overview.generatedAt)}</p>
+        <p className="text-[11px] text-subtle">Données du {dateTime(overview.generatedAt)}</p>
         <div className="flex flex-wrap gap-2">
           {editing ? (
             <>
@@ -164,14 +164,14 @@ export function ExecutiveDashboard({
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((entry) => {
           const index = entries.findIndex((e) => e.id === entry.id);
           return (
             <section
               key={entry.id}
               aria-label={DASHBOARD_WIDGET_LABELS[entry.id]}
-              className={entry.size === "full" ? "lg:col-span-2" : ""}
+              className={entry.size === "full" ? "min-w-0 lg:col-span-2" : "min-w-0"}
             >
               {editing ? (
                 <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-line-strong bg-surface-muted p-2 text-sm">
@@ -246,16 +246,20 @@ function Panel({
 }) {
   return (
     <Card interactive className="h-full">
-      <CardBody>
+      <CardBody className="gap-2.5 px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight text-ink">{title}</h2>
+          <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
           {href ? (
-            <Link href={href} className="text-sm text-brand-ink underline">
+            <Link
+              href={href}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-ink hover:underline"
+            >
               {linkLabel}
+              <span aria-hidden>→</span>
             </Link>
           ) : null}
         </div>
-        <div className="mt-2">{children}</div>
+        <div>{children}</div>
       </CardBody>
     </Card>
   );
@@ -273,18 +277,17 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
           {items.length === 0 ? (
             <Empty>Aucune direction.</Empty>
           ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((d) => (
                 <li
                   key={d.id}
-                  className="rounded-xl bg-surface-muted p-4 transition duration-200 ease-premium hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="rounded-xl bg-surface-muted p-3 transition duration-200 ease-premium hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
-                  <p className="text-sm font-semibold text-ink">{d.name}</p>
-                  <p className="text-xs text-subtle">
-                    {d.activeAgents}/{d.agents} directeurs actifs · dernière activité{" "}
-                    {dateTime(d.lastActivityAt)}
+                  <p className="text-[13px] font-semibold text-ink">{d.name}</p>
+                  <p className="mt-0.5 text-[11px] text-subtle">
+                    {d.activeAgents}/{d.agents} directeurs actifs · {dateTime(d.lastActivityAt)}
                   </p>
-                  <p className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
                     <Badge tone="brand">{d.activeMissions} en cours</Badge>
                     <Badge tone="success">{d.completed30d} terminées (30 j)</Badge>
                     {d.blockedMissions > 0 ? (

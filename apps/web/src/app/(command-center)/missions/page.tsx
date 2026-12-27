@@ -79,14 +79,20 @@ export default async function MissionsPage({
   const canManage = access?.permissions.includes("missions.manage") ?? false;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow={definition.eyebrow}
         title={definition.label}
         description={definition.description}
         actions={
           canManage ? (
-            <Link href="/missions/new" className={buttonClasses({ variant: "primary" })}>
+            <Link
+              href="/missions/new"
+              className={buttonClasses({
+                variant: "primary",
+                className: "w-full shadow-brand sm:w-auto",
+              })}
+            >
               <Icon name="plus" className="h-4 w-4" />
               Nouvelle mission
             </Link>

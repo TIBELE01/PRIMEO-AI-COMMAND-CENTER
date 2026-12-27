@@ -10,7 +10,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
   const access = await fetchAccess().catch(() => null);
   const sections = visibleSections(access?.permissions ?? []);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Espace personnel"
         title="Paramètres"

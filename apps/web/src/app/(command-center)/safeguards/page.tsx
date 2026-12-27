@@ -57,7 +57,7 @@ export default async function SafeguardsPage() {
   const nothing = !can("killswitch.read") && !can("quotas.read") && !can("outputs.read");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Safeguards"
         title="Garde-fous"
@@ -73,7 +73,7 @@ export default async function SafeguardsPage() {
 
       {can("killswitch.read") ? (
         <section aria-label="Arrêt d'urgence" className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-ink">Arrêt d&apos;urgence</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">Arrêt d&apos;urgence</h2>
           {kill ? (
             <KillSwitchPanel
               initial={kill}
@@ -96,7 +96,7 @@ export default async function SafeguardsPage() {
 
       {can("quotas.read") ? (
         <section aria-label="Quotas par agent" className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-ink">Quotas et limites</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">Quotas et limites</h2>
           {quotas ? (
             <QuotasPanel
               initial={quotas}
@@ -113,7 +113,9 @@ export default async function SafeguardsPage() {
 
       {can("outputs.read") ? (
         <section aria-label="Contrôle des sorties" className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-ink">Contrôle des sorties des agents</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">
+            Contrôle des sorties des agents
+          </h2>
           {rules && events ? (
             <OutputControlPanel
               initialRules={rules}
@@ -136,7 +138,7 @@ export default async function SafeguardsPage() {
 
       {can("secrets.manage") ? (
         <section aria-label="Secrets chiffrés" className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-ink">Secrets chiffrés</h2>
+          <h2 className="text-base font-semibold tracking-tight text-ink">Secrets chiffrés</h2>
           {secrets ? (
             <SecretsPanel
               initial={secrets}

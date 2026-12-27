@@ -19,7 +19,7 @@ export function NotificationBell() {
       href="/notifications"
       aria-label={label}
       aria-current={pathname === "/notifications" ? "page" : undefined}
-      className="relative rounded-full p-2 text-muted transition hover:bg-surface-muted hover:text-ink"
+      className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-muted hover:text-ink"
     >
       <Icon name="bell" className="h-5 w-5" />
       <UnreadBadge className="absolute -top-0.5 -right-0.5" />

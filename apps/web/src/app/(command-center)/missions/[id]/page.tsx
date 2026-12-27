@@ -55,7 +55,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   const canManage = access?.permissions.includes("missions.manage") ?? false;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader eyebrow="Mission Control" title={mission.title} />
       <MissionDetail
         mission={mission}

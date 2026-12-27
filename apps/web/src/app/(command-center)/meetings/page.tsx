@@ -32,7 +32,7 @@ export default async function MeetingsPage() {
     .filter((a) => a.status === "active")
     .map((a) => ({ id: a.id, name: a.displayName, department: a.departmentName ?? "—" }));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Executive Meetings"
         title="Réunions de direction"

@@ -57,7 +57,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="ml-auto rounded-md p-2 opacity-80 transition hover:bg-white/10 hover:opacity-100"
+            className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-xl opacity-80 transition hover:opacity-100"
           >
             <Icon name="close" />
           </button>

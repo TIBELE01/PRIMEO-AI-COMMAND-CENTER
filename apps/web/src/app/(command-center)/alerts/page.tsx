@@ -27,7 +27,7 @@ export default async function AlertsPage() {
       })
     : null;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Alerts Center"
         title="Alertes"

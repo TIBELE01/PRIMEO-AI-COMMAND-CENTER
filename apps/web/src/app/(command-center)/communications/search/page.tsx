@@ -11,7 +11,7 @@ export default async function SearchPage() {
   const definition = getModule("communications");
   const agents = await fetchAgents().catch(() => null);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow={definition.eyebrow}
         title="Recherche dans les conversations"

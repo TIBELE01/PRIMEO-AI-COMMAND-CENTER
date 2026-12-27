@@ -19,7 +19,7 @@ export default async function NewDirectorPage() {
   );
   if (!access?.permissions.includes("agents.manage")) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         {header}
         <Card>
           <EmptyState
@@ -36,7 +36,7 @@ export default async function NewDirectorPage() {
     fetchCapabilities().catch(() => null),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {header}
       {departments && capabilities ? (
         <AgentWizard

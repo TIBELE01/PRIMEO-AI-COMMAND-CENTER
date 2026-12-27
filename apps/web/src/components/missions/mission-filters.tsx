@@ -11,9 +11,9 @@ import {
   type MissionPriority,
   type MissionSort,
 } from "@primeo/shared";
-import { Button, Select, TextField } from "@primeo/ui";
+import { Button, cx, Icon, Select } from "@primeo/ui";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { missionsHref, type DashboardParams } from "./format";
 
 export interface DirectorOption {
@@ -22,8 +22,9 @@ export interface DirectorOption {
 }
 
 /**
- * Filtres du tableau de bord : priorité, directeur, échéance, tri et recherche.
- * Chaque changement met à jour l'adresse (page partageable, retour arrière fonctionnel).
+ * Recherche compacte + filtres secondaires dans un accordéon « Filtres » :
+ * priorité, directeur, échéance et tri. Chaque changement met à jour l'adresse
+ * (page partageable, retour arrière fonctionnel).
  */
 export function MissionFilters({
   current,
@@ -33,7 +34,16 @@ export function MissionFilters({
   directors: DirectorOption[];
 }) {
   const router = useRouter();
+  const searchId = useId();
+  const panelId = useId();
   const [query, setQuery] = useState(current.q ?? "");
+  const secondaryCount = [
+    current.priority,
+    current.agentId,
+    current.due,
+    current.sort && current.sort !== "updated" ? current.sort : "",
+  ].filter(Boolean).length;
+  const [open, setOpen] = useState(secondaryCount > 0);
 
   const apply = (patch: Partial<DashboardParams>) =>
     router.push(missionsHref({ ...current, ...patch, page: 1 }));
@@ -49,26 +59,70 @@ export function MissionFilters({
     current.due ||
     current.q ||
     current.status ||
-    current.scope,
+    current.scope ||
+    (current.sort && current.sort !== "updated"),
   );
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-      <form onSubmit={onSearch} role="search" className="flex items-end gap-2">
-        <div className="flex-1">
-          <TextField
-            label="Rechercher une mission"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Titre ou référence"
-          />
-        </div>
-        <Button type="submit" variant="secondary">
-          Rechercher
-        </Button>
-      </form>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-line/70 bg-surface p-3 shadow-card sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <form
+          onSubmit={onSearch}
+          role="search"
+          className="flex min-w-[13rem] flex-1 items-center gap-2"
+        >
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor={searchId} className="sr-only">
+              Rechercher une mission
+            </label>
+            <Icon
+              name="search"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-subtle"
+            />
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Rechercher une mission…"
+              className="h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
+            />
+          </div>
+          <Button type="submit" variant="secondary" className="shrink-0 px-3 sm:px-4">
+            Rechercher
+          </Button>
+        </form>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+          className={cx(
+            "inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
+            secondaryCount > 0
+              ? "bg-brand-soft text-brand-ink"
+              : "border border-line-strong bg-surface text-ink shadow-xs hover:bg-surface-muted",
+          )}
+        >
+          <Icon name="settings" className="h-4 w-4" />
+          Filtres
+          {secondaryCount > 0 ? (
+            <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">
+              {secondaryCount}
+            </span>
+          ) : null}
+          <Icon name={open ? "chevron-up" : "chevron-down"} className="h-4 w-4 text-subtle" />
+        </button>
+      </div>
+
+      <div
+        id={panelId}
+        className={cx(
+          open
+            ? "grid grid-cols-1 gap-3 border-t border-line/70 pt-3 sm:grid-cols-2 lg:grid-cols-4"
+            : "hidden",
+        )}
+      >
         <Select
           label="Priorité"
           value={current.priority ?? ""}
@@ -117,8 +171,9 @@ export function MissionFilters({
           ))}
         </Select>
       </div>
+
       {active ? (
-        <div>
+        <div className="-mt-1 flex justify-end">
           <Button
             variant="ghost"
             size="sm"

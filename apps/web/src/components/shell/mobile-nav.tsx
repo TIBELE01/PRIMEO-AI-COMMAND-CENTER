@@ -16,16 +16,16 @@ export function MobileNav() {
         onClick={() => setOpen(true)}
         aria-label="Ouvrir le menu de navigation"
         aria-haspopup="dialog"
-        className="-ml-2 rounded-md p-2 text-ink transition hover:bg-surface-muted lg:hidden"
+        className="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-ink transition hover:bg-surface-muted lg:hidden"
       >
-        <Icon name="menu" className="h-6 w-6" />
+        <Icon name="menu" className="h-5 w-5" />
       </button>
-      <Drawer open={open} onClose={() => setOpen(false)} title="Navigation" tone="night">
+      <Drawer open={open} onClose={() => setOpen(false)} title="Navigation" tone="surface">
         {/* Rendu seulement à l'ouverture : pas de navigation en double dans le DOM. */}
         {open ? (
-          <div className="flex min-h-full flex-col gap-4 pb-4">
-            <div className="px-6 pt-1">
-              <BrandMark tone="inverse" />
+          <div className="flex min-h-full flex-col gap-3 pb-4">
+            <div className="px-5 pt-1 pb-1">
+              <BrandMark />
             </div>
             <SidebarNav onNavigate={() => setOpen(false)} />
           </div>

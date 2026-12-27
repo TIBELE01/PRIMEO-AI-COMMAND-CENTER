@@ -18,7 +18,7 @@ export default async function AgentRuntimePage() {
     fetchConsistency().catch(() => null),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Orchestration"
         title="Surveillance des agents"

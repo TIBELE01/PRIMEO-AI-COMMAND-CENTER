@@ -36,7 +36,7 @@ export default async function TemplatesPage() {
       departments.set(agent.departmentId, { id: agent.departmentId, name: agent.departmentName });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Mission Control"
         title="Modèles de missions"

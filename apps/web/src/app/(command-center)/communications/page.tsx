@@ -31,7 +31,7 @@ export default async function CommunicationsPage() {
     fetchAccess().catch(() => null),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow={definition.eyebrow}
         title={definition.label}

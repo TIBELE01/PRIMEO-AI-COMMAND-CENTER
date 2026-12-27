@@ -13,7 +13,7 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3 text-sm",
+  sm: "h-10 px-3 text-[13px] sm:h-9",
   md: "h-11 px-4 text-sm",
   lg: "h-12 px-5 text-base",
 };
@@ -23,7 +23,7 @@ export function buttonClasses(
   options: { variant?: ButtonVariant; size?: ButtonSize; className?: string | undefined } = {},
 ) {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap",
+    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap",
     "transition duration-200 ease-premium active:translate-y-px",
     "disabled:pointer-events-none disabled:opacity-55",
     variants[options.variant ?? "primary"],

@@ -38,7 +38,7 @@ export default async function IntegrationsPage() {
   };
   const data = await load();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="Integrations"
         title="Intégrations"

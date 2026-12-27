@@ -17,15 +17,15 @@ import {
   Button,
   buttonClasses,
   Card,
+  cx,
   EmptyState,
   Icon,
   Select,
   StatCard,
-  TextField,
   useToast,
 } from "@primeo/ui";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import type { ActionResult } from "@/services/api/action-result";
 import { formatRelativeTime } from "@/utils/relative-time";
 import { formatUsd, STATUS_TONE } from "./labels";
@@ -47,6 +47,27 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "draft", label: AGENT_STATUS_LABELS.draft },
   { value: "retired", label: AGENT_STATUS_LABELS.retired },
 ];
+
+/** Palette d'identité des directions : chaque direction garde une couleur stable. */
+const DIRECTION_COLORS = [
+  "#0055FF",
+  "#FF6600",
+  "#7C3AED",
+  "#0D9488",
+  "#D9468F",
+  "#0EA5E9",
+  "#B7791F",
+  "#2F855A",
+];
+
+function directionColor(name: string | null | undefined): string {
+  if (!name) return "#94A3B8";
+  let hash = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+  }
+  return DIRECTION_COLORS[hash % DIRECTION_COLORS.length] ?? DIRECTION_COLORS[0]!;
+}
 
 /** Normalise pour une recherche tolérante aux accents et à la casse. */
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -88,7 +109,7 @@ export function sortAgents(agents: AgentSummary[], sort: Sort): AgentSummary[] {
         (a, b) => b.indicators.activeMissions - a.indicators.activeMissions || byName(a, b),
       );
     default:
-      return copy.sort(byName);
+      return copy.sort((a, b) => byName(a, b));
   }
 }
 
@@ -107,6 +128,8 @@ export function DirectorsList({
   onBootstrapped?: () => void;
 }) {
   const { toast } = useToast();
+  const searchId = useId();
+  const filtersPanelId = useId();
   const [agents, setAgents] = useState(initialAgents);
   // Les données serveur rechargées (après un amorçage) remplacent l'état local.
   const [seenAgents, setSeenAgents] = useState(initialAgents);
@@ -120,6 +143,7 @@ export function DirectorsList({
   const [kind, setKind] = useState<KindFilter>("director");
   const [departmentId, setDepartmentId] = useState("");
   const [sort, setSort] = useState<Sort>("name");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -139,6 +163,11 @@ export function DirectorsList({
   }, [agents]);
   const filtered =
     query !== "" || status !== "visible" || kind !== "director" || departmentId !== "";
+  const secondaryCount = [
+    status !== "visible" ? status : "",
+    departmentId,
+    sort !== "name" ? sort : "",
+  ].filter(Boolean).length;
 
   function bootstrap() {
     if (!actions.bootstrap) return;
@@ -195,29 +224,134 @@ export function DirectorsList({
     setStatus("visible");
     setKind("director");
     setDepartmentId("");
+    setSort("name");
+  }
+
+  /** Affiche tous les agents d'une direction (directeurs et sous-agents). */
+  function showDirectionAgents(target: string) {
+    setDepartmentId(target);
+    setKind("all");
+    setFiltersOpen(true);
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Agents actifs" value={totals.active} />
-        <StatCard label="Missions en cours" value={totals.missions} />
-        <StatCard label="Missions terminées (30 j)" value={totals.done} />
-        <StatCard label="Coût IA du mois" value={formatUsd(totals.cost)} />
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
+        <StatCard label="Agents actifs" value={totals.active} icon={<Icon name="directors" />} />
+        <StatCard
+          label="Missions en cours"
+          value={totals.missions}
+          icon={<Icon name="missions" />}
+          tone="accent"
+        />
+        <StatCard
+          label="Terminées (30 j)"
+          value={totals.done}
+          icon={<Icon name="check" />}
+          tone="success"
+        />
+        <StatCard
+          label="Coût IA du mois"
+          value={formatUsd(totals.cost)}
+          icon={<Icon name="performance" />}
+          tone="neutral"
+        />
       </div>
 
-      <Card>
-        <div role="search" className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="sm:col-span-2 lg:col-span-2">
-            <TextField
-              label="Rechercher"
+      <div className="flex flex-col gap-3 rounded-2xl border border-line/70 bg-surface p-3 shadow-card sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[12rem] flex-1">
+            <label htmlFor={searchId} className="sr-only">
+              Rechercher
+            </label>
+            <Icon
+              name="search"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-subtle"
+            />
+            <input
+              id={searchId}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nom, fonction, direction…"
+              placeholder="Rechercher un nom, une fonction…"
               autoComplete="off"
+              className="h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
             />
           </div>
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls={filtersPanelId}
+            onClick={() => setFiltersOpen((value) => !value)}
+            className={cx(
+              "inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
+              secondaryCount > 0
+                ? "bg-brand-soft text-brand-ink"
+                : "border border-line-strong bg-surface text-ink shadow-xs hover:bg-surface-muted",
+            )}
+          >
+            <Icon name="settings" className="h-4 w-4" />
+            Filtres
+            {secondaryCount > 0 ? (
+              <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">
+                {secondaryCount}
+              </span>
+            ) : null}
+            <Icon
+              name={filtersOpen ? "chevron-up" : "chevron-down"}
+              className="h-4 w-4 text-subtle"
+            />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Type d'agent"
+            className="flex gap-1 rounded-xl bg-surface-muted p-1"
+          >
+            {(["director", "specialist", "all"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={kind === option}
+                onClick={() => setKind(option)}
+                className={cx(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  kind === option
+                    ? "bg-brand text-on-brand shadow-xs"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                {option === "all" ? "Tous" : option === "director" ? "Directeurs" : "Sous-agents"}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted" aria-live="polite">
+            {visible.length} résultat{visible.length > 1 ? "s" : ""}
+            {filtered ? (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="font-semibold text-brand-ink underline"
+                >
+                  Réinitialiser
+                </button>
+              </>
+            ) : null}
+          </p>
+        </div>
+
+        <div
+          id={filtersPanelId}
+          className={cx(
+            filtersOpen
+              ? "grid grid-cols-1 gap-3 border-t border-line/70 pt-3 sm:grid-cols-3"
+              : "hidden",
+          )}
+        >
           <Select
             label="Statut"
             value={status}
@@ -252,42 +386,7 @@ export function DirectorsList({
             <option value="cost">Coût du mois</option>
           </Select>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <div role="group" aria-label="Type d'agent" className="flex gap-1.5">
-            {(["director", "specialist", "all"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={kind === option}
-                onClick={() => setKind(option)}
-                className={
-                  "rounded-full px-3 py-1 text-sm font-medium transition " +
-                  (kind === option
-                    ? "bg-brand text-on-brand"
-                    : "bg-surface-muted text-muted hover:text-ink")
-                }
-              >
-                {option === "all" ? "Tous" : option === "director" ? "Directeurs" : "Sous-agents"}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-muted" aria-live="polite">
-            {visible.length} résultat{visible.length > 1 ? "s" : ""}
-            {filtered ? (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  onClick={reset}
-                  className="font-medium text-brand-ink underline"
-                >
-                  Réinitialiser
-                </button>
-              </>
-            ) : null}
-          </p>
-        </div>
-      </Card>
+      </div>
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
 
@@ -333,14 +432,25 @@ export function DirectorsList({
           )}
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((agent) => (
             <li key={agent.id} className="h-full">
               <AgentCard
                 agent={agent}
                 canManage={canManage}
                 busy={busyId === agent.id}
+                directionCount={
+                  agent.departmentId
+                    ? agents.filter(
+                        (item) =>
+                          item.departmentId === agent.departmentId && item.status !== "retired",
+                      ).length
+                    : 0
+                }
                 onStatus={(next) => changeStatus(agent, next)}
+                onShowAgents={
+                  agent.departmentId ? () => showDirectionAgents(agent.departmentId!) : undefined
+                }
               />
             </li>
           ))}
@@ -354,15 +464,20 @@ function AgentCard({
   agent,
   canManage,
   busy,
+  directionCount,
   onStatus,
+  onShowAgents,
 }: {
   agent: AgentSummary;
   canManage: boolean;
   busy: boolean;
+  directionCount: number;
   onStatus: (status: "active" | "paused") => void;
+  onShowAgents?: (() => void) | undefined;
 }) {
   const { indicators } = agent;
   const [open, setOpen] = useState(false);
+  const accent = directionColor(agent.departmentName);
   const stats: { label: string; value: string }[] = [
     { label: "En cours", value: String(indicators.activeMissions) },
     { label: "Terminées 30 j", value: String(indicators.completed30d) },
@@ -370,44 +485,61 @@ function AgentCard({
     { label: "Coût du mois", value: formatUsd(indicators.costMonthUsd) },
   ];
   return (
-    <Card interactive className="h-full">
-      <article aria-label={agent.displayName} className="flex h-full flex-col gap-5 p-6">
-        <header className="flex items-start gap-4">
-          <Avatar name={agent.displayName} size="lg" />
+    <Card interactive className="h-full overflow-hidden">
+      <article
+        aria-label={agent.displayName}
+        className="relative flex h-full flex-col gap-3 p-4 sm:p-5"
+      >
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-1"
+          style={{ backgroundColor: accent }}
+        />
+        <header className="flex items-start gap-3">
+          <Avatar name={agent.displayName} size="md" />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-lg font-semibold tracking-tight text-ink">
+            <h3 className="truncate text-[15px] leading-snug font-semibold tracking-tight text-ink">
               <Link href={`/directors/${agent.id}`} className="hover:underline">
                 {agent.displayName}
               </Link>
             </h3>
-            <p className="truncate text-sm text-muted">{agent.title}</p>
+            <p className="truncate text-xs text-muted">{agent.title}</p>
           </div>
-        </header>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={agent.kind === "director" ? "violet" : "brand"}>
-            {AGENT_KIND_LABELS[agent.kind]}
-          </Badge>
           <Badge tone={STATUS_TONE[agent.status]} dot>
             {AGENT_STATUS_LABELS[agent.status]}
+          </Badge>
+        </header>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge tone={agent.kind === "director" ? "violet" : "brand"}>
+            {AGENT_KIND_LABELS[agent.kind]}
           </Badge>
           {indicators.activeMissions > 0 ? (
             <Badge tone="warning">{indicators.activeMissions} en cours</Badge>
           ) : null}
-          <span className="truncate text-xs text-subtle">{agent.departmentName ?? "—"}</span>
+          {agent.departmentName ? (
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">
+              <span
+                aria-hidden
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: accent }}
+              />
+              <span className="truncate">{agent.departmentName}</span>
+            </span>
+          ) : null}
         </div>
 
         {open ? (
-          <div className="flex flex-col gap-4 rounded-lg bg-surface-muted p-4">
-            <dl className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-3.5">
+            <dl className="grid grid-cols-2 gap-3">
               {stats.map((stat) => (
                 <div key={stat.label}>
-                  <dt className="text-xs text-muted">{stat.label}</dt>
-                  <dd className="tabular text-lg font-semibold text-ink">{stat.value}</dd>
+                  <dt className="text-[11px] text-muted">{stat.label}</dt>
+                  <dd className="tabular text-base font-semibold text-ink">{stat.value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
               <span>Autonomie : {AUTONOMY_LABELS[agent.autonomyLevel].label}</span>
               <span>{indicators.objectivesActive} objectif(s) actif(s)</span>
               <span>
@@ -426,7 +558,7 @@ function AgentCard({
           </div>
         ) : null}
 
-        <footer className="mt-auto flex flex-wrap items-center gap-2">
+        <footer className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-3">
           <Link
             href={`/directors/${agent.id}`}
             className={buttonClasses({ variant: "secondary", size: "sm" })}
@@ -442,6 +574,15 @@ function AgentCard({
           >
             {open ? "Masquer les détails" : "Détails"}
           </Button>
+          {onShowAgents ? (
+            <Button size="sm" variant="ghost" onClick={onShowAgents}>
+              <Icon name="team" className="h-4 w-4" />
+              Agents de la direction{" "}
+              {directionCount > 0 ? (
+                <span className="tabular text-subtle">({directionCount})</span>
+              ) : null}
+            </Button>
+          ) : null}
           {canManage && agent.status === "active" ? (
             <Button size="sm" variant="ghost" loading={busy} onClick={() => onStatus("paused")}>
               Mettre en pause

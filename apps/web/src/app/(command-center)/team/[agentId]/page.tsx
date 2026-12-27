@@ -41,7 +41,7 @@ export default async function TeamAgentPage({ params }: { params: Promise<{ agen
   const canManage = access?.permissions.includes("opencode.manage") ?? false;
   if (!canRead) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         <PageHeader
           eyebrow="AI Team"
           title="Conversation avec un agent"
@@ -85,7 +85,7 @@ export default async function TeamAgentPage({ params }: { params: Promise<{ agen
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/team" className={buttonClasses({ size: "sm", variant: "ghost" })}>
           ← Toute l&apos;équipe

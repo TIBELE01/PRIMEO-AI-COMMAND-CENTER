@@ -8,7 +8,7 @@ export default async function MissionsLayout({ children }: { children: ReactNode
     .then((list) => list.pendingCount)
     .catch(() => 0);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <MissionSubnav pendingDeliveries={pending} />
       {children}
     </div>
