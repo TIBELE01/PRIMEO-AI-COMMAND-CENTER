@@ -16,24 +16,27 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 /**
- * Barre d'onglets mobile : les 4 destinations les plus utilisées + « Plus » qui ouvre
- * la navigation complète (toutes les destinations restent accessibles).
+ * Barre d'onglets mobile flottante : les 4 destinations les plus utilisées + « Plus » qui ouvre
+ * la navigation complète (toutes les destinations restent accessibles). L'onglet actif est en
+ * pilule dégradée bleue, comme les onglets du tableau de bord de référence.
  */
 export function MobileTabBar() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const tabClass = (active: boolean) =>
-    `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition ${
-      active ? "text-brand-ink" : "text-subtle"
+    `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] px-0.5 py-1.5 text-center text-[9.5px] leading-tight font-semibold tracking-tight transition duration-200 ${
+      active
+        ? "bg-gradient-to-b from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
+        : "text-subtle hover:bg-surface-muted hover:text-ink"
     }`;
 
   return (
     <>
       <nav
         aria-label="Navigation mobile"
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-30 px-3 lg:hidden"
       >
-        <ul className="mx-auto flex max-w-lg items-stretch gap-0.5 px-2 pt-1 pb-1">
+        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[1.75rem] border border-white/70 bg-surface/90 p-1.5 shadow-float backdrop-blur-xl">
           {TABS.map((tab) => {
             const active = isActivePath(pathname, tab.href);
             return (
@@ -43,13 +46,7 @@ export function MobileTabBar() {
                   aria-current={active ? "page" : undefined}
                   className={tabClass(active)}
                 >
-                  <span
-                    className={`flex h-7 w-10 items-center justify-center rounded-full transition ${
-                      active ? "bg-brand-soft" : ""
-                    }`}
-                  >
-                    <Icon name={tab.icon} className="h-[19px] w-[19px]" />
-                  </span>
+                  <Icon name={tab.icon} className="h-[19px] w-[19px]" />
                   {tab.label}
                 </Link>
               </li>
@@ -63,19 +60,17 @@ export function MobileTabBar() {
               aria-expanded={open}
               className={tabClass(false)}
             >
-              <span className="flex h-7 w-10 items-center justify-center rounded-full">
-                <Icon name="menu" className="h-[19px] w-[19px]" />
-              </span>
+              <Icon name="menu" className="h-[19px] w-[19px]" />
               Plus
             </button>
           </li>
         </ul>
       </nav>
-      <Drawer open={open} onClose={() => setOpen(false)} title="Navigation" tone="surface">
+      <Drawer open={open} onClose={() => setOpen(false)} title="Navigation" tone="night">
         {open ? (
-          <div className="flex min-h-full flex-col gap-3 pb-4">
+          <div className="flex min-h-full flex-col gap-4 pb-5">
             <div className="px-5 pt-1 pb-1">
-              <BrandMark />
+              <BrandMark tone="inverse" />
             </div>
             <SidebarNav onNavigate={() => setOpen(false)} />
           </div>

@@ -25,16 +25,19 @@ export function EmptyState({
 }) {
   const Heading = `h${headingLevel}` as const;
   const tones = {
-    neutral: "bg-surface-muted text-subtle",
-    brand: "bg-brand-soft text-brand-ink",
-    danger: "bg-danger-soft text-danger-ink",
+    neutral:
+      "bg-gradient-to-br from-[#64748b] to-[#a3b1c6] text-white shadow-[0_12px_24px_-12px_rgb(100_116_139/0.55)]",
+    brand:
+      "bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-[0_12px_24px_-12px_rgb(0_85_255/0.7)]",
+    danger:
+      "bg-gradient-to-br from-[#d41313] to-[#fb7185] text-white shadow-[0_12px_24px_-12px_rgb(212_19_19/0.6)]",
   } as const;
 
   return (
     <div className={cx("flex flex-col items-center gap-3 px-5 py-9 text-center", className)}>
       <span
         aria-hidden
-        className={cx("flex h-12 w-12 items-center justify-center rounded-2xl", tones[tone])}
+        className={cx("flex h-14 w-14 items-center justify-center rounded-2xl", tones[tone])}
       >
         <Icon name={icon} className="h-6 w-6" />
       </span>

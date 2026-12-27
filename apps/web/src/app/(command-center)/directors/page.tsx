@@ -31,7 +31,13 @@ export default async function DirectorsPage() {
         description={definition.description}
         actions={
           canManage ? (
-            <Link href="/directors/new" className={buttonClasses({ variant: "primary" })}>
+            <Link
+              href="/directors/new"
+              className={buttonClasses({
+                variant: "primary",
+                className: "w-full shadow-brand sm:w-auto",
+              })}
+            >
               <Icon name="plus" className="h-4 w-4" />
               Nouveau directeur
             </Link>

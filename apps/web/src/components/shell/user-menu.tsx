@@ -32,7 +32,7 @@ export function UserMenu({ user }: { user: ShellUser }) {
       trigger={(props) => (
         <button
           {...props}
-          className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition hover:bg-surface-muted sm:pr-3"
+          className="flex items-center gap-2.5 rounded-full border border-line/60 bg-surface/80 py-1 pr-2 pl-1 shadow-xs backdrop-blur transition hover:border-brand/30 hover:shadow-card sm:pr-3"
         >
           <Avatar name={user.fullName} />
           {/* Le nom reste lu par les lecteurs d'écran sur mobile : il donne son nom accessible au bouton. */}

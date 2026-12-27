@@ -22,7 +22,7 @@ export function Table({ caption, children }: { caption?: string; children: React
 }
 
 export function TableHead({ children }: { children: ReactNode }) {
-  return <thead className="border-b border-line bg-surface-muted">{children}</thead>;
+  return <thead className="border-b border-line/70 bg-surface-muted/70">{children}</thead>;
 }
 
 export function TableBody({ children }: { children: ReactNode }) {

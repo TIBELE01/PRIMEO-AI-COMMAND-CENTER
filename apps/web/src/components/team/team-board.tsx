@@ -6,7 +6,17 @@ import {
   type OpenCodeOverview,
   type OpenCodeThread,
 } from "@primeo/shared";
-import { Alert, Badge, Button, Card, CardBody, buttonClasses, Icon, useToast } from "@primeo/ui";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  buttonClasses,
+  Icon,
+  useToast,
+} from "@primeo/ui";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/services/api/action-result";
@@ -67,50 +77,57 @@ function directionAccent(agent: OpenCodeAgent): string {
   return palette[hash % palette.length] ?? palette[0]!;
 }
 
-function AgentAccent({ color }: { color: string }) {
-  return (
-    <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: color }} />
-  );
-}
-
-/** Carte du DG IA : interlocuteur principal, pleine largeur. */
+/** Carte du DG IA : héros bleu nuit / bleu Primeo, interlocuteur principal. */
 function PrimaryAgentCard({ agent, hasThread }: { agent: OpenCodeAgent; hasThread: boolean }) {
   const href = `/team/${agent.id}`;
   return (
-    <Card interactive className="relative overflow-hidden border-brand/30 bg-brand-soft/30">
+    <Card
+      interactive
+      className="relative overflow-hidden border-0 bg-gradient-to-br from-night-950 via-night-900 to-[#0d3a9e] text-white shadow-[0_28px_60px_-28px_rgb(11_27_58/0.8)]"
+    >
       <span
         aria-hidden
-        className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand to-accent"
+        className="pointer-events-none absolute -top-16 -right-10 h-52 w-52 rounded-full bg-[#2f7bff]/50 blur-3xl"
       />
-      <CardBody className="gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex min-w-0 items-start gap-3">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-accent/30 blur-3xl"
+      />
+      <CardBody className="relative gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-start gap-3.5">
           <span
             aria-hidden
-            className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand text-sm font-bold text-on-brand shadow-brand"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-base font-bold text-white shadow-lg backdrop-blur"
           >
             DG
           </span>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold text-ink">{agent.displayName}</h3>
-              <Badge tone="brand">Interlocuteur principal</Badge>
-              {hasThread ? <Badge tone="success">Conversation ouverte</Badge> : null}
+              <h3 className="text-lg font-bold tracking-tight text-white">{agent.displayName}</h3>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/20 ring-inset">
+                Interlocuteur principal
+              </span>
+              {hasThread ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-300/30 ring-inset">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                  Conversation ouverte
+                </span>
+              ) : null}
             </div>
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted">
+            <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-blue-100/80">
               {agent.description ?? "Coordinateur des 7 directions IA."}
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-subtle">
-              <code className="rounded bg-surface/70 px-1.5 py-0.5">{agent.opencodeId}</code>
-              {agent.modelName ? <span>{agent.modelName}</span> : null}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-blue-100/70">
+              <code className="rounded-lg bg-white/10 px-1.5 py-0.5">{agent.opencodeId}</code>
+              {agent.modelName ? (
+                <span className="rounded-lg bg-white/10 px-1.5 py-0.5">{agent.modelName}</span>
+              ) : null}
             </div>
           </div>
         </div>
         <Link
           href={href}
-          className={buttonClasses({
-            variant: "primary",
-            className: "w-full shrink-0 shadow-brand sm:w-auto",
-          })}
+          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-night-900 shadow-lg transition hover:bg-brand-soft active:translate-y-px sm:w-auto"
         >
           Dialoguer avec le DG IA
           <Icon name="chevron-right" className="h-4 w-4" />
@@ -136,17 +153,29 @@ function DirectionCard({
   const accent = directionAccent(agent);
   return (
     <Card interactive className="relative h-full overflow-hidden">
-      <AgentAccent color={accent} />
-      <article aria-label={agent.displayName} className="flex h-full flex-col gap-3 p-4 sm:p-5">
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-1.5"
+        style={{ background: `linear-gradient(90deg, ${accent}, ${accent}66)` }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-[0.07]"
+        style={{ background: `linear-gradient(180deg, ${accent}, transparent)` }}
+      />
+      <article aria-label={agent.displayName} className="relative flex h-full flex-col gap-3.5 p-5">
         <header className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <span
-              aria-hidden
-              className="mt-1 h-3 w-3 shrink-0 rounded-full ring-2 ring-surface"
-              style={{ backgroundColor: accent }}
-            />
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="relative shrink-0">
+              <Avatar name={agent.displayName} size="lg" className="text-sm font-bold shadow-sm" />
+              <span
+                aria-hidden
+                className="absolute -right-0.5 -bottom-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-surface"
+                style={{ backgroundColor: accent }}
+              />
+            </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h3 className="text-[15px] leading-snug font-semibold text-ink">
+              <h3 className="text-[15.5px] leading-snug font-bold tracking-tight text-ink">
                 {agent.displayName}
               </h3>
               <code className="truncate text-[11px] text-subtle">{agent.opencodeId}</code>
@@ -165,32 +194,35 @@ function DirectionCard({
         </div>
 
         {agents.length > 0 ? (
-          <details className="group rounded-xl border border-line/70 bg-surface-muted/60">
-            <summary className="no-marker flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-ink">
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="team" className="h-3.5 w-3.5 text-subtle" />
+          <details className="group overflow-hidden rounded-2xl border border-line/60 bg-surface-muted/70">
+            <summary className="no-marker flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-ink">
+              <span className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-surface text-subtle shadow-xs"
+                >
+                  <Icon name="team" className="h-3.5 w-3.5" />
+                </span>
                 Agents de la direction
-                <span className="tabular font-normal text-subtle">({agents.length})</span>
+                <span className="tabular rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-muted shadow-xs">
+                  {agents.length}
+                </span>
               </span>
               <Icon
                 name="chevron-down"
                 className="h-4 w-4 text-subtle transition group-open:rotate-180"
               />
             </summary>
-            <ul className="flex flex-col gap-1 border-t border-line/70 p-2">
+            <ul className="flex flex-col gap-1 border-t border-line/60 p-2">
               {agents.map((member) => (
                 <li key={member.id}>
                   <Link
                     href={`/team/${member.id}`}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-surface"
+                    className="flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs transition hover:bg-surface hover:shadow-xs"
                   >
-                    <span
-                      aria-hidden
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: member.color ?? "#94A3B8" }}
-                    />
+                    <Avatar name={member.displayName} size="sm" className="h-7 w-7 text-[10px]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-ink">
+                      <span className="block truncate font-semibold text-ink">
                         {member.displayName}
                       </span>
                       <span className="block truncate text-[11px] text-subtle">
@@ -215,7 +247,11 @@ function DirectionCard({
         <div className="mt-auto pt-1">
           <Link
             href={href}
-            className={buttonClasses({ size: "sm", variant: "secondary", className: "w-full" })}
+            className={buttonClasses({
+              size: "sm",
+              variant: "secondary",
+              className: "w-full hover:border-brand/40 hover:bg-brand-soft/60 hover:text-brand-ink",
+            })}
           >
             Ouvrir la conversation
             <Icon name="chevron-right" className="h-4 w-4" />
@@ -227,18 +263,19 @@ function DirectionCard({
 }
 
 function OperationalCard({ agent, hasThread }: { agent: OpenCodeAgent; hasThread: boolean }) {
+  const accent = agent.color ?? "#94A3B8";
   return (
     <Card interactive className="relative h-full overflow-hidden">
-      <AgentAccent color={agent.color ?? "#94A3B8"} />
-      <article aria-label={agent.displayName} className="flex h-full flex-col gap-2.5 p-4">
-        <header className="flex items-start gap-2">
-          <span
-            aria-hidden
-            className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: agent.color ?? "#94A3B8" }}
-          />
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-1"
+        style={{ backgroundColor: accent }}
+      />
+      <article aria-label={agent.displayName} className="flex h-full flex-col gap-3 p-4 sm:p-5">
+        <header className="flex items-start gap-2.5">
+          <Avatar name={agent.displayName} size="md" className="text-xs" />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-semibold text-ink">{agent.displayName}</h3>
+            <h3 className="truncate text-sm font-bold text-ink">{agent.displayName}</h3>
             <code className="block truncate text-[11px] text-subtle">{agent.opencodeId}</code>
           </div>
         </header>
@@ -251,7 +288,11 @@ function OperationalCard({ agent, hasThread }: { agent: OpenCodeAgent; hasThread
         </div>
         <Link
           href={`/team/${agent.id}`}
-          className={buttonClasses({ size: "sm", variant: "secondary", className: "w-full" })}
+          className={buttonClasses({
+            size: "sm",
+            variant: "secondary",
+            className: "w-full hover:border-brand/40 hover:bg-brand-soft/60 hover:text-brand-ink",
+          })}
         >
           Ouvrir la conversation
         </Link>
@@ -366,7 +407,7 @@ export function TeamBoard({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-subtle">
+        <p className="text-xs font-medium text-subtle">
           {agents.length} agent{agents.length > 1 ? "s" : ""} synchronisé
           {agents.length > 1 ? "s" : ""} · DG IA, {directions.length} directions,{" "}
           {operational.length} agents opérationnels.
@@ -393,17 +434,28 @@ export function TeamBoard({
 
       {canManage ? (
         <Card aria-label="Appairage Primeo Link">
-          <details>
-            <summary className="no-marker flex cursor-pointer items-center justify-between gap-3 px-5 py-4">
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[10.5px] font-semibold tracking-[0.14em] text-brand-ink uppercase">
-                  Primeo Link
+          <details className="group">
+            <summary className="no-marker flex min-h-14 cursor-pointer items-center justify-between gap-3 px-5 py-4 sm:px-6">
+              <span className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-brand"
+                >
+                  <Icon name="communications" className="h-5 w-5" />
                 </span>
-                <span className="text-[15px] font-semibold text-ink">
-                  Appairer ou réinitialiser le connecteur Termux
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[10px] font-bold tracking-[0.14em] text-brand-ink uppercase">
+                    Primeo Link
+                  </span>
+                  <span className="text-[15px] font-bold tracking-tight text-ink">
+                    Appairer ou réinitialiser le connecteur Termux
+                  </span>
                 </span>
               </span>
-              <Icon name="chevron-down" className="h-4 w-4 shrink-0 text-subtle" />
+              <Icon
+                name="chevron-down"
+                className="h-4 w-4 shrink-0 text-subtle transition group-open:rotate-180"
+              />
             </summary>
             <CardBody className="border-t border-line/60">
               <p className="text-[13px] leading-relaxed text-muted">
@@ -417,7 +469,7 @@ export function TeamBoard({
                     value={connectorName}
                     onChange={(event) => setConnectorName(event.target.value)}
                     maxLength={80}
-                    className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-base text-ink shadow-xs outline-none focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm"
+                    className="h-11 rounded-xl border border-line/80 bg-surface px-3.5 text-base text-ink shadow-xs outline-none focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm"
                     placeholder="termux"
                   />
                 </label>
@@ -435,7 +487,7 @@ export function TeamBoard({
                   <div className="flex flex-wrap items-center gap-2">
                     <code
                       data-testid="connector-token"
-                      className="min-w-0 flex-1 [overflow-wrap:anywhere] rounded-lg border border-line-strong bg-surface-muted px-3 py-2 font-mono text-xs text-ink"
+                      className="min-w-0 flex-1 [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-surface-muted px-3 py-2 font-mono text-xs text-ink"
                     >
                       {connectorToken}
                     </code>
@@ -451,8 +503,13 @@ export function TeamBoard({
       ) : null}
 
       <section aria-label="DG IA — interlocuteur principal" className="flex flex-col gap-2.5">
-        <h2 className="text-sm font-semibold text-ink">DG IA — interlocuteur principal</h2>
-        <div className="grid gap-3">
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />
+          <h2 className="text-sm font-bold tracking-tight text-ink">
+            DG IA — interlocuteur principal
+          </h2>
+        </div>
+        <div className="grid gap-4">
           {primaryAgents.map((agent) => (
             <PrimaryAgentCard key={agent.id} agent={agent} hasThread={threadAgents.has(agent.id)} />
           ))}
@@ -464,15 +521,18 @@ export function TeamBoard({
         </div>
       </section>
 
-      <section aria-label="Directions" className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">Directions</h2>
-          <span className="text-xs text-subtle">
+      <section aria-label="Directions" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="h-2 w-2 rounded-full bg-brand" />
+            <h2 className="text-sm font-bold tracking-tight text-ink">Directions</h2>
+          </div>
+          <span className="rounded-full border border-line/60 bg-surface px-3 py-1 text-[11px] font-semibold text-muted shadow-xs">
             {directions.length} directions · {operational.length - ungrouped.length} agents
             rattachés
           </span>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {directions.map((agent) => {
             const key = directionKey(agent);
             return (
@@ -489,12 +549,19 @@ export function TeamBoard({
       </section>
 
       {ungrouped.length > 0 ? (
-        <section aria-label="Autres agents opérationnels" className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-ink">Autres agents opérationnels</h2>
-            <span className="text-xs text-subtle">{ungrouped.length}</span>
+        <section aria-label="Autres agents opérationnels" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-violet" />
+              <h2 className="text-sm font-bold tracking-tight text-ink">
+                Autres agents opérationnels
+              </h2>
+            </div>
+            <span className="rounded-full border border-line/60 bg-surface px-3 py-1 text-[11px] font-semibold text-muted shadow-xs">
+              {ungrouped.length}
+            </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {ungrouped.map((agent) => (
               <OperationalCard
                 key={agent.id}

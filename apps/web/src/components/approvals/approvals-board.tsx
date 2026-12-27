@@ -146,9 +146,12 @@ export function ApprovalsBoard({
         <div className="flex flex-col gap-6" aria-busy={loading}>
           {groups.map((group) => (
             <section key={group.key} aria-label={group.label} className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold text-ink">
-                {group.label}{" "}
-                <span className="font-normal text-subtle">({group.items.length})</span>
+              <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
+                <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />
+                {group.label}
+                <span className="tabular rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted shadow-xs">
+                  {group.items.length}
+                </span>
               </h2>
               <ul className="flex flex-col gap-3">
                 {group.items.map((item) => (
@@ -216,8 +219,18 @@ function ApprovalCard({
     });
   };
 
+  const accent =
+    approval.status === "pending"
+      ? approval.urgency === "critical"
+        ? "bg-gradient-to-r from-[#d41313] to-[#fb7185]"
+        : approval.urgency === "high"
+          ? "bg-gradient-to-r from-[#e07f1a] to-[#fbbf24]"
+          : "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]"
+      : "bg-gradient-to-r from-[#94a3b8] to-[#cbd5e1]";
+
   return (
-    <Card>
+    <Card className="relative overflow-hidden">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-1.5 ${accent}`} />
       <CardBody>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={escalation ? "warning" : "brand"}>{actionTypeLabel(approval)}</Badge>

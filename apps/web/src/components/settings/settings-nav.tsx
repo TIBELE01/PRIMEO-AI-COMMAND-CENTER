@@ -20,8 +20,8 @@ export function SettingsNav({ sections = visibleSections([]) }: { sections?: Set
             className={cx(
               "inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-[13px] font-medium transition",
               active
-                ? "border-brand bg-brand-soft font-semibold text-brand-ink"
-                : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+                ? "border-transparent bg-gradient-to-r from-[#0055ff] to-[#2f7bff] font-semibold text-white shadow-brand"
+                : "border-line/70 bg-surface text-muted shadow-xs hover:border-brand/30 hover:text-brand-ink",
             )}
           >
             {item.label}

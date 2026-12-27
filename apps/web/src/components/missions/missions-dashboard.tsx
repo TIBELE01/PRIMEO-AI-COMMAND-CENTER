@@ -25,22 +25,48 @@ import { formatDue, missionsHref, type DashboardParams } from "./format";
 import { MissionFilters, type DirectorOption } from "./mission-filters";
 import { MissionPager } from "./mission-pager";
 
-type TileTone = "brand" | "accent" | "neutral" | "success" | "warning";
+type TileTone = "brand" | "accent" | "neutral" | "success" | "violet";
 
-const tileTones: Record<TileTone, string> = {
-  brand: "bg-brand-soft text-brand-ink",
-  accent: "bg-accent-soft text-accent-ink",
-  neutral: "bg-surface-muted text-muted",
-  success: "bg-success-soft text-success-ink",
-  warning: "bg-warning-soft text-warning-ink",
+const tileIconTones: Record<TileTone, string> = {
+  brand:
+    "bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-[0_12px_24px_-12px_rgb(0_85_255/0.7)]",
+  accent:
+    "bg-gradient-to-br from-[#ff6600] to-[#ff9a4d] text-white shadow-[0_12px_24px_-12px_rgb(255_102_0/0.65)]",
+  neutral:
+    "bg-gradient-to-br from-[#64748b] to-[#a3b1c6] text-white shadow-[0_12px_24px_-12px_rgb(100_116_139/0.55)]",
+  success:
+    "bg-gradient-to-br from-[#00a352] to-[#34d399] text-white shadow-[0_12px_24px_-12px_rgb(0_163_82/0.6)]",
+  violet:
+    "bg-gradient-to-br from-[#7c3aed] to-[#a78bfa] text-white shadow-[0_12px_24px_-12px_rgb(124_58_237/0.6)]",
 };
 
 const tileBarTones: Record<TileTone, string> = {
-  brand: "bg-brand",
-  accent: "bg-accent",
-  neutral: "bg-line-strong",
-  success: "bg-success",
-  warning: "bg-warning",
+  brand: "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]",
+  accent: "bg-gradient-to-r from-[#ff6600] to-[#ff9a4d]",
+  neutral: "bg-gradient-to-r from-[#64748b] to-[#a3b1c6]",
+  success: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
+  violet: "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa]",
+};
+
+const tileGlows: Record<TileTone, string> = {
+  brand: "bg-brand/10",
+  accent: "bg-accent/10",
+  neutral: "bg-subtle/10",
+  success: "bg-success/10",
+  violet: "bg-violet/10",
+};
+
+/** Bandeau supérieur des cartes mission, coloré selon le statut. */
+const STATUS_STRIPE: Record<string, string> = {
+  draft: "bg-gradient-to-r from-[#94a3b8] to-[#cbd5e1]",
+  pending: "bg-gradient-to-r from-[#ff8533] to-[#ffb37a]",
+  in_progress: "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]",
+  awaiting_approval: "bg-gradient-to-r from-[#e07f1a] to-[#fbbf24]",
+  validated: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
+  blocked: "bg-gradient-to-r from-[#d41313] to-[#fb7185]",
+  completed: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
+  failed: "bg-gradient-to-r from-[#d41313] to-[#fb7185]",
+  cancelled: "bg-gradient-to-r from-[#64748b] to-[#94a3b8]",
 };
 
 /** Tableau de bord des missions : synthèse par statut, recherche, filtres, cartes et pagination. */
@@ -114,7 +140,7 @@ export function MissionsDashboard({
       count: counts.byStatus.completed ?? 0,
       target: { status: "completed" },
       icon: "check",
-      tone: "success",
+      tone: "violet",
     },
   ];
 
@@ -177,44 +203,68 @@ export function MissionsDashboard({
       ) : null}
 
       <nav aria-label="Missions par statut" className="flex flex-col gap-2.5">
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {primaryTiles.map((tile, index) => {
             const active = isActive(tile.target);
+            const share =
+              counts.total > 0 ? Math.min(100, Math.round((tile.count / counts.total) * 100)) : 0;
             return (
               <li key={tile.key} className={cx(index === 0 && "col-span-2 sm:col-span-1")}>
                 <Link
                   href={hrefFor(tile.target)}
                   aria-current={active ? "true" : undefined}
                   className={cx(
-                    "group relative flex h-full items-center gap-3 overflow-hidden rounded-2xl border bg-surface p-3.5 shadow-card transition duration-200 sm:p-4",
+                    "group relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 shadow-card transition duration-200",
                     active
-                      ? "border-brand/50 ring-2 ring-brand/15"
-                      : "border-line/70 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover",
+                      ? "border-brand/40 bg-gradient-to-br from-brand-soft via-surface to-surface ring-2 ring-brand/15"
+                      : "border-line/60 bg-surface hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card-hover",
                   )}
                 >
                   <span
                     aria-hidden
                     className={cx(
-                      "absolute inset-y-0 left-0 w-1",
-                      active ? "bg-brand" : tileBarTones[tile.tone],
+                      "pointer-events-none absolute -top-10 -right-8 h-28 w-28 rounded-full blur-2xl",
+                      tileGlows[tile.tone],
                     )}
                   />
-                  <span
-                    aria-hidden
-                    className={cx(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-                      tileTones[tile.tone],
-                    )}
-                  >
-                    <Icon name={tile.icon} className="h-[18px] w-[18px]" />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="tabular text-xl leading-none font-semibold tracking-tight text-ink sm:text-2xl">
+                  <div className="relative flex items-start justify-between gap-2">
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl [&>svg]:h-5 [&>svg]:w-5",
+                        tileIconTones[tile.tone],
+                      )}
+                    >
+                      <Icon name={tile.icon} />
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "flex h-7 w-7 items-center justify-center rounded-full transition",
+                        active
+                          ? "bg-brand text-white"
+                          : "bg-surface-muted text-subtle group-hover:bg-brand-soft group-hover:text-brand-ink",
+                      )}
+                    >
+                      <Icon name="chevron-right" className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <div className="relative flex flex-1 flex-col justify-end">
+                    <span className="tabular text-[30px] leading-none font-bold tracking-tight text-ink">
                       {tile.count}
                     </span>
-                    <span className="mt-1 truncate text-[12px] font-medium text-muted">
+                    <span className="mt-1.5 text-[11.5px] font-semibold tracking-[0.1em] text-muted uppercase">
                       {tile.label}
                     </span>
+                  </div>
+                  <span
+                    aria-hidden
+                    className="relative block h-1.5 overflow-hidden rounded-full bg-line/60"
+                  >
+                    <span
+                      className={cx("block h-full rounded-full", tileBarTones[tile.tone])}
+                      style={{ width: `${share}%` }}
+                    />
                   </span>
                 </Link>
               </li>
@@ -222,7 +272,7 @@ export function MissionsDashboard({
           })}
         </ul>
         {secondaryTiles.length > 0 ? (
-          <ul className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+          <ul className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5">
             {secondaryTiles.map((tile) => {
               const active = isActive(tile.target);
               return (
@@ -231,16 +281,23 @@ export function MissionsDashboard({
                     href={hrefFor(tile.target)}
                     aria-current={active ? "true" : undefined}
                     className={cx(
-                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition",
                       active
-                        ? "border-brand bg-brand-soft text-brand-ink"
+                        ? "border-brand bg-brand text-white shadow-brand"
                         : tile.urgent
                           ? "border-warning/30 bg-warning-soft text-warning-ink hover:border-warning/60"
-                          : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+                          : "border-line/70 bg-surface text-muted hover:border-brand/30 hover:text-brand-ink",
                     )}
                   >
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "h-1.5 w-1.5 rounded-full",
+                        active ? "bg-white" : tile.urgent ? "bg-warning" : "bg-brand/70",
+                      )}
+                    />
                     {tile.label}
-                    <span className="tabular font-semibold">{tile.count}</span>
+                    <span className="tabular font-bold">{tile.count}</span>
                   </Link>
                 </li>
               );
@@ -267,11 +324,14 @@ export function MissionsDashboard({
         </Card>
       ) : (
         <section aria-label="Liste des missions" className="flex flex-col gap-3">
-          <p className="text-xs font-medium text-subtle" aria-live="polite">
+          <p
+            className="text-xs font-semibold tracking-wide text-subtle uppercase"
+            aria-live="polite"
+          >
             {list.total} mission{list.total > 1 ? "s" : ""}
             {pageCount > 1 ? ` · page ${page} sur ${pageCount}` : ""}
           </p>
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {list.items.map((mission) => (
               <MissionCard key={mission.id} mission={mission} timeZone={timeZone} now={now} />
             ))}
@@ -298,20 +358,22 @@ function MissionCard({
 }) {
   const overdue = isMissionOverdue(mission, now);
   const lead = mission.assignees.find((assignee) => assignee.role === "lead");
+  const stripe = STATUS_STRIPE[mission.status] ?? STATUS_STRIPE.draft;
   return (
     <li className="h-full">
       <article
         className={cx(
-          "group relative flex h-full flex-col gap-3 rounded-2xl border border-line/70 bg-surface p-4 shadow-card focus-within:ring-2 focus-within:ring-brand/35 sm:p-5",
+          "group relative flex h-full flex-col gap-3.5 overflow-hidden rounded-3xl border border-line/60 bg-surface p-5 shadow-card focus-within:ring-2 focus-within:ring-brand/35 sm:p-5",
           CARD_LIFT,
         )}
       >
+        <span aria-hidden className={cx("absolute inset-x-0 top-0 h-1.5", stripe)} />
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="tabular text-[11px] font-semibold tracking-wide text-subtle">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="tabular inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-subtle">
               {mission.reference}
             </span>
-            <h2 className="text-[15px] leading-snug font-semibold text-ink group-hover:text-brand-ink">
+            <h2 className="text-[16px] leading-snug font-bold tracking-tight text-ink group-hover:text-brand-ink">
               <Link
                 href={`/missions/${mission.id}`}
                 className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -326,21 +388,23 @@ function MissionCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Icon name="directors" className="h-3.5 w-3.5 shrink-0 text-subtle" />
-            <span className="truncate">{lead?.title ?? "Direction non assignée"}</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1">
+            <Icon name="directors" className="h-3.5 w-3.5 shrink-0 text-brand" />
+            <span className="truncate font-medium">{lead?.title ?? "Direction non assignée"}</span>
           </span>
           <span
             className={cx(
-              "inline-flex items-center gap-1.5",
-              overdue ? "font-semibold text-danger-ink" : "text-muted",
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1",
+              overdue
+                ? "bg-danger-soft font-semibold text-danger-ink"
+                : "bg-surface-muted text-muted",
             )}
           >
             <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
             {mission.dueAt ? (
               <>
-                {overdue ? "En retard · " : "Échéance "}
+                {overdue ? "En retard · " : ""}
                 {formatDue(mission.dueAt, timeZone)}
               </>
             ) : (
@@ -358,7 +422,7 @@ function MissionCard({
               <span
                 key={assignee.agentId}
                 title={`${assignee.displayName} — ${MISSION_ROLE_LABELS[assignee.role]}`}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-muted py-0.5 pr-2.5 pl-0.5 text-xs text-ink"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/60 bg-surface py-0.5 pr-2.5 pl-0.5 text-xs text-ink shadow-xs"
               >
                 <Avatar name={assignee.displayName} size="sm" className="h-6 w-6 text-[10px]" />
                 <span className="truncate font-medium">{assignee.displayName}</span>
@@ -372,16 +436,18 @@ function MissionCard({
           )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-2 pt-1">
+        <div className="mt-auto flex flex-col gap-3 pt-1">
           <ProgressBar
             label="Avancement"
             value={mission.progress}
             showValue
             tone={overdue ? "danger" : mission.progress >= 100 ? "success" : "brand"}
           />
-          <span className="inline-flex items-center justify-end gap-1 text-xs font-semibold text-brand-ink opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-            Ouvrir la mission
-            <Icon name="chevron-right" className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center justify-end">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-ink transition group-hover:bg-gradient-to-r group-hover:from-[#0055ff] group-hover:to-[#2f7bff] group-hover:text-white">
+              Ouvrir la mission
+              <Icon name="chevron-right" className="h-3.5 w-3.5" />
+            </span>
           </span>
         </div>
       </article>

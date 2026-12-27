@@ -1,10 +1,12 @@
 import { cx } from "../utilities";
 
 const tones = {
-  brand: "bg-brand",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
+  brand: "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]",
+  success: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
+  warning: "bg-gradient-to-r from-[#e07f1a] to-[#fbbf24]",
+  danger: "bg-gradient-to-r from-[#d41313] to-[#fb7185]",
+  accent: "bg-gradient-to-r from-[#ff6600] to-[#ff9a4d]",
+  violet: "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa]",
 } as const;
 
 /** Barre de progression (avancement d'une mission, atteinte d'un objectif). */
@@ -33,13 +35,10 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}
-        className="h-2 overflow-hidden rounded-full bg-line"
+        className="h-2 overflow-hidden rounded-full bg-line/70"
       >
         <div
-          className={cx(
-            "h-full rounded-full transition-[width] duration-500 ease-premium",
-            tones[tone],
-          )}
+          className={cx("h-full rounded-full transition-[width] duration-500", tones[tone])}
           style={{ width: `${clamped}%` }}
         />
       </div>

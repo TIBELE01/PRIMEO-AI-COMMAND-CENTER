@@ -64,7 +64,7 @@ export function MissionFilters({
   );
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line/70 bg-surface p-3 shadow-card sm:p-4">
+    <div className="flex flex-col gap-3 rounded-3xl border border-line/60 bg-surface p-3 shadow-card sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <form
           onSubmit={onSearch}
@@ -77,7 +77,7 @@ export function MissionFilters({
             </label>
             <Icon
               name="search"
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-subtle"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-brand/70"
             />
             <input
               id={searchId}
@@ -85,10 +85,10 @@ export function MissionFilters({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rechercher une mission…"
-              className="h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
+              className="h-11 w-full rounded-xl border border-line/70 bg-surface-muted/60 pr-3 pl-10 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-brand/30 focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
             />
           </div>
-          <Button type="submit" variant="secondary" className="shrink-0 px-3 sm:px-4">
+          <Button type="submit" variant="secondary" className="shrink-0 px-3.5 sm:px-4">
             Rechercher
           </Button>
         </form>
@@ -98,20 +98,20 @@ export function MissionFilters({
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
           className={cx(
-            "inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
+            "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition duration-200",
             secondaryCount > 0
-              ? "bg-brand-soft text-brand-ink"
-              : "border border-line-strong bg-surface text-ink shadow-xs hover:bg-surface-muted",
+              ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
+              : "border border-line/80 bg-surface text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/60",
           )}
         >
           <Icon name="settings" className="h-4 w-4" />
           Filtres
           {secondaryCount > 0 ? (
-            <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">
+            <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-bold text-white">
               {secondaryCount}
             </span>
           ) : null}
-          <Icon name={open ? "chevron-up" : "chevron-down"} className="h-4 w-4 text-subtle" />
+          <Icon name={open ? "chevron-up" : "chevron-down"} className="h-4 w-4 opacity-70" />
         </button>
       </div>
 
@@ -119,7 +119,7 @@ export function MissionFilters({
         id={panelId}
         className={cx(
           open
-            ? "grid grid-cols-1 gap-3 border-t border-line/70 pt-3 sm:grid-cols-2 lg:grid-cols-4"
+            ? "grid grid-cols-1 gap-3 border-t border-line/60 pt-3 sm:grid-cols-2 lg:grid-cols-4"
             : "hidden",
         )}
       >

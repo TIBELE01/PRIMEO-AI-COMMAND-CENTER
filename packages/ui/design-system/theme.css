@@ -47,21 +47,26 @@
   --color-night-800: #132a52;
   --color-night-700: #1d3a6b;
 
-  /* --- Rayons (Primeo : formes arrondies, généreuses) ----------------------- */
+  /* --- Rayons (Primeo : formes très arrondies, esprit « fintech premium ») -- */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+  --radius-4xl: 2.25rem;
 
-  /* --- Ombres (multi-couches, très discrètes : « Premium Executive ») -------- */
+  /* --- Ombres (douces, teintées bleu nuit, façon tableau de bord premium) --- */
   --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-md: 0 4px 10px -3px rgb(16 24 40 / 0.07), 0 12px 28px -10px rgb(16 24 40 / 0.1);
-  --shadow-lg: 0 10px 20px -8px rgb(16 24 40 / 0.08), 0 28px 56px -16px rgb(16 24 40 / 0.16);
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.03), 0 8px 24px -12px rgb(16 24 40 / 0.1);
-  --shadow-card-hover: 0 4px 10px -4px rgb(16 24 40 / 0.07), 0 20px 40px -16px rgb(16 24 40 / 0.16);
-  --shadow-brand: 0 10px 24px -10px rgb(0 85 255 / 0.5);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 2px 6px rgb(16 40 100 / 0.05);
+  --shadow-md: 0 6px 14px -4px rgb(16 40 100 / 0.09), 0 14px 32px -12px rgb(16 40 100 / 0.14);
+  --shadow-lg: 0 12px 24px -10px rgb(16 40 100 / 0.12), 0 32px 64px -20px rgb(16 40 100 / 0.22);
+  --shadow-card: 0 1px 2px rgb(16 40 100 / 0.04), 0 14px 34px -22px rgb(16 40 100 / 0.3);
+  --shadow-card-hover:
+    0 6px 16px -8px rgb(16 40 100 / 0.12), 0 30px 60px -26px rgb(16 40 100 / 0.34);
+  --shadow-brand: 0 12px 26px -12px rgb(0 85 255 / 0.65);
+  --shadow-sidebar: 0 30px 80px -32px rgb(5 16 48 / 0.7);
+  --shadow-float: 0 24px 48px -18px rgb(15 40 100 / 0.4);
 
   /* --- Animation ------------------------------------------------------------ */
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
@@ -212,6 +217,31 @@
   body {
     background-color: var(--pm-canvas);
     color: var(--pm-ink);
+    background-image:
+      radial-gradient(1100px 520px at 8% -12%, rgb(0 85 255 / 0.12), transparent 62%),
+      radial-gradient(900px 480px at 102% -4%, rgb(255 102 0 / 0.08), transparent 58%),
+      radial-gradient(900px 620px at 82% 108%, rgb(124 58 237 / 0.07), transparent 62%),
+      linear-gradient(160deg, #f5f8fe 0%, #edf2fb 46%, #f6f8fc 100%);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  /* Mode sombre : dégradés profonds bleu nuit / cyan, proches des maquettes de référence. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body {
+      background-image:
+        radial-gradient(1000px 500px at 8% -10%, rgb(59 130 246 / 0.22), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgb(6 182 212 / 0.12), transparent 58%),
+        radial-gradient(900px 600px at 80% 106%, rgb(139 92 246 / 0.14), transparent 62%),
+        linear-gradient(160deg, #050c1c 0%, #07142e 48%, #050c1c 100%);
+    }
+  }
+  :root[data-theme="dark"] body {
+    background-image:
+      radial-gradient(1000px 500px at 8% -10%, rgb(59 130 246 / 0.22), transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgb(6 182 212 / 0.12), transparent 58%),
+      radial-gradient(900px 600px at 80% 106%, rgb(139 92 246 / 0.14), transparent 62%),
+      linear-gradient(160deg, #050c1c 0%, #07142e 48%, #050c1c 100%);
   }
 
   /* Chiffres alignés dans les tableaux et indicateurs. */

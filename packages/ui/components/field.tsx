@@ -66,13 +66,13 @@ export function Field({
 /** Classes communes aux contrôles de saisie (champ texte, liste, zone de texte). */
 export function controlClasses(hasError: boolean, extra?: string): string {
   return [
-    "w-full rounded-lg border bg-surface px-3.5 text-base text-ink shadow-xs sm:text-sm",
+    "w-full rounded-xl border bg-surface px-3.5 text-base text-ink shadow-xs sm:text-sm",
     "transition duration-200 ease-premium placeholder:text-subtle",
-    "hover:border-line-strong focus:outline-none focus:ring-4",
+    "hover:border-brand/30 focus:outline-none focus:ring-4",
     "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-subtle",
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/15"
-      : "border-line focus:border-brand focus:ring-brand/15",
+      : "border-line/80 focus:border-brand focus:ring-brand/15",
     extra,
   ]
     .filter(Boolean)

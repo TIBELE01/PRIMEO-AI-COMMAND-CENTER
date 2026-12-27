@@ -1,9 +1,24 @@
 import { OPENCODE_ROLE_LABELS, type OpenCodeOverview } from "@primeo/shared";
-import { Badge, Card, CardBody, CardHeader, buttonClasses, Icon } from "@primeo/ui";
+import { Badge, Card, CardBody, CardHeader, buttonClasses, cx, Icon } from "@primeo/ui";
 import Link from "next/link";
 
 const frDateTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "—";
+
+type MetricTone = "neutral" | "brand" | "accent" | "warning" | "success" | "violet";
+
+const metricTones: Record<MetricTone, string> = {
+  neutral: "border-line/60 bg-surface-muted/70 text-ink",
+  brand: "border-brand/15 bg-gradient-to-br from-brand-soft via-surface to-surface text-brand-ink",
+  accent:
+    "border-accent/15 bg-gradient-to-br from-accent-soft via-surface to-surface text-accent-ink",
+  warning:
+    "border-warning/20 bg-gradient-to-br from-warning-soft via-surface to-surface text-warning-ink",
+  success:
+    "border-success/20 bg-gradient-to-br from-success-soft via-surface to-surface text-success-ink",
+  violet:
+    "border-violet/20 bg-gradient-to-br from-violet-soft via-surface to-surface text-violet-ink",
+};
 
 function Metric({
   label,
@@ -14,19 +29,19 @@ function Metric({
   label: string;
   value: string | number;
   hint?: string;
-  tone?: "neutral" | "brand" | "accent" | "warning" | "success";
+  tone?: MetricTone;
 }) {
-  const tones = {
-    neutral: "text-ink",
-    brand: "text-brand-ink",
-    accent: "text-accent-ink",
-    warning: "text-warning-ink",
-    success: "text-success-ink",
-  } as const;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-muted px-3 py-2.5">
-      <span className="truncate text-[11px] font-medium text-muted">{label}</span>
-      <span className={`tabular text-xl leading-tight font-semibold tracking-tight ${tones[tone]}`}>
+    <div
+      className={cx(
+        "flex min-w-0 flex-col gap-1 overflow-hidden rounded-2xl border px-3.5 py-3",
+        metricTones[tone],
+      )}
+    >
+      <span className="truncate text-[10.5px] font-bold tracking-[0.1em] text-subtle uppercase">
+        {label}
+      </span>
+      <span className="tabular truncate text-[26px] leading-none font-bold tracking-tight">
         {value}
       </span>
       {hint ? <span className="truncate text-[11px] text-subtle">{hint}</span> : null}
@@ -71,8 +86,8 @@ export function TeamOverview({
           </div>
         }
       />
-      <CardBody className="gap-3">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <CardBody className="gap-3.5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Metric
             label="Agents"
             value={counts.agents}
@@ -89,20 +104,25 @@ export function TeamOverview({
             label="Permissions"
             value={counts.pendingPermissions}
             hint="outils (once / reject)"
-            tone={counts.pendingPermissions > 0 ? "warning" : "neutral"}
+            tone={counts.pendingPermissions > 0 ? "accent" : "neutral"}
           />
           <Metric
             label="Missions actives"
             value={counts.missionsActive}
             hint={`${snapshot.missions.length} suivie(s)`}
-            tone="accent"
+            tone="violet"
           />
         </div>
         {!compact ? (
-          <details className="group rounded-xl border border-line/70 bg-surface">
-            <summary className="no-marker flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-ink">
+          <details className="group overflow-hidden rounded-2xl border border-line/60 bg-surface">
+            <summary className="no-marker flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-ink">
               <span className="inline-flex items-center gap-2">
-                <Icon name="info" className="h-4 w-4 text-subtle" />
+                <span
+                  aria-hidden
+                  className="flex h-7 w-7 items-center justify-center rounded-xl bg-brand-soft text-brand-ink"
+                >
+                  <Icon name="info" className="h-4 w-4" />
+                </span>
                 Détails du workspace et du connecteur
               </span>
               <Icon
@@ -110,7 +130,7 @@ export function TeamOverview({
                 className="h-4 w-4 text-subtle transition group-open:rotate-180"
               />
             </summary>
-            <div className="flex flex-col gap-4 border-t border-line/70 px-3.5 py-3.5">
+            <div className="flex flex-col gap-4 border-t border-line/60 bg-surface-muted/40 px-4 py-4">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <Metric label="Rapports" value={counts.reports} hint="Markdown" />
                 <Metric label="Synthèses DG IA" value={counts.syntheses} />
@@ -123,7 +143,7 @@ export function TeamOverview({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-xs font-semibold text-ink">
+                  <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
                     Automatisations ({snapshot.automations.length})
                   </h3>
                   {snapshot.automations.length === 0 ? (
@@ -133,7 +153,7 @@ export function TeamOverview({
                       {snapshot.automations.map((automation) => (
                         <li
                           key={automation.id}
-                          className="flex items-center justify-between gap-2 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs shadow-xs"
                         >
                           <span className="truncate text-ink">
                             {automation.name ?? automation.id}
@@ -147,7 +167,7 @@ export function TeamOverview({
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-xs font-semibold text-ink">
+                  <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
                     Serveurs MCP ({snapshot.mcp.length})
                   </h3>
                   {snapshot.mcp.length === 0 ? (
@@ -167,12 +187,14 @@ export function TeamOverview({
               </div>
               {snapshot.reports.recent.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-xs font-semibold text-ink">Rapports récents</h3>
+                  <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
+                    Rapports récents
+                  </h3>
                   <ul className="flex flex-col gap-1.5">
                     {snapshot.reports.recent.slice(0, 5).map((report) => (
                       <li
                         key={report.path ?? report.title}
-                        className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs shadow-xs"
                       >
                         <span className="text-ink">{report.title}</span>
                         <span className="text-subtle">{frDateTime(report.updatedAt)}</span>

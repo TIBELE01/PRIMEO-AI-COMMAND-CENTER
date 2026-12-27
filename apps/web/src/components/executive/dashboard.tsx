@@ -11,7 +11,19 @@ import {
   type DashboardWidgetId,
   type ExecutiveOverview,
 } from "@primeo/shared";
-import { Alert, Badge, Button, Card, CardBody, ProgressBar, useToast } from "@primeo/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  Icon,
+  type IconName,
+  ProgressBar,
+  ProgressRing,
+  StatCard,
+  useToast,
+} from "@primeo/ui";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import type { ActionResult } from "@/services/api/action-result";
@@ -116,8 +128,100 @@ export function ExecutiveDashboard({
     });
 
   const shown = entries.filter((e) => (editing ? available(e.id) : e.visible && available(e.id)));
+
+  /* Bandeau de synthèse : uniquement les indicateurs autorisés par le rôle (sections renvoyées par l'API). */
+  const summaryTiles: Array<{
+    key: string;
+    label: string;
+    value: string | number;
+    hint?: string;
+    icon: IconName;
+    tone: "brand" | "accent" | "success" | "warning" | "danger" | "neutral";
+  }> = [];
+  if (overview.missions) {
+    summaryTiles.push({
+      key: "missions",
+      label: "Missions en cours",
+      value: overview.missions.inProgress.length,
+      hint:
+        overview.missions.overdue > 0 ? `${overview.missions.overdue} en retard` : "sous contrôle",
+      icon: "missions",
+      tone: "brand",
+    });
+  }
+  if (overview.approvals) {
+    summaryTiles.push({
+      key: "approvals",
+      label: "À valider",
+      value: overview.approvals.pending,
+      hint: overview.approvals.urgent > 0 ? `${overview.approvals.urgent} urgentes` : "en attente",
+      icon: "approvals",
+      tone: overview.approvals.pending > 0 ? "accent" : "success",
+    });
+  }
+  if (overview.alerts) {
+    summaryTiles.push({
+      key: "alerts",
+      label: "Alertes actives",
+      value: overview.alerts.active,
+      hint:
+        overview.alerts.critical > 0
+          ? `${overview.alerts.critical} critique(s)`
+          : "aucune critique",
+      icon: "alert",
+      tone:
+        overview.alerts.critical > 0
+          ? "danger"
+          : overview.alerts.active > 0
+            ? "warning"
+            : "success",
+    });
+  }
+  if (overview.kpis) {
+    const { onTrack, atRisk, offTrack, noData } = overview.kpis.counts;
+    const total = onTrack + atRisk + offTrack + noData;
+    summaryTiles.push({
+      key: "kpis",
+      label: "KPI dans la cible",
+      value: `${onTrack}/${total}`,
+      hint: offTrack > 0 ? `${offTrack} hors cible` : "trajectoire tenue",
+      icon: "performance",
+      tone: offTrack > 0 ? "warning" : "success",
+    });
+  }
+  if (overview.budget) {
+    const b = overview.budget;
+    summaryTiles.push({
+      key: "budget",
+      label: "Budget IA",
+      value: b.percent !== null ? `${Math.round(b.percent)} %` : "—",
+      hint: `${number(b.spentUsd, 0)} $ / ${number(b.budgetUsd, 0)} $`,
+      icon: "performance",
+      tone: b.exceeded ? "danger" : b.warning ? "warning" : "neutral",
+    });
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      {summaryTiles.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
+          {summaryTiles.map((tile, index) => (
+            <StatCard
+              key={tile.key}
+              label={tile.label}
+              value={tile.value}
+              {...(tile.hint ? { hint: tile.hint } : {})}
+              icon={<Icon name={tile.icon} />}
+              tone={tile.tone}
+              className={
+                summaryTiles.length % 2 === 1 && index === summaryTiles.length - 1
+                  ? "col-span-2 lg:col-span-1"
+                  : undefined
+              }
+            />
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] text-subtle">Données du {dateTime(overview.generatedAt)}</p>
         <div className="flex flex-wrap gap-2">
@@ -233,6 +337,54 @@ export function ExecutiveDashboard({
   );
 }
 
+const PANEL_ICONS: Record<string, { icon: IconName; tile: string; glow: string }> = {
+  "Activité des directions": {
+    icon: "directors",
+    tile: "bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-brand",
+    glow: "bg-brand/10",
+  },
+  Missions: {
+    icon: "missions",
+    tile: "bg-gradient-to-br from-[#7c3aed] to-[#a78bfa] text-white shadow-[0_10px_22px_-10px_rgb(124_58_237/0.65)]",
+    glow: "bg-violet/10",
+  },
+  "Demandes de validation": {
+    icon: "approvals",
+    tile: "bg-gradient-to-br from-[#ff6600] to-[#ff9a4d] text-white shadow-[0_10px_22px_-10px_rgb(255_102_0/0.65)]",
+    glow: "bg-accent/10",
+  },
+  Alertes: {
+    icon: "alert",
+    tile: "bg-gradient-to-br from-[#d41313] to-[#fb7185] text-white shadow-[0_10px_22px_-10px_rgb(212_19_19/0.6)]",
+    glow: "bg-danger/10",
+  },
+  "Rapports récents": {
+    icon: "reports",
+    tile: "bg-gradient-to-br from-[#0d9488] to-[#2dd4bf] text-white shadow-[0_10px_22px_-10px_rgb(13_148_136/0.6)]",
+    glow: "bg-teal-500/10",
+  },
+  "Indicateurs clés": {
+    icon: "performance",
+    tile: "bg-gradient-to-br from-[#0055ff] to-[#22d3ee] text-white shadow-brand",
+    glow: "bg-brand/10",
+  },
+  Sécurité: {
+    icon: "settings",
+    tile: "bg-gradient-to-br from-[#00a352] to-[#34d399] text-white shadow-[0_10px_22px_-10px_rgb(0_163_82/0.6)]",
+    glow: "bg-success/10",
+  },
+  "Budget d'IA du mois": {
+    icon: "performance",
+    tile: "bg-gradient-to-br from-[#e07f1a] to-[#fbbf24] text-white shadow-[0_10px_22px_-10px_rgb(224_127_26/0.6)]",
+    glow: "bg-warning/10",
+  },
+  "Réunions de direction": {
+    icon: "clock",
+    tile: "bg-gradient-to-br from-[#475569] to-[#94a3b8] text-white shadow-[0_10px_22px_-10px_rgb(71_85_105/0.55)]",
+    glow: "bg-subtle/10",
+  },
+};
+
 function Panel({
   title,
   href,
@@ -244,18 +396,31 @@ function Panel({
   linkLabel?: string;
   children: ReactNode;
 }) {
+  const style = PANEL_ICONS[title] ?? PANEL_ICONS["Activité des directions"]!;
   return (
-    <Card interactive className="h-full">
-      <CardBody className="gap-2.5 px-4 py-4 sm:px-5">
+    <Card interactive className="relative h-full overflow-hidden">
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute -top-14 -right-10 h-36 w-36 rounded-full blur-3xl ${style.glow}`}
+      />
+      <CardBody className="relative gap-3 px-4 py-4 sm:px-5 sm:py-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px] ${style.tile}`}
+            >
+              <Icon name={style.icon} />
+            </span>
+            <h2 className="truncate text-[15px] font-bold tracking-tight text-ink">{title}</h2>
+          </div>
           {href ? (
             <Link
               href={href}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-ink hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11.5px] font-semibold text-brand-ink transition hover:bg-gradient-to-r hover:from-[#0055ff] hover:to-[#2f7bff] hover:text-white"
             >
               {linkLabel}
-              <span aria-hidden>→</span>
+              <Icon name="chevron-right" className="h-3 w-3" />
             </Link>
           ) : null}
         </div>
@@ -278,12 +443,27 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
             <Empty>Aucune direction.</Empty>
           ) : (
             <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {items.map((d) => (
+              {items.map((d, index) => (
                 <li
                   key={d.id}
-                  className="rounded-xl bg-surface-muted p-3 transition duration-200 ease-premium hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="relative overflow-hidden rounded-2xl border border-line/60 bg-gradient-to-br from-surface-muted/80 to-surface p-3 ps-4 transition duration-200 ease-premium hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
-                  <p className="text-[13px] font-semibold text-ink">{d.name}</p>
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-3 left-0 w-1 rounded-full"
+                    style={{
+                      backgroundColor: [
+                        "#0055ff",
+                        "#ff6600",
+                        "#7c3aed",
+                        "#0d9488",
+                        "#d9468f",
+                        "#0ea5e9",
+                        "#b7791f",
+                      ][index % 7],
+                    }}
+                  />
+                  <p className="text-[13px] font-bold text-ink">{d.name}</p>
                   <p className="mt-0.5 text-[11px] text-subtle">
                     {d.activeAgents}/{d.agents} directeurs actifs · {dateTime(d.lastActivityAt)}
                   </p>
@@ -515,29 +695,36 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       if (!b) return null;
       return (
         <Panel title="Budget d'IA du mois" href="/operations" linkLabel="Détail">
-          <p className="text-2xl font-semibold text-ink">
-            {number(b.spentUsd, 2)} ${" "}
-            <span className="text-sm font-normal text-subtle">/ {number(b.budgetUsd, 0)} $</span>
-          </p>
-          {b.percent !== null ? (
-            <div className="mt-2 max-w-sm">
-              <ProgressBar
+          <div className="flex items-center gap-4">
+            {b.percent !== null ? (
+              <ProgressRing
                 value={b.percent}
                 label="Budget d'IA consommé"
                 tone={b.exceeded ? "danger" : b.warning ? "warning" : "success"}
-                showValue
+                size={72}
+                stroke={8}
               />
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="tabular text-2xl leading-none font-bold tracking-tight text-ink">
+                {number(b.spentUsd, 2)} ${" "}
+                <span className="text-sm font-medium text-subtle">
+                  / {number(b.budgetUsd, 0)} $
+                </span>
+              </p>
+              {b.exceeded ? (
+                <p className="text-xs font-medium text-danger">
+                  Budget dépassé{b.hardStop ? " : les appels sont bloqués." : "."}
+                </p>
+              ) : b.warning ? (
+                <p className="text-xs text-muted">
+                  Seuil d&apos;alerte ({b.alertPercent} %) atteint.
+                </p>
+              ) : (
+                <p className="text-xs text-subtle">Consommation du mois en cours</p>
+              )}
             </div>
-          ) : null}
-          {b.exceeded ? (
-            <p className="mt-2 text-xs text-danger">
-              Budget dépassé{b.hardStop ? " : les appels sont bloqués." : "."}
-            </p>
-          ) : b.warning ? (
-            <p className="mt-2 text-xs text-muted">
-              Seuil d&apos;alerte ({b.alertPercent} %) atteint.
-            </p>
-          ) : null}
+          </div>
         </Panel>
       );
     }

@@ -29,6 +29,7 @@ export { Modal } from "./components/modal";
 export { PageHeader } from "./components/page-header";
 export { Pagination, pageWindow } from "./components/pagination";
 export { ProgressBar } from "./components/progress-bar";
+export { ProgressRing } from "./components/progress-ring";
 export { Select, type SelectProps } from "./components/select";
 export { Skeleton, SkeletonText } from "./components/skeleton";
 export { StatCard, type StatTone, type StatTrend } from "./components/stat-card";

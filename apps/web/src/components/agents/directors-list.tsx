@@ -258,7 +258,7 @@ export function DirectorsList({
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-line/70 bg-surface p-3 shadow-card sm:p-4">
+      <div className="flex flex-col gap-3 rounded-3xl border border-line/60 bg-surface p-3 shadow-card sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[12rem] flex-1">
             <label htmlFor={searchId} className="sr-only">
@@ -266,7 +266,7 @@ export function DirectorsList({
             </label>
             <Icon
               name="search"
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-subtle"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-brand/70"
             />
             <input
               id={searchId}
@@ -275,7 +275,7 @@ export function DirectorsList({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rechercher un nom, une fonction…"
               autoComplete="off"
-              className="h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
+              className="h-11 w-full rounded-xl border border-line/70 bg-surface-muted/60 pr-3 pl-10 text-base text-ink shadow-xs transition placeholder:text-subtle hover:border-brand/30 focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm"
             />
           </div>
           <button
@@ -284,22 +284,22 @@ export function DirectorsList({
             aria-controls={filtersPanelId}
             onClick={() => setFiltersOpen((value) => !value)}
             className={cx(
-              "inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
+              "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition duration-200",
               secondaryCount > 0
-                ? "bg-brand-soft text-brand-ink"
-                : "border border-line-strong bg-surface text-ink shadow-xs hover:bg-surface-muted",
+                ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
+                : "border border-line/80 bg-surface text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/60",
             )}
           >
             <Icon name="settings" className="h-4 w-4" />
             Filtres
             {secondaryCount > 0 ? (
-              <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">
+              <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-bold text-white">
                 {secondaryCount}
               </span>
             ) : null}
             <Icon
               name={filtersOpen ? "chevron-up" : "chevron-down"}
-              className="h-4 w-4 text-subtle"
+              className={cx("h-4 w-4", secondaryCount > 0 ? "opacity-80" : "text-subtle")}
             />
           </button>
         </div>
@@ -308,7 +308,7 @@ export function DirectorsList({
           <div
             role="group"
             aria-label="Type d'agent"
-            className="flex gap-1 rounded-xl bg-surface-muted p-1"
+            className="flex gap-1 rounded-2xl bg-surface-muted p-1"
           >
             {(["director", "specialist", "all"] as const).map((option) => (
               <button
@@ -317,10 +317,10 @@ export function DirectorsList({
                 aria-pressed={kind === option}
                 onClick={() => setKind(option)}
                 className={cx(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition duration-200",
                   kind === option
-                    ? "bg-brand text-on-brand shadow-xs"
-                    : "text-muted hover:text-ink",
+                    ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
+                    : "text-muted hover:bg-surface hover:text-ink hover:shadow-xs",
                 )}
               >
                 {option === "all" ? "Tous" : option === "director" ? "Directeurs" : "Sous-agents"}
@@ -432,7 +432,7 @@ export function DirectorsList({
           )}
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((agent) => (
             <li key={agent.id} className="h-full">
               <AgentCard
@@ -492,13 +492,23 @@ function AgentCard({
       >
         <span
           aria-hidden
-          className="absolute inset-x-0 top-0 h-1"
-          style={{ backgroundColor: accent }}
+          className="absolute inset-x-0 top-0 h-1.5"
+          style={{ background: `linear-gradient(90deg, ${accent}, ${accent}55)` }}
         />
-        <header className="flex items-start gap-3">
-          <Avatar name={agent.displayName} size="md" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-[0.06]"
+          style={{ background: `linear-gradient(180deg, ${accent}, transparent)` }}
+        />
+        <header className="relative flex items-start gap-3">
+          <span
+            className="relative shrink-0 rounded-full"
+            style={{ boxShadow: `0 0 0 2px var(--pm-surface), 0 0 0 4px ${accent}55` }}
+          >
+            <Avatar name={agent.displayName} size="md" />
+          </span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[15px] leading-snug font-semibold tracking-tight text-ink">
+            <h3 className="truncate text-[15px] leading-snug font-bold tracking-tight text-ink">
               <Link href={`/directors/${agent.id}`} className="hover:underline">
                 {agent.displayName}
               </Link>
@@ -510,7 +520,7 @@ function AgentCard({
           </Badge>
         </header>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative flex flex-wrap items-center gap-1.5">
           <Badge tone={agent.kind === "director" ? "violet" : "brand"}>
             {AGENT_KIND_LABELS[agent.kind]}
           </Badge>
@@ -530,7 +540,7 @@ function AgentCard({
         </div>
 
         {open ? (
-          <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-3.5">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line/60 bg-surface-muted/70 p-3.5">
             <dl className="grid grid-cols-2 gap-3">
               {stats.map((stat) => (
                 <div key={stat.label}>
