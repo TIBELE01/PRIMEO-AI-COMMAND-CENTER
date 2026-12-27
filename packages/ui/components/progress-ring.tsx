@@ -3,10 +3,12 @@ import { cx } from "../utilities";
 
 const toneColors = {
   brand: "#0055ff",
+  cyan: "#22d3ee",
   accent: "#ff6600",
   success: "#00a352",
   warning: "#e07f1a",
   danger: "#d41313",
+  neutral: "#94a3b8",
   violet: "#7c3aed",
 } as const;
 
@@ -20,6 +22,7 @@ export function ProgressRing({
   size = 76,
   stroke = 8,
   tone = "brand",
+  variant = "light",
   children,
   className,
 }: {
@@ -29,6 +32,8 @@ export function ProgressRing({
   size?: number;
   stroke?: number;
   tone?: keyof typeof toneColors;
+  /** `onDark` : piste claire translucide et texte blanc pour les cartes bleu nuit. */
+  variant?: "light" | "onDark";
   /** Contenu affiché au centre (par défaut « 40 % »). */
   children?: ReactNode;
   className?: string;
@@ -53,7 +58,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--pm-line)"
+          stroke={variant === "onDark" ? "rgb(255 255 255 / 0.14)" : "var(--pm-line)"}
           strokeWidth={stroke}
         />
         <circle
@@ -67,7 +72,13 @@ export function ProgressRing({
           strokeDasharray={`${dash} ${circumference}`}
         />
       </svg>
-      <span className="tabular absolute inset-0 flex items-center justify-center text-[13px] font-bold text-ink">
+      <span
+        className={cx(
+          "tabular absolute inset-0 flex items-center justify-center font-bold",
+          variant === "onDark" ? "text-white" : "text-ink",
+        )}
+        style={{ fontSize: Math.max(11, Math.round(size * 0.2)) }}
+      >
         {children ?? `${clamped} %`}
       </span>
     </div>

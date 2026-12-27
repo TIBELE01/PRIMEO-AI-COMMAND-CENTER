@@ -54,11 +54,19 @@ export function CommandCenterLayout({
           </a>
           <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
             <aside className="sticky top-0 hidden h-dvh p-3 lg:block">
-              <div className="flex h-full flex-col gap-4 overflow-y-auto rounded-[1.75rem] bg-gradient-to-b from-night-900 via-night-900 to-night-950 py-5 text-white shadow-sidebar [scrollbar-width:thin]">
-                <div className="px-5">
+              <div className="relative flex h-full flex-col gap-4 overflow-y-auto overflow-x-hidden rounded-[2rem] bg-[linear-gradient(180deg,#0b2450_0%,#081b3b_46%,#06132b_100%)] py-5 text-white shadow-sidebar ring-1 ring-white/10 [scrollbar-width:thin]">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -top-16 -left-10 h-48 w-48 rounded-full bg-[#2f7bff]/40 blur-3xl"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute right-[-4rem] bottom-10 h-52 w-52 rounded-full bg-[#22d3ee]/20 blur-3xl"
+                />
+                <div className="relative px-5">
                   <BrandMark tone="inverse" />
                 </div>
-                <div className="mx-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3">
+                <div className="relative mx-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur">
                   <Avatar
                     name={user.fullName}
                     className="ring-2 ring-white/25 ring-offset-2 ring-offset-night-900"
@@ -70,7 +78,9 @@ export function CommandCenterLayout({
                     </p>
                   </div>
                 </div>
-                <SidebarNav />
+                <div className="relative flex min-h-0 flex-1 flex-col">
+                  <SidebarNav />
+                </div>
               </div>
             </aside>
 

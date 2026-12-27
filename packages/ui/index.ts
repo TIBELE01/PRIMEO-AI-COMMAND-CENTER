@@ -12,6 +12,13 @@ export {
   type ButtonVariant,
 } from "./components/button";
 export { CARD_LIFT, Card, CardBody, CardFooter, CardHeader } from "./components/card";
+export {
+  BarMeter,
+  ChartLegend,
+  DonutChart,
+  type ChartLegendItem,
+  type ChartSegment,
+} from "./components/charts";
 export { Checkbox, type CheckboxProps } from "./components/checkbox";
 export {
   DropdownMenu,

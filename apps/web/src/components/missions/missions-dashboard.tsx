@@ -28,16 +28,11 @@ import { MissionPager } from "./mission-pager";
 type TileTone = "brand" | "accent" | "neutral" | "success" | "violet";
 
 const tileIconTones: Record<TileTone, string> = {
-  brand:
-    "bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-[0_12px_24px_-12px_rgb(0_85_255/0.7)]",
-  accent:
-    "bg-gradient-to-br from-[#ff6600] to-[#ff9a4d] text-white shadow-[0_12px_24px_-12px_rgb(255_102_0/0.65)]",
-  neutral:
-    "bg-gradient-to-br from-[#64748b] to-[#a3b1c6] text-white shadow-[0_12px_24px_-12px_rgb(100_116_139/0.55)]",
-  success:
-    "bg-gradient-to-br from-[#00a352] to-[#34d399] text-white shadow-[0_12px_24px_-12px_rgb(0_163_82/0.6)]",
-  violet:
-    "bg-gradient-to-br from-[#7c3aed] to-[#a78bfa] text-white shadow-[0_12px_24px_-12px_rgb(124_58_237/0.6)]",
+  brand: "bg-brand-soft text-brand-ink ring-brand/15",
+  accent: "bg-accent-soft text-accent-ink ring-accent/20",
+  neutral: "bg-surface-muted text-muted ring-line",
+  success: "bg-success-soft text-success-ink ring-success/20",
+  violet: "bg-violet-soft text-violet-ink ring-violet/20",
 };
 
 const tileBarTones: Record<TileTone, string> = {
@@ -231,7 +226,7 @@ export function MissionsDashboard({
                     <span
                       aria-hidden
                       className={cx(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl [&>svg]:h-5 [&>svg]:w-5",
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset [&>svg]:h-5 [&>svg]:w-5",
                         tileIconTones[tile.tone],
                       )}
                     >
