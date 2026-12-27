@@ -4,7 +4,6 @@ import {
   assistantTextOf,
   outcomeForAssistant,
   promptMessageIdForUserMessage,
-  sessionIdForThread,
 } from "../../../apps/connector/src/runner";
 import type { OpenCodeAssistantMessage } from "../../../apps/connector/src/opencode-client";
 
@@ -19,14 +18,9 @@ const assistant = (
 });
 
 describe("connecteur — identifiants et lecture des réponses", () => {
-  it("dérive des identifiants de session et de prompt déterministes et valides", () => {
-    const threadId = "6f1c2a8e-3b7d-4c55-9a1e-2f0b8d4e7a10";
+  it("dérive un identifiant de prompt déterministe et valide", () => {
     const messageId = "11111111-2222-4333-8444-555555555555";
-    const sessionId = sessionIdForThread(threadId);
     const promptId = promptMessageIdForUserMessage(messageId);
-    expect(sessionId).toBe("ses_prl_6f1c2a8e3b7d4c559a1e2f0b8d4e7a10");
-    expect(sessionId).toMatch(/^ses/);
-    expect(sessionIdForThread(threadId)).toBe(sessionId);
     expect(promptId).toBe("msg_prl_11111111222243338444555555555555");
     expect(promptId).toMatch(/^msg_/);
   });

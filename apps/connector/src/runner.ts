@@ -49,10 +49,6 @@ const FINAL_FINISHES = new Set(["stop", "length", "error", "content-filter", "un
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function sessionIdForThread(threadId: string): string {
-  return `ses_prl_${threadId.replace(/[^a-zA-Z0-9]/g, "")}`;
-}
-
 export function promptMessageIdForUserMessage(userMessageId: string): string {
   return `msg_prl_${userMessageId.replace(/[^a-zA-Z0-9]/g, "")}`;
 }
@@ -285,10 +281,9 @@ export class ConnectorRunner {
       typeof payload.title === "string" && payload.title.trim().length > 0
         ? payload.title.trim()
         : "Conversation PRIMEO";
-    const sessionId = existingSessionId ?? sessionIdForThread(threadId);
-    if (!existingSessionId) {
-      await this.options.opencode.createSession({ id: sessionId, title, agent: agentOpenCodeId });
-    }
+    const sessionId =
+      existingSessionId ??
+      (await this.options.opencode.createSession({ title, agent: agentOpenCodeId }));
     const promptId = promptMessageIdForUserMessage(userMessageId);
     await this.options.opencode.sendPrompt(sessionId, { id: promptId, text });
     // Suivi asynchrone de la réponse (le commandement est acquitté dès l'acceptation du prompt).

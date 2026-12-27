@@ -154,10 +154,11 @@ export class OpenCodeClient {
     return result.data ?? [];
   }
 
-  async createSession(input: { id: string; title: string; agent: string }): Promise<string> {
+  async createSession(input: { title: string; agent: string }): Promise<string> {
+    // Laisse OpenCode générer l'identifiant de session : les identifiants imposés par le client
+    // se heurtent au quota des modèles gratuits (HTTP 429 provider.free-limit).
     const result = await this.request<{ data?: { id?: string } }>("POST", "/api/session", {
       body: {
-        id: input.id,
         title: input.title,
         agent: input.agent,
         location: { directory: this.options.teamDir },
