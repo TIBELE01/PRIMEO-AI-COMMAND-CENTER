@@ -52,6 +52,7 @@ export interface MissionDetailActions {
   update: (patch: MissionUpdate) => Promise<ActionResult<Mission>>;
   assign: (body: MissionAssignments) => Promise<ActionResult<Mission>>;
   changeStatus: (body: MissionStatusChange) => Promise<ActionResult<Mission>>;
+  execute: () => Promise<ActionResult<{ threadId: string; messageId: string }>>;
   remove: () => Promise<ActionResult<null>>;
   submitDeliverable: (body: MissionDeliverableSubmit) => Promise<ActionResult<{ id: string }>>;
   reviewDeliverable: (
@@ -252,6 +253,25 @@ export function MissionDetail({
           <div className="mt-4">
             <ProgressBar value={mission.progress} label="Avancement" showValue />
           </div>
+          {canManage && ["pending", "in_progress", "blocked"].includes(mission.status) ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    actions.execute,
+                    mission.status === "blocked"
+                      ? "Relance IA transmise au DG IA"
+                      : "Exécution IA transmise au DG IA",
+                  )
+                }
+              >
+                {mission.status === "blocked" ? "Relancer l'exécution IA" : "Lancer l'exécution IA"}
+              </Button>
+            </div>
+          ) : null}
           {canManage && !closed ? (
             <div className="mt-4 flex flex-wrap gap-2">
               {mission.allowedTransitions.map((to) => {

@@ -7,12 +7,18 @@ import {
   type SyncPermissionInput,
 } from "./api-client";
 import {
+  freeLimitInfo,
+  OPENCODE_FREE_FALLBACK_MODELS,
   OpenCodeError,
   type OpenCodeAssistantMessage,
   type OpenCodeClient,
+  type OpenCodeForm,
+  type OpenCodeIdleMessage,
   type OpenCodeMessage,
+  type OpenCodeModelRef,
   type OpenCodePermissionReply,
   type OpenCodePermissionRequest,
+  type OpenCodeSessionInfo,
 } from "./opencode-client";
 import { mapOpenCodeAgents, scanWorkspace, writeDecisionFile } from "./workspace";
 
@@ -47,6 +53,12 @@ interface TrackerState {
 
 const FINAL_FINISHES = new Set(["stop", "length", "error", "content-filter", "unknown"]);
 
+/** Session de l'assistant qui pilote cette mission : ne jamais l'interrompre ni annuler ses forms. */
+export const PROTECTED_OPENCODE_SESSION_ID = "ses_d69fff54affebOMAsphA9f34jh";
+const MAX_FREE_LIMIT_RETRIES = 2;
+const WAITING_FOR_SUBAGENT =
+  /j'attends (?:sa|leur|votre) réponse|en attente de (?:sa|leur) réponse/i;
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function promptMessageIdForUserMessage(userMessageId: string): string {
@@ -62,21 +74,41 @@ export function assistantTextOf(message: OpenCodeAssistantMessage): string {
     .join("\n");
 }
 
-function errorOfAssistant(
-  message: OpenCodeAssistantMessage,
-): { type: string; message: string; status: number | null } | null {
-  if (message.error) {
+export function errorOfAssistant(message: OpenCodeAssistantMessage | OpenCodeIdleMessage): {
+  type: string;
+  message: string;
+  status: number | null;
+  retryAfterMs: number | null;
+} | null {
+  const error = message.error;
+  if (error) {
+    const retryAfterMs =
+      typeof error.retryAfterMs === "number" && error.retryAfterMs > 0 ? error.retryAfterMs : null;
     return {
-      type: typeof message.error.type === "string" ? message.error.type : "provider_error",
+      type: typeof error.type === "string" ? error.type : "provider_error",
       message:
-        typeof message.error.message === "string"
-          ? message.error.message
+        typeof error.message === "string" && error.message.trim().length > 0
+          ? error.message
           : "Erreur du fournisseur.",
-      status: typeof message.error.status === "number" ? message.error.status : null,
+      status: typeof error.status === "number" ? error.status : null,
+      retryAfterMs,
     };
   }
-  if (message.finish === "error") {
-    return { type: "provider_error", message: "Erreur du fournisseur d'IA.", status: null };
+  if (message.type === "assistant" && message.finish === "error") {
+    return {
+      type: "provider_error",
+      message: "Erreur du fournisseur d'IA.",
+      status: null,
+      retryAfterMs: null,
+    };
+  }
+  if (message.type === "idle" && message.outcome === "failed") {
+    return {
+      type: "idle_failed",
+      message: "Le tour de l'agent s'est terminé en échec sans réponse exploitable.",
+      status: null,
+      retryAfterMs: null,
+    };
   }
   return null;
 }
@@ -86,6 +118,9 @@ function metadataForAssistant(message: OpenCodeAssistantMessage): Record<string,
   return {
     finish: message.finish ?? null,
     error,
+    ...(error?.retryAfterMs
+      ? { quotaUntil: new Date(Date.now() + error.retryAfterMs).toISOString() }
+      : {}),
     provider: message.model?.providerID ?? null,
     model: message.model?.id ?? null,
     agent: message.agent ?? null,
@@ -113,9 +148,12 @@ export function outcomeForAssistant(
   let status: AssistantOutcome["status"] = "streaming";
   if (terminal) status = error ? "error" : "done";
   else if (error && !text) status = "streaming";
+  // Une erreur n'est jamais remontée avec un contenu vide : la cause reste lisible dans l'UI.
+  const visibleText =
+    text || (status === "error" && error ? `Erreur de l'agent IA : ${error.message}` : "");
   return {
     id: message.id,
-    text,
+    text: visibleText,
     status,
     terminal,
     metadata: metadataForAssistant(message),
@@ -133,6 +171,7 @@ export class ConnectorRunner {
   private readonly trackers = new Map<string, TrackerState>();
   private trackerGeneration = 0;
   private lastPermissionsSignature: string | null = null;
+  private lastQuotaUntil: string | null = null;
   private polling = false;
   private syncing = false;
   private heartbeatBusy = false;
@@ -184,11 +223,20 @@ export class ConnectorRunner {
     if (this.heartbeatBusy) return;
     this.heartbeatBusy = true;
     try {
+      const [active, forms] = await Promise.all([
+        this.options.opencode.getActiveSessions().catch(() => ({})),
+        this.options.opencode.listForms().catch(() => []),
+      ]);
       await this.options.api.heartbeat({
         version: this.options.version,
         metadata: {
           host: this.options.host ?? "termux",
           teamDirName: this.options.teamDir.split("/").filter(Boolean).pop() ?? "primeo-ai-team",
+          activeSessions: Object.keys(active),
+          blockedForms: forms.filter(
+            (form) => (form.sessionID ?? form.sessionId) !== PROTECTED_OPENCODE_SESSION_ID,
+          ).length,
+          ...(this.lastQuotaUntil ? { quotaUntil: this.lastQuotaUntil } : {}),
         },
       });
     } catch (error) {
@@ -281,14 +329,190 @@ export class ConnectorRunner {
       typeof payload.title === "string" && payload.title.trim().length > 0
         ? payload.title.trim()
         : "Conversation PRIMEO";
+    const model = modelRefOf(payload.model);
+    const missionMetadata: Record<string, unknown> = {
+      ...(typeof payload.missionId === "string" ? { missionId: payload.missionId } : {}),
+      ...(typeof payload.missionReference === "string"
+        ? { missionReference: payload.missionReference }
+        : {}),
+    };
     const sessionId =
       existingSessionId ??
       (await this.options.opencode.createSession({ title, agent: agentOpenCodeId }));
+    const cancelledForms = await this.cancelOrphanForms(sessionId);
     const promptId = promptMessageIdForUserMessage(userMessageId);
-    await this.options.opencode.sendPrompt(sessionId, { id: promptId, text });
+    try {
+      await this.options.opencode.sendPrompt(sessionId, {
+        id: promptId,
+        text,
+        model: model ?? undefined,
+      });
+    } catch (error) {
+      const quota = freeLimitInfo(error);
+      if (!quota) throw error;
+      this.rememberQuota(quota.retryAfterMs);
+      const fallback = await this.sendWithFreeFallback(sessionId, promptId, text, quota, model);
+      if (fallback) {
+        this.startTracker(
+          threadId,
+          sessionId,
+          userMessageId,
+          fallback.promptId,
+          text,
+          fallback.model,
+          cancelledForms,
+          missionMetadata,
+        );
+        return {
+          sessionId,
+          promptMessageId: fallback.promptId,
+          accepted: true,
+          fallbackModel: fallback.model,
+          cancelledForms,
+        };
+      }
+      await this.pushQuotaError(threadId, sessionId, quota, missionMetadata);
+      await this.pushUserStatus(threadId, userMessageId, text, "error", {
+        ...missionMetadata,
+        error: quota,
+        connectorNotice: "Limite gratuite atteinte : l'envoi n'a pas pu aboutir.",
+      });
+      throw error;
+    }
     // Suivi asynchrone de la réponse (le commandement est acquitté dès l'acceptation du prompt).
-    this.startTracker(threadId, sessionId, promptId);
-    return { sessionId, promptMessageId: promptId, accepted: true };
+    this.startTracker(
+      threadId,
+      sessionId,
+      userMessageId,
+      promptId,
+      text,
+      model,
+      cancelledForms,
+      missionMetadata,
+    );
+    return { sessionId, promptMessageId: promptId, accepted: true, cancelledForms };
+  }
+
+  private rememberQuota(retryAfterMs: number | null): void {
+    if (retryAfterMs && retryAfterMs > 0) {
+      this.lastQuotaUntil = new Date(Date.now() + retryAfterMs).toISOString();
+    }
+  }
+
+  /**
+   * Annule les forms `question` orphelines : l'outil question est interdit à tous les agents IA
+   * et laisse une form bloquante qui fige la session. La session de l'assistant pilote est exclue.
+   */
+  private async cancelOrphanForms(sessionId: string): Promise<number> {
+    if (sessionId === PROTECTED_OPENCODE_SESSION_ID) return 0;
+    let forms: OpenCodeForm[];
+    try {
+      forms = await this.options.opencode.listForms();
+    } catch {
+      return 0;
+    }
+    const orphans = forms.filter((form) => (form.sessionID ?? form.sessionId) === sessionId);
+    for (const form of orphans) {
+      try {
+        await this.options.opencode.cancelForm(
+          sessionId,
+          form.id,
+          "[Primeo Link] Form question orpheline annulée automatiquement : l'agent formule ses questions en texte simple.",
+        );
+        this.logger.info({ sessionId, formId: form.id }, "Form question orpheline annulée.");
+      } catch (error) {
+        this.logger.warn(
+          { sessionId, formId: form.id, error: describeError(error) },
+          "Annulation de form impossible.",
+        );
+      }
+    }
+    return orphans.length;
+  }
+
+  /** Bascule immédiate sur un autre modèle gratuit du fournisseur `opencode` (0 FCFA). */
+  private async sendWithFreeFallback(
+    sessionId: string,
+    basePromptId: string,
+    text: string,
+    quota: { retryAfterMs: number | null; message: string },
+    failedModel: OpenCodeModelRef | null,
+  ): Promise<{ promptId: string; model: OpenCodeModelRef } | null> {
+    const failedId = failedModel?.modelID ?? "opencode/mimo-v2.6-flash-free";
+    const candidates = OPENCODE_FREE_FALLBACK_MODELS.filter(
+      (candidate) => candidate.modelID && `opencode/${candidate.modelID}` !== failedId,
+    );
+    let lastQuota = quota;
+    for (
+      let attempt = 0;
+      attempt < MAX_FREE_LIMIT_RETRIES && attempt < candidates.length;
+      attempt += 1
+    ) {
+      const model = candidates[attempt]!;
+      if (attempt > 0 && lastQuota.retryAfterMs) {
+        // Backoff borné : ne jamais bloquer une commande pendant ~65 min d'un coup.
+        await this.sleep(Math.min(Math.max(lastQuota.retryAfterMs, 3_000), 45_000));
+      }
+      const promptId = `${basePromptId}_fb${attempt + 1}`;
+      try {
+        await this.options.opencode.sendPrompt(sessionId, { id: promptId, text, model });
+        return { promptId, model };
+      } catch (error) {
+        const next = freeLimitInfo(error);
+        if (!next) throw error;
+        lastQuota = next;
+        this.rememberQuota(next.retryAfterMs);
+      }
+    }
+    return null;
+  }
+
+  private async pushUserStatus(
+    threadId: string,
+    userMessageId: string,
+    text: string,
+    status: "done" | "error",
+    metadata: Record<string, unknown> = {},
+  ): Promise<void> {
+    try {
+      await this.options.api.pushMessages({
+        threadId,
+        messages: [{ id: userMessageId, role: "user", content: text, status, metadata }],
+      });
+    } catch (error) {
+      this.logger.warn(
+        { threadId, userMessageId, error: describeError(error) },
+        "Mise à jour du message du fondateur impossible.",
+      );
+    }
+  }
+
+  private async pushQuotaError(
+    threadId: string,
+    sessionId: string,
+    quota: { retryAfterMs: number | null; message: string },
+    extraMetadata: Record<string, unknown> = {},
+  ): Promise<void> {
+    const retryAt = quota.retryAfterMs
+      ? new Date(Date.now() + quota.retryAfterMs).toISOString()
+      : null;
+    const detail = retryAt
+      ? `Limite d'usage gratuite atteinte (HTTP 429) jusqu'à ${retryAt}.`
+      : "Limite d'usage gratuite atteinte (HTTP 429), heure de fin non communiquée.";
+    await this.pushSyntheticError(
+      threadId,
+      sessionId,
+      `prl_quota_${sessionId}_${Date.now()}`,
+      `${detail} Cause : ${quota.message}`,
+      {
+        type: "provider.free-limit",
+        message: quota.message,
+        status: 429,
+        retryAfterMs: quota.retryAfterMs,
+        quotaUntil: retryAt,
+      },
+      extraMetadata,
+    );
   }
 
   private async handlePermissionReply(
@@ -332,11 +556,30 @@ export class ConnectorRunner {
   }
 
   // ------------------------------------------------------------------ Suivi des réponses
-  private startTracker(threadId: string, sessionId: string, promptId: string): void {
+  private startTracker(
+    threadId: string,
+    sessionId: string,
+    userMessageId: string,
+    promptId: string,
+    text: string,
+    model: OpenCodeModelRef | null,
+    cancelledForms = 0,
+    extraMetadata: Record<string, unknown> = {},
+  ): void {
     const token = Symbol(sessionId);
     this.trackerGeneration += 1;
     this.trackers.set(sessionId, { token, generation: this.trackerGeneration });
-    void this.trackSession(threadId, sessionId, promptId, token).catch((error) => {
+    void this.trackSession(
+      threadId,
+      sessionId,
+      userMessageId,
+      promptId,
+      text,
+      model,
+      cancelledForms,
+      extraMetadata,
+      token,
+    ).catch((error) => {
       this.logger.warn(
         { threadId, sessionId, error: describeError(error) },
         "Suivi de session interrompu.",
@@ -351,26 +594,56 @@ export class ConnectorRunner {
   private async trackSession(
     threadId: string,
     sessionId: string,
-    promptId: string,
+    userMessageId: string,
+    originalText: string,
+    initialPromptId: string,
+    initialModel: OpenCodeModelRef | null,
+    cancelledForms: number,
+    extraMetadata: Record<string, unknown>,
     token: symbol,
   ): Promise<void> {
     const startedAt = Date.now();
     const deadline = startedAt + this.trackerTimeoutMs;
+    let activePromptId = initialPromptId;
+    const activeText = originalText;
+    let activeModel = initialModel;
+    let formCancellations = cancelledForms;
+    let lastFormCheck = startedAt;
+    let retries = 0;
+    let nextRetryAt = 0;
+    let quotaAnnounced = false;
     let lastSignature = "";
     let inactiveStreak = 0;
     let lastAssistant: OpenCodeAssistantMessage | null = null;
     let timeoutAnnounced = false;
+    let waitingSince: number | null = null;
+    let finished = false;
+
+    const markUserDone = async (status: "done" | "error") => {
+      await this.pushUserStatus(threadId, userMessageId, originalText, status, {
+        ...extraMetadata,
+        cancelledForms: formCancellations,
+      });
+    };
+    const finish = async (status: "done" | "error" = "done"): Promise<void> => {
+      if (finished) return;
+      finished = true;
+      await markUserDone(status);
+    };
+
     try {
       for (;;) {
         if (!this.isCurrentTracker(sessionId, token)) return;
         let messages: OpenCodeMessage[];
         let active: Record<string, unknown>;
         let permissions: OpenCodePermissionRequest[];
+        let children: OpenCodeSessionInfo[];
         try {
-          [messages, active, permissions] = await Promise.all([
-            this.options.opencode.getMessages(sessionId, 80),
+          [messages, active, permissions, children] = await Promise.all([
+            this.options.opencode.getMessages(sessionId, 120),
             this.options.opencode.getActiveSessions(),
             this.options.opencode.listPermissions(),
+            this.options.opencode.listSessions({ parentID: sessionId, limit: 50 }).catch(() => []),
           ]);
         } catch (error) {
           if (Date.now() >= deadline) break;
@@ -385,44 +658,130 @@ export class ConnectorRunner {
 
         await this.syncPermissionsIfChanged(permissions);
 
-        const isActive = Boolean(active[sessionId]);
         const pendingForSession = permissions.filter(
           (permission) => permission.sessionID === sessionId,
         );
         const hasPendingPermission = pendingForSession.length > 0;
-
-        const userPrompt = messages.find(
-          (message): message is OpenCodeMessage & { type: "user"; time?: { created?: number } } =>
-            message.type === "user" && message.id === promptId,
+        const activeChildren = children.filter(
+          (child) =>
+            child.id !== PROTECTED_OPENCODE_SESSION_ID &&
+            child.outcome !== "succeeded" &&
+            child.outcome !== "failed" &&
+            (Boolean(active[child.id]) ||
+              ((child.time?.busy ?? 0) > (child.time?.idle ?? 0) && (child.time?.busy ?? 0) > 0)),
         );
-        const promptCreatedAt = userPrompt?.time?.created ?? null;
+        const chainPending = activeChildren.length > 0;
+        const isActive = Boolean(active[sessionId]) || chainPending;
+
+        if (!isActive && !hasPendingPermission && Date.now() - lastFormCheck > 15_000) {
+          lastFormCheck = Date.now();
+          formCancellations += await this.cancelOrphanForms(sessionId);
+        }
+
+        const timeOf = (message: OpenCodeMessage): number => {
+          const created = (message as { time?: { created?: number } }).time?.created;
+          return typeof created === "number" ? created : 0;
+        };
+        const userPrompt = messages.find(
+          (message): message is OpenCodeMessage & { type: "user" } =>
+            message.type === "user" && message.id === activePromptId,
+        );
+        const cutoff = userPrompt ? timeOf(userPrompt) - 1000 : startedAt - 10_000;
+        const sincePrompt = <T extends OpenCodeMessage>(message: T): boolean =>
+          timeOf(message) >= cutoff;
         const assistants = messages
           .filter((message): message is OpenCodeAssistantMessage => message.type === "assistant")
-          .filter((message) => {
-            if (promptCreatedAt === null) return false;
-            const created = message.time?.created;
-            return typeof created !== "number" || created >= promptCreatedAt - 1000;
-          });
+          .filter(sincePrompt);
+        const idles = messages
+          .filter((message): message is OpenCodeIdleMessage => message.type === "idle")
+          .filter(sincePrompt);
         const latest = assistants.at(-1) ?? null;
+        const latestIdle = idles.at(-1) ?? null;
         if (latest) lastAssistant = latest;
+
+        const idleError = latestIdle ? errorOfAssistant(latestIdle) : null;
+        const assistantError = latest ? errorOfAssistant(latest) : null;
+        const quota =
+          (latest?.error ? freeLimitInfo({ error: latest.error }) : null) ??
+          (latestIdle?.error ? freeLimitInfo({ error: latestIdle.error }) : null);
+        const hasSuccessText = assistants.some((message) => assistantTextOf(message).length > 0);
+
+        // Limite gratuite (429) : bascule bornée sur un autre modèle gratuit, sans boucle serrée.
+        if (quota && !hasSuccessText && !chainPending) {
+          this.rememberQuota(quota.retryAfterMs);
+          if (retries < MAX_FREE_LIMIT_RETRIES && Date.now() >= nextRetryAt) {
+            retries += 1;
+            const candidates = OPENCODE_FREE_FALLBACK_MODELS.filter(
+              (candidate) =>
+                candidate.modelID &&
+                `opencode/${candidate.modelID}` !== activeModel?.modelID &&
+                `opencode/${candidate.modelID}` !== activeModel?.id,
+            );
+            const fallback = candidates[(retries - 1) % Math.max(candidates.length, 1)];
+            const retryPromptId = `${activePromptId}_r${retries}`;
+            try {
+              await this.options.opencode.sendPrompt(sessionId, {
+                id: retryPromptId,
+                text: activeText,
+                model: fallback,
+              });
+              activePromptId = retryPromptId;
+              activeModel = fallback ?? null;
+              lastSignature = "";
+              inactiveStreak = 0;
+              this.logger.info(
+                { sessionId, retry: retries, model: fallback?.modelID },
+                "Relance automatique sur un modèle gratuit après HTTP 429.",
+              );
+              await this.sleep(this.trackerPollMs);
+              continue;
+            } catch (retryError) {
+              const nextQuota = freeLimitInfo(retryError);
+              if (nextQuota) {
+                this.rememberQuota(nextQuota.retryAfterMs);
+                nextRetryAt =
+                  Date.now() + Math.min(Math.max(nextQuota.retryAfterMs ?? 5000, 5000), 45_000);
+              } else {
+                nextRetryAt = Date.now() + 10_000;
+              }
+              if (retries >= MAX_FREE_LIMIT_RETRIES) {
+                await this.pushQuotaError(threadId, sessionId, quota, extraMetadata);
+                await finish("error");
+                return;
+              }
+              await this.sleep(this.trackerPollMs);
+              continue;
+            }
+          }
+          if (retries >= MAX_FREE_LIMIT_RETRIES && !quotaAnnounced) {
+            quotaAnnounced = true;
+            await this.pushQuotaError(threadId, sessionId, quota, extraMetadata);
+            await finish("error");
+            return;
+          }
+        }
 
         if (latest) {
           const outcome = outcomeForAssistant(latest, {
-            isActive,
+            isActive: Boolean(active[sessionId]),
             hasPendingPermission,
             inactiveStreak,
           });
-          const hasError = outcome.status === "error";
-          const shouldPush = outcome.text.length > 0 || hasError;
+          const shouldPush = outcome.text.length > 0;
           if (shouldPush) {
-            const signature = `${outcome.id}|${outcome.status}|${outcome.text.length}|${outcome.text}|${JSON.stringify(outcome.metadata)}`;
+            const metadata = {
+              ...outcome.metadata,
+              ...extraMetadata,
+              ...(formCancellations > 0 ? { cancelledForms: formCancellations } : {}),
+            };
+            const signature = `${outcome.id}|${outcome.status}|${outcome.text.length}|${outcome.text}|${JSON.stringify(metadata)}`;
             if (signature !== lastSignature) {
               const push: PushMessageInput = {
                 opencodeMessageId: outcome.id,
                 role: "assistant",
                 content: outcome.text,
                 status: outcome.status,
-                metadata: outcome.metadata,
+                metadata,
               };
               await this.options.api.pushMessages({
                 threadId,
@@ -432,7 +791,43 @@ export class ConnectorRunner {
               lastSignature = signature;
             }
           }
-          if (outcome.terminal) return;
+          if (outcome.status === "error" && !quota && !quotaAnnounced && !chainPending) {
+            quotaAnnounced = true;
+            const reason = assistantError ?? idleError;
+            await this.pushSyntheticError(
+              threadId,
+              sessionId,
+              `prl_error_${latest.id}`,
+              `Erreur de l'agent IA : ${reason?.message ?? "cause non communiquée par OpenCode."}`,
+              reason ?? undefined,
+              extraMetadata,
+            );
+            await finish("error");
+            return;
+          }
+          // Ne jamais conclure au premier « stop » si des sous-agents tournent ou si la
+          // synthèse finale n'a pas encore été produite après un message « j'attends sa réponse ».
+          const waiting = WAITING_FOR_SUBAGENT.test(assistantTextOf(latest));
+          if (outcome.terminal && !chainPending) {
+            if (waiting) {
+              waitingSince ??= Date.now();
+              if (Date.now() - waitingSince > 60_000) {
+                await this.pushSyntheticError(
+                  threadId,
+                  sessionId,
+                  `prl_chain_${sessionId}`,
+                  "Les sous-agents ont terminé mais l'agent n'a pas produit de synthèse finale dans le délai imparti ; une relance contrôlée est nécessaire.",
+                  { type: "chain_incomplete", status: null },
+                  extraMetadata,
+                );
+                await finish("error");
+                return;
+              }
+            } else {
+              await finish("done");
+              return;
+            }
+          }
           if (!isActive && !hasPendingPermission) inactiveStreak += 1;
           else inactiveStreak = 0;
         } else {
@@ -449,10 +844,37 @@ export class ConnectorRunner {
               threadId,
               sessionId,
               `prl_idle_${sessionId}`,
-              "L'agent n'a pas produit de réponse (session OpenCode inactive).",
+              "L'agent n'a pas produit de réponse (session OpenCode inactive, aucune permission en attente).",
+              { type: "connector_timeout", status: null },
+              extraMetadata,
             );
+            await finish("error");
             return;
           }
+        }
+
+        if (latestIdle?.outcome === "failed" && idleError && !chainPending && !quota) {
+          await this.pushSyntheticError(
+            threadId,
+            sessionId,
+            `prl_idle_failed_${latestIdle.id}`,
+            `Le tour OpenCode a échoué : ${idleError.message}`,
+            idleError,
+            extraMetadata,
+          );
+          await finish("error");
+          return;
+        }
+        if (
+          latestIdle?.outcome === "succeeded" &&
+          !chainPending &&
+          !active[sessionId] &&
+          !hasPendingPermission &&
+          latest &&
+          !WAITING_FOR_SUBAGENT.test(assistantTextOf(latest))
+        ) {
+          await finish("done");
+          return;
         }
 
         if (Date.now() >= deadline) {
@@ -460,6 +882,7 @@ export class ConnectorRunner {
             timeoutAnnounced = true;
             await this.pushTimeoutNotice(threadId, sessionId, lastAssistant, lastSignature);
           }
+          await finish("error");
           return;
         }
         await this.sleep(this.trackerPollMs);
@@ -467,6 +890,7 @@ export class ConnectorRunner {
       if (lastAssistant && !timeoutAnnounced && Date.now() >= deadline) {
         await this.pushTimeoutNotice(threadId, sessionId, lastAssistant, lastSignature);
       }
+      await finish("error");
     } finally {
       if (this.isCurrentTracker(sessionId, token)) this.trackers.delete(sessionId);
     }
@@ -477,7 +901,20 @@ export class ConnectorRunner {
     sessionId: string,
     opencodeMessageId: string,
     message: string,
+    errorInfo?: {
+      type: string;
+      message?: string;
+      status: number | null;
+      retryAfterMs?: number | null;
+      quotaUntil?: string | null;
+    },
+    extraMetadata: Record<string, unknown> = {},
   ): Promise<void> {
+    const error = {
+      ...(errorInfo ?? { type: "connector_timeout", status: null }),
+      message: errorInfo?.message || message,
+    };
+    const text = message.trim().length > 0 ? message : `Erreur : ${error.message}`;
     try {
       await this.options.api.pushMessages({
         threadId,
@@ -486,11 +923,13 @@ export class ConnectorRunner {
           {
             opencodeMessageId,
             role: "assistant",
-            content: "",
+            content: text,
             status: "error",
             metadata: {
               finish: "error",
-              error: { type: "connector_timeout", message, status: null },
+              error,
+              ...(error.quotaUntil ? { quotaUntil: error.quotaUntil } : {}),
+              ...extraMetadata,
               synthetic: true,
             },
           },
@@ -649,6 +1088,11 @@ export class ConnectorRunner {
       );
     }
 
+    const cancelledForms = await this.cancelAllOrphanForms();
+    if (cancelledForms > 0) {
+      this.logger.info({ cancelledForms }, "Forms question orphelines annulées lors de la sync.");
+    }
+
     const threads = await this.refreshBoundThreads(permissions).catch((error) => {
       this.logger.debug?.(
         { error: describeError(error) },
@@ -656,12 +1100,44 @@ export class ConnectorRunner {
       );
       return 0;
     });
+    await this.options.api.watchdogMissions().catch((error) => {
+      this.logger.debug?.({ error: describeError(error) }, "Watchdog des missions ignoré.");
+    });
     return {
       agents: agents.length,
       requests: scan.requests.length,
       permissions: permissionsCount,
       threads,
     };
+  }
+
+  /** Annule à l'échelle de l'équipe toute form `question` orpheline (hors session protégée). */
+  private async cancelAllOrphanForms(): Promise<number> {
+    let forms: OpenCodeForm[];
+    try {
+      forms = await this.options.opencode.listForms();
+    } catch {
+      return 0;
+    }
+    let cancelled = 0;
+    for (const form of forms) {
+      const session = form.sessionID ?? form.sessionId;
+      if (!session || session === PROTECTED_OPENCODE_SESSION_ID) continue;
+      try {
+        await this.options.opencode.cancelForm(
+          session,
+          form.id,
+          "[Primeo Link] Form question orpheline annulée automatiquement : l'agent formule ses questions en texte simple.",
+        );
+        cancelled += 1;
+      } catch (error) {
+        this.logger.debug?.(
+          { session, formId: form.id, error: describeError(error) },
+          "Annulation de form globale impossible.",
+        );
+      }
+    }
+    return cancelled;
   }
 
   /** Reconcilie les conversations déjà reliées à une session (reprise après redémarrage). */
@@ -675,7 +1151,7 @@ export class ConnectorRunner {
       if (this.trackers.has(thread.sessionId)) continue; // déjà suivi en temps réel
       let messages: OpenCodeMessage[];
       try {
-        messages = await this.options.opencode.getMessages(thread.sessionId, 40);
+        messages = await this.options.opencode.getMessages(thread.sessionId, 120);
       } catch (error) {
         this.logger.debug?.(
           { threadId: thread.threadId, error: describeError(error) },
@@ -683,6 +1159,7 @@ export class ConnectorRunner {
         );
         continue;
       }
+      const cancelledForms = await this.cancelOrphanForms(thread.sessionId);
       const assistants = messages.filter(
         (message): message is OpenCodeAssistantMessage => message.type === "assistant",
       );
@@ -703,13 +1180,16 @@ export class ConnectorRunner {
               }
             : { isActive: false, hasPendingPermission: false, inactiveStreak: 3 },
         );
-        if (!outcome.text && !(outcome.status === "error")) return;
+        if (!outcome.text) return;
         batch.push({
           opencodeMessageId: outcome.id,
           role: "assistant",
           content: outcome.text,
           status: outcome.status,
-          metadata: outcome.metadata,
+          metadata: {
+            ...outcome.metadata,
+            ...(cancelledForms > 0 ? { cancelledForms } : {}),
+          },
         });
       });
       if (batch.length === 0) continue;
@@ -729,6 +1209,17 @@ function requireString(value: unknown, field: string): string {
     throw new Error(`Champ manquant ou invalide : ${field}.`);
   }
   return value;
+}
+
+function modelRefOf(value: unknown): OpenCodeModelRef | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const providerID = typeof record.providerID === "string" ? record.providerID : "opencode";
+  const modelID = typeof record.modelID === "string" ? record.modelID : null;
+  if (!modelID || providerID !== "opencode") return null;
+  // Seuls les modèles gratuits du fournisseur opencode sont autorisés (budget 0 FCFA).
+  const allowed = new Set(OPENCODE_FREE_FALLBACK_MODELS.map((model) => model.modelID));
+  return allowed.has(modelID) ? { providerID, modelID } : null;
 }
 
 export function describeError(error: unknown): string {

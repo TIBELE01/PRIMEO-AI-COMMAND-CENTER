@@ -36,7 +36,7 @@ export default async function ValidationPage({
       <PageHeader
         eyebrow="Mission Control"
         title="Validation des livrables"
-        description="Les résultats remis par vos directeurs IA : rapports, documents, analyses et plans d'action. Validez-les ou demandez une reprise."
+        description="Livrables à valider ou à reprendre"
       />
       {list && list !== "forbidden" ? (
         <DeliveriesBoard

@@ -65,10 +65,31 @@ export interface WorkspaceScan {
 // ----------------------------------------------------------------------------- Agents
 const TEAM_AGENT_PATTERN = /^(dg-ia|direction\/[a-z0-9-]+|operationnel\/[a-z0-9-]+)$/;
 
-/** Les 24 agents PRIMEO : DG IA, 7 directions et 16 agents opérationnels (hors outils internes). */
+/** Les 25 agents PRIMEO : DG IA, 7 directions et 17 agents opérationnels (hors outils internes). */
 export function isTeamAgentId(id: string): boolean {
   return TEAM_AGENT_PATTERN.test(id) && id !== "fondateur";
 }
+
+/** Rattachement hiérarchique réel des agents opérationnels (issu de leurs profils OpenCode). */
+export const DIRECTION_OF_OPERATIONAL: Record<string, string> = {
+  "admin-systeme": "cto",
+  developpeur: "cto",
+  testeur: "cto",
+  "agent-reclamations": "service-client",
+  "agent-support": "service-client",
+  "analyste-concurrence": "strategie",
+  "analyste-marche": "strategie",
+  "analyste-financier": "daf",
+  comptable: "daf",
+  "analyste-marketing": "marketing",
+  "community-manager": "marketing",
+  "graphiste-motion-designer": "marketing",
+  "specialiste-publicite": "marketing",
+  "analyste-rh": "rh",
+  "assistant-recrutement": "rh",
+  "charge-clientele": "commercial",
+  prospecteur: "commercial",
+};
 
 export function roleOfAgentId(id: string): TeamAgentRole {
   if (id === "dg-ia") return "dg";
@@ -113,20 +134,29 @@ export function mapOpenCodeAgents(
     });
   return team.map((agent, index) => {
     const role = roleOfAgentId(agent.id);
+    const direction =
+      role === "direction"
+        ? agent.id.slice("direction/".length)
+        : role === "operationnel"
+          ? (DIRECTION_OF_OPERATIONAL[agent.id.slice("operationnel/".length)] ?? null)
+          : null;
     return {
       opencodeId: agent.id,
       name: agent.name,
       displayName: displayNameForAgent(agent),
       description: agent.description ?? null,
       role,
-      direction: role === "direction" ? agent.id.slice("direction/".length) : null,
+      direction,
       mode: agent.mode ?? null,
       modelProvider: agent.model?.providerID ?? null,
       modelName: agent.model?.id ?? null,
       color: agent.color ?? null,
       sortOrder: index,
       isPrimary: role === "dg",
-      metadata: {},
+      metadata: {
+        ...(direction ? { department: direction, supervisor: `direction/${direction}` } : {}),
+        availability: "subagent",
+      },
     };
   });
 }

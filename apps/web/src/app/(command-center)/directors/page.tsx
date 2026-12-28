@@ -28,7 +28,7 @@ export default async function DirectorsPage() {
       <PageHeader
         eyebrow={definition.eyebrow}
         title={definition.label}
-        description={definition.description}
+        description="Directeurs IA et départements"
         actions={
           canManage ? (
             <Link

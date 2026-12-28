@@ -10,6 +10,7 @@ import {
   orgChartSchema,
   missionTemplateListSchema,
   missionTemplateSchema,
+  missionSchema,
   scheduleRunResultSchema,
   type DeliveryListQuery,
   type MissionAnalyticsQuery,
@@ -38,6 +39,15 @@ export const submitDeliverable = (missionId: string, body: MissionDeliverableSub
   });
 export const reviewDeliverable = (id: string, body: MissionDeliverableReview) =>
   callApi(`/mission-deliverables/${id}/review`, { schema: nothing, method: "POST", body });
+export const executeMission = (missionId: string, note?: string) =>
+  callApi(`/missions/${missionId}/execute`, {
+    schema: z.object({
+      mission: missionSchema,
+      dispatch: z.object({ threadId: z.uuid(), messageId: z.uuid() }),
+    }),
+    method: "POST",
+    ...(note ? { body: { note } } : {}),
+  });
 
 export const fetchTemplates = () =>
   callApi("/mission-templates", { schema: missionTemplateListSchema });

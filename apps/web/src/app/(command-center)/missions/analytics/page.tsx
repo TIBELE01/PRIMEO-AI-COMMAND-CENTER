@@ -33,7 +33,7 @@ export default async function AnalyticsPage({
       <PageHeader
         eyebrow="Mission Control"
         title="Analytique des missions"
-        description="Statuts, directeurs, périodes, respect des échéances, durée de traitement, retards et blocages : le pouls de l'exécution."
+        description="Statuts, échéances et blocages"
       />
       {analytics && analytics !== "forbidden" ? (
         <AnalyticsDashboard

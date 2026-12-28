@@ -19,7 +19,7 @@ export default async function OrganizationPage() {
       <PageHeader
         eyebrow="Organization Chart"
         title="Organigramme"
-        description="Le Directeur Général, les directeurs de département et leurs sous-agents. Cliquez sur un agent pour voir ses tâches, son historique et ses résultats."
+        description="Direction générale, directeurs et sous-agents"
       />
       {chart ? (
         <OrgChartView chart={chart} loadTasks={loadAgentTasksAction} />

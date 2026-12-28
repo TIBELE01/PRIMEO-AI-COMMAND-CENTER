@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { OpenCodeClient } from "../../../apps/connector/src/opencode-client";
+import { freeLimitInfo, OpenCodeClient } from "../../../apps/connector/src/opencode-client";
 import {
   assistantTextOf,
   outcomeForAssistant,
@@ -66,10 +66,25 @@ describe("connecteur — identifiants et lecture des réponses", () => {
     );
     expect(failed.status).toBe("error");
     expect(failed.terminal).toBe(true);
+    expect(failed.text).toContain("Quota atteint");
     expect(failed.metadata).toMatchObject({
       finish: "error",
       error: { type: "provider.free-limit", message: "Quota atteint", status: 429 },
     });
+  });
+
+  it("extrait la cause et retryAfterMs d'un quota gratuit HTTP 429", () => {
+    const info = freeLimitInfo({
+      status: 429,
+      error: {
+        type: "provider.free-limit",
+        message: "Free usage limit reached",
+        status: 429,
+        retryAfterMs: 3_914_000,
+      },
+    });
+    expect(info).toMatchObject({ retryAfterMs: 3_914_000 });
+    expect(freeLimitInfo(new Error("erreur réseau"))).toBeNull();
   });
 
   it("ne clôt pas une réponse en attente d'une permission du fondateur", () => {
@@ -148,5 +163,51 @@ describe("client OpenCode — garde-fous", () => {
     const parsed = new URL(url);
     expect(parsed.pathname).toBe("/api/permission/request");
     expect(parsed.searchParams.get("location[directory]")).toBe("/data/primeo-ai-team");
+  });
+
+  it("lit les messages du plus récent au plus ancien puis rétablit l'ordre chronologique", async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ data: [{ id: "m3", type: "idle" }, { id: "m1", type: "user" }] }),
+          { status: 200 },
+        ),
+    );
+    const client = new OpenCodeClient({
+      baseUrl: "http://127.0.0.1:49374",
+      password: "test",
+      teamDir: "/data/primeo-ai-team",
+      fetchImpl: fetchImpl as never,
+    });
+    expect((await client.getMessages("ses_1", 120)).map((m) => m.id)).toEqual(["m1", "m3"]);
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    const parsed = new URL(url);
+    expect(parsed.searchParams.get("order")).toBe("desc");
+    expect(parsed.searchParams.get("limit")).toBe("120");
+  });
+
+  it("annule une form orpheline et transmet un modèle de repli gratuit", async () => {
+    const calls: Array<{ method: string; url: string; body?: unknown }> = [];
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ method: String(init?.method), url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return new Response("{}", { status: 200 });
+    });
+    const client = new OpenCodeClient({
+      baseUrl: "http://127.0.0.1:49374",
+      password: "test",
+      teamDir: "/data/primeo-ai-team",
+      fetchImpl: fetchImpl as never,
+    });
+    await client.cancelForm("ses_1", "frm_1", "question orpheline annulée");
+    await client.sendPrompt("ses_1", {
+      id: "msg_1",
+      text: "Reprends",
+      model: { providerID: "opencode", modelID: "big-pickle" },
+    });
+    expect(calls[0]?.method).toBe("DELETE");
+    expect(calls[0]?.url).toContain("/api/session/ses_1/form/frm_1");
+    expect(calls[1]?.body).toMatchObject({
+      model: { providerID: "opencode", modelID: "big-pickle" },
+    });
   });
 });

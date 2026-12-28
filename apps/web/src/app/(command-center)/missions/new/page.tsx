@@ -15,7 +15,7 @@ export default async function NewMissionPage() {
     <PageHeader
       eyebrow="Mission Control"
       title="Nouvelle mission"
-      description="Décrivez la mission, fixez priorité et échéance, puis confiez-la à un ou plusieurs directeurs."
+      description="Priorité, échéance et directeurs"
     />
   );
   if (!access?.permissions.includes("missions.manage")) {
@@ -43,8 +43,7 @@ export default async function NewMissionPage() {
       {header}
       {agents && generalDirectorId ? (
         <Alert tone="info" title="Mission stratégique">
-          Elle est confiée au Directeur Général, qui la découpe en sous-missions pour les directeurs
-          de département ; chaque directeur la répartit ensuite à son équipe. Vous recevez le
+          Confiée au Directeur Général, découpée en sous-missions par direction ; vous recevez le
           rapport final.
         </Alert>
       ) : null}

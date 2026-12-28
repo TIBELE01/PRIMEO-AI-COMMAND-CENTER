@@ -2,9 +2,8 @@
  * =============================================================================
  * Primeo AI Command Center — jetons de design
  * -----------------------------------------------------------------------------
- * Charte Primeo : bleu Primeo (#0055FF, décliné #1056E0 pour l'interface),
- * orange Primeo (#FF6600, second trait du logo), bleu nuit (#0B1B3A), vert (#00CC66)
- * et rouge (#FF3333) ; typographie Inter.
+ * Charte Primeo : bleu Primeo (#0055FF), orange Primeo (#FF6600),
+ * bleu nuit (#0B1B3A), blanc et neutres propres ; typographie Inter.
  *
  * Deux niveaux :
  *  1. échelles de marque fixes (primary-*, orange-*, night-*) ;
@@ -26,8 +25,8 @@
   --color-primary-300: #91b6fb;
   --color-primary-400: #5d8df6;
   --color-primary-500: #3a6bf0;
-  --color-primary-600: #1056e0;
-  --color-primary-700: #0f45c7;
+  --color-primary-600: #0055ff;
+  --color-primary-700: #0046c7;
   --color-primary-800: #1339a1;
   --color-primary-900: #15347f;
   --color-primary-950: #0f2150;
@@ -47,7 +46,7 @@
   --color-night-800: #132a52;
   --color-night-700: #1d3a6b;
 
-  /* --- Rayons (Primeo : formes très arrondies, esprit « fintech premium ») -- */
+  /* --- Rayons (Primeo : formes arrondies, généreuses) ----------------------- */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
@@ -56,16 +55,16 @@
   --radius-3xl: 1.75rem;
   --radius-4xl: 2.25rem;
 
-  /* --- Ombres (douces, teintées bleu nuit, façon tableau de bord premium) --- */
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.03), 0 2px 8px rgb(16 40 100 / 0.05);
-  --shadow-md: 0 8px 18px -8px rgb(16 40 100 / 0.1), 0 18px 38px -16px rgb(16 40 100 / 0.14);
-  --shadow-lg: 0 16px 30px -14px rgb(16 40 100 / 0.12), 0 38px 72px -24px rgb(16 40 100 / 0.22);
-  --shadow-card: 0 1px 3px rgb(23 56 75 / 0.04), 0 8px 22px -10px rgb(23 56 75 / 0.09);
-  --shadow-card-hover: 0 4px 12px rgb(23 56 75 / 0.06), 0 18px 38px -18px rgb(23 56 75 / 0.16);
-  --shadow-brand: 0 14px 28px -14px rgb(0 85 255 / 0.7);
+  /* --- Ombres (prononcées, teintées bleu nuit, façon tableau de bord premium) */
+  --shadow-xs: 0 1px 2px rgb(11 27 58 / 0.06);
+  --shadow-sm: 0 2px 6px -2px rgb(11 27 58 / 0.1), 0 4px 12px -4px rgb(11 27 58 / 0.06);
+  --shadow-md: 0 8px 18px -8px rgb(11 27 58 / 0.18), 0 18px 38px -16px rgb(11 27 58 / 0.24);
+  --shadow-lg: 0 16px 30px -14px rgb(11 27 58 / 0.22), 0 38px 72px -24px rgb(11 27 58 / 0.3);
+  --shadow-card: 0 4px 12px -6px rgb(11 27 58 / 0.12), 0 18px 40px -18px rgb(11 27 58 / 0.35);
+  --shadow-card-hover: 0 8px 20px -8px rgb(11 27 58 / 0.16), 0 24px 48px -18px rgb(11 27 58 / 0.42);
+  --shadow-brand: 0 14px 28px -12px rgb(0 85 255 / 0.55);
   --shadow-sidebar: 0 36px 90px -36px rgb(5 16 48 / 0.75);
-  --shadow-float: 0 28px 56px -20px rgb(15 40 100 / 0.42);
+  --shadow-float: 0 28px 56px -20px rgb(11 27 58 / 0.45);
 
   /* --- Animation ------------------------------------------------------------ */
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
@@ -106,37 +105,34 @@
 
 :root {
   color-scheme: light;
-  /* Palette mesurée sur les maquettes « Inventory Management » et « Personal Finance » :
-     fond gris-bleu uni #EEF4F8, encre bleu pétrole #17384B, textes secondaires #5C6F7C,
-     tuiles menthe #DCEFE7 / icônes #2F6B4F, tuiles alerte rose #F8DDDD. */
-  --pm-canvas: #eef4f8;
+  --pm-canvas: #f1f4f9;
   --pm-surface: #ffffff;
-  --pm-surface-muted: #e9eff4;
-  --pm-line: #dce4ea;
-  --pm-line-strong: #c6d4dd;
-  --pm-ink: #17384b;
-  --pm-muted: #556773;
-  --pm-subtle: #5a6d7b;
+  --pm-surface-muted: #f8fafc;
+  --pm-line: #e6eaf2;
+  --pm-line-strong: #d3dae6;
+  --pm-ink: #0f1729;
+  --pm-muted: #475569;
+  --pm-subtle: #64748b;
   --pm-brand: #0055ff;
-  --pm-brand-hover: #0047d6;
-  --pm-brand-soft: #e3eeff;
+  --pm-brand-hover: #0046c7;
+  --pm-brand-soft: #eff5ff;
   --pm-brand-ink: #0046c7;
   --pm-on-brand: #ffffff;
   --pm-accent: #ff6600;
-  --pm-accent-soft: #fff0e5;
+  --pm-accent-soft: #fff4ec;
   --pm-accent-ink: #a84300;
-  --pm-success: #2f6b4f;
-  --pm-success-soft: #dcefe7;
-  --pm-success-ink: #2f6b4f;
+  --pm-success: #00a352;
+  --pm-success-soft: #e8f8ef;
+  --pm-success-ink: #0a7a42;
   --pm-warning: #e07f1a;
-  --pm-warning-soft: #fdf3e4;
+  --pm-warning-soft: #fdf7ee;
   --pm-warning-ink: #8d4511;
   --pm-danger: #d41313;
-  --pm-danger-soft: #f8dddd;
+  --pm-danger-soft: #fef2f2;
   --pm-danger-ink: #b11010;
-  --pm-violet: #4a6fe3;
-  --pm-violet-soft: #eef2fd;
-  --pm-violet-ink: #3451b8;
+  --pm-violet: #7c3aed;
+  --pm-violet-soft: #f3edff;
+  --pm-violet-ink: #5b21b6;
   --pm-focus: #0055ff;
 }
 
@@ -219,12 +215,10 @@
   body {
     background-color: var(--pm-canvas);
     color: var(--pm-ink);
-    /* Fond gris-bleu uni #EEF4F8, strictement aligné sur la maquette « Inventory Management ». */
     background-image: none;
     min-height: 100dvh;
   }
 
-  /* Mode sombre : bleu nuit uni, sans halos décoratifs. */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) body {
       background-color: var(--pm-canvas);

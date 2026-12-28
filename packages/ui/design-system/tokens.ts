@@ -36,9 +36,10 @@ export type ColorToken = (typeof colorTokens)[number];
 /** Couleurs officielles de la charte Primeo. */
 export const brandColors = {
   blue: "#0055FF",
-  blueInterface: "#1056E0",
+  blueInterface: "#0055FF",
   orange: "#FF6600",
   night: "#0B1B3A",
+  white: "#FFFFFF",
   green: "#00CC66",
   red: "#FF3333",
 } as const;

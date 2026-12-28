@@ -66,6 +66,34 @@ export async function refreshTeamBoardAction(): Promise<
   });
 }
 
+/** Instantané complet de la messagerie : vue d'ensemble, agents, fils, permissions et validations réels. */
+export async function refreshTeamWorkspaceAction(): Promise<
+  ActionResult<{
+    overview: OpenCodeOverview;
+    agents: OpenCodeAgent[];
+    threads: OpenCodeThread[];
+    permissions: OpenCodePermissionRequest[];
+    requests: TeamRequest[];
+  }>
+> {
+  return runAction("team", "Actualisation de la messagerie impossible.", async () => {
+    const [overview, agents, threads, permissions, requests] = await Promise.all([
+      api.fetchTeamOverview(),
+      api.fetchTeamAgents(),
+      api.fetchTeamThreads(),
+      api.fetchTeamPermissions(),
+      api.fetchTeamRequests(),
+    ]);
+    return {
+      overview,
+      agents: agents.items,
+      threads: threads.items,
+      permissions: permissions.items,
+      requests: requests.items,
+    };
+  });
+}
+
 export async function refreshTeamThreadAction(
   threadId: string,
 ): Promise<ActionResult<OpenCodeThreadDetail>> {

@@ -1,4 +1,4 @@
-import { Badge, Icon } from "@primeo/ui";
+import { Badge, cx, Icon } from "@primeo/ui";
 import type { ApiHealth } from "@/services/api-client";
 
 /** Affiche l'état réel de la connexion entre l'interface et l'API. */
@@ -8,11 +8,14 @@ export function ApiStatus({ health }: { health: ApiHealth }) {
     <div
       data-testid="api-status"
       data-state={online ? "online" : "offline"}
-      className="flex items-center gap-3 rounded-2xl bg-surface-muted/60 p-3.5"
+      className="flex items-center gap-3 rounded-2xl bg-surface-muted/70 p-3.5"
     >
       <span
         aria-hidden
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-ink"
+        className={cx(
+          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+          online ? "bg-brand-soft text-brand-ink" : "bg-danger-soft text-danger-ink",
+        )}
       >
         <Icon name="activity" className="h-5 w-5" />
       </span>

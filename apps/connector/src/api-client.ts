@@ -49,7 +49,8 @@ export interface SyncPermissionInput {
 }
 
 export interface PushMessageInput {
-  opencodeMessageId: string | null;
+  id?: string | undefined;
+  opencodeMessageId?: string | null | undefined;
   role: "user" | "assistant" | "system";
   content: string;
   status: "queued" | "sent" | "streaming" | "done" | "error";
@@ -172,9 +173,13 @@ export class PrimeoApiClient {
     return this.request("POST", "/connector/permissions/sync", { permissions });
   }
 
+  watchdogMissions(): Promise<{ ok: true; flagged: number }> {
+    return this.request("POST", "/connector/missions/watchdog", {});
+  }
+
   pushMessages(input: {
     threadId: string;
-    sessionId: string;
+    sessionId?: string | undefined;
     messages: PushMessageInput[];
   }): Promise<{ ok: true; ids: string[] }> {
     return this.request("POST", "/connector/messages", input);

@@ -1,4 +1,9 @@
-import type { AgentStore, MissionStore } from "@primeo/integrations/supabase";
+import {
+  dispatchMissionToOpenCode,
+  type AgentStore,
+  type MissionStore,
+  type OpenCodeStore,
+} from "@primeo/integrations/supabase";
 import { suggestAgentsForMission } from "@primeo/agent-system";
 import {
   AppError,
@@ -31,7 +36,12 @@ export type MissionAgentStoreFactory = (accessToken: string, userId: string) => 
 export const registerMissionRoutes: ApiModule<{
   createStore: MissionStoreFactory;
   createAgentStore: MissionAgentStoreFactory;
-}> = (app, { requireUser, requirePermission }, { createStore, createAgentStore }) => {
+  opencodeStore: OpenCodeStore | null;
+}> = (
+  app,
+  { requireUser, requirePermission },
+  { createStore, createAgentStore, opencodeStore },
+) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Missions"];
   const storeOf = (user: { accessToken: string }) => createStore(user.accessToken);
@@ -203,6 +213,69 @@ export const registerMissionRoutes: ApiModule<{
       const store = storeOf(request.currentUser!);
       await store.changeStatus(request.params.id, request.body);
       return reload(store, request.params.id);
+    },
+  );
+
+  app.post(
+    "/missions/:id/execute",
+    {
+      onRequest: guard("missions.manage"),
+      schema: {
+        tags,
+        summary: "Lancer l'exécution réelle d'une mission par le DG IA",
+        description:
+          "Dispatch un brief structuré via Primeo Link vers `dg-ia` et suit le retour réel : " +
+          "livrable et passage en « à valider », ou blocage motivé avec notification fondateur. " +
+          "Aucun statut n'est conclu sans exécution vérifiée.",
+        security,
+        params: idParamsSchema,
+        body: z.object({ note: z.string().trim().max(2000).optional() }).optional(),
+        response: {
+          200: z.object({
+            mission: missionSchema,
+            dispatch: z.object({ threadId: z.uuid(), messageId: z.uuid() }),
+          }),
+          ...privateErrorResponses(400, 404, 409, 503),
+        },
+      },
+    },
+    async (request) => {
+      const store = storeOf(request.currentUser!);
+      const mission = await store.get(request.params.id);
+      if (!mission) throw notFound();
+      if (!["pending", "in_progress", "blocked"].includes(mission.status)) {
+        throw new AppError(
+          "conflict",
+          `Exécution impossible depuis le statut « ${mission.status} » : assignez ou reprenez la mission d'abord.`,
+        );
+      }
+      if (!opencodeStore) {
+        throw new AppError(
+          "dependency_unavailable",
+          "Pont Primeo Link indisponible : le connecteur local n'est pas actif.",
+        );
+      }
+      if (mission.status !== "in_progress") {
+        await store.changeStatus(mission.id, {
+          to: "in_progress",
+          ...(mission.status === "blocked"
+            ? { note: request.body?.note?.trim() || "Relance contrôlée de l'exécution IA." }
+            : {}),
+        });
+      }
+      const dispatch = await dispatchMissionToOpenCode(opencodeStore, {
+        id: mission.id,
+        reference: mission.reference,
+        title: mission.title,
+        description: mission.description ?? mission.objective,
+        status: "in_progress",
+        assignees: mission.assignees.map((assignee) => ({
+          agentId: assignee.agentId,
+          displayName: assignee.displayName,
+          role: assignee.role,
+        })),
+      });
+      return { mission: await reload(store, mission.id), dispatch };
     },
   );
 

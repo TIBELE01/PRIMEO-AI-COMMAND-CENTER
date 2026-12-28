@@ -45,6 +45,7 @@ export const fetchTeamThread = (threadId: string, timeoutMs = 10_000) =>
     timeoutMs,
   });
 
+/** Envoi texte uniquement : la commande `/prompt` du connecteur ne transmet aucun `files`. */
 export const sendTeamMessage = (threadId: string, content: string) =>
   callApi(`/opencode/threads/${encodeURIComponent(threadId)}/messages`, {
     schema: opencodeMessageCreatedSchema,

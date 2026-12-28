@@ -40,7 +40,7 @@ export default async function TemplatesPage() {
       <PageHeader
         eyebrow="Mission Control"
         title="Modèles de missions"
-        description="Vos missions types, classées par direction : relancez-les en un clic avec le même cadrage, les mêmes directeurs et le même délai."
+        description="Relance en un clic par direction"
       />
       {templates ? (
         <TemplatesCatalogue

@@ -1,4 +1,4 @@
-import { Alert, Badge, Card, CardBody, CardHeader, Icon, PageHeader } from "@primeo/ui";
+import { Alert, Badge, Card, CardBody, CardHeader, cx, Icon, PageHeader } from "@primeo/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiStatus } from "@/components/api-status";
@@ -60,10 +60,7 @@ export default async function HomePage() {
         />
       ) : (
         <>
-          <PageHeader
-            title="Over View"
-            description="La situation de Primeo : activité des directions, missions, validations, alertes, rapports et indicateurs."
-          />
+          <PageHeader title="Over View" />
           <Alert tone="warning" title="Tableau de bord momentanément indisponible">
             Le service ne répond pas.{" "}
             <Link className="underline" href="/">
@@ -75,23 +72,23 @@ export default async function HomePage() {
 
       {teamOverview ? <TeamOverview overview={teamOverview} compact /> : null}
 
-      <Card aria-label="État du système" className="overflow-hidden">
-        <CardHeader
-          title="État du système"
-          description="Vérifié à chaque affichage de cette page."
-        />
+      <Card aria-label="État du système" className="overflow-hidden ring-1 ring-line/40">
+        <CardHeader title="État du système" />
         <CardBody className="grid gap-3 sm:grid-cols-2">
           <ApiStatus health={health} />
           <div
             data-testid="api-auth-status"
             data-state={apiUser ? "authenticated" : "unauthenticated"}
-            className="flex items-center gap-3 rounded-2xl bg-surface-muted/60 p-3.5"
+            className="flex items-center gap-3 rounded-2xl bg-surface-muted/70 p-3.5"
           >
             <span
               aria-hidden
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-ink"
+              className={cx(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+                apiUser ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink",
+              )}
             >
-              <Icon name="check" className="h-5 w-5" />
+              <Icon name={apiUser ? "check" : "alert"} className="h-5 w-5" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-[13px] font-bold text-ink">Session sécurisée</span>

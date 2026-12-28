@@ -18,6 +18,7 @@ import {
   type TeamRequest,
 } from "@primeo/shared";
 import type { TypedSupabaseClient } from "./clients";
+import { flagStalledMissions, recordMissionExecutionResult } from "./mission-link";
 import { unwrap } from "./query";
 
 /**
@@ -283,6 +284,10 @@ export interface OpenCodeStore {
   sendMessage(
     threadId: string,
     content: string,
+    options?: {
+      missionId?: string | undefined;
+      missionReference?: string | undefined;
+    },
   ): Promise<{ thread: OpenCodeThread; message: OpenCodeMessage }>;
   interruptThread(threadId: string): Promise<void>;
   listPermissions(): Promise<OpenCodePermissionRequest[]>;
@@ -299,6 +304,8 @@ export interface OpenCodeStore {
     decidedBy: string | undefined,
   ): Promise<{ decisionId: string }>;
   enqueueSync(): Promise<void>;
+  /** Passe en bloqué les missions en cours sans activité réelle (watchdog). */
+  watchdogStalledMissions(): Promise<number>;
   createConnector(name: string): Promise<{ id: string; name: string; token: string }>;
 
   // --- Connecteur (authentifié par jeton)
@@ -580,15 +587,25 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
       } satisfies OpenCodeThreadDetail;
     },
 
-    async sendMessage(threadId, content) {
+    async sendMessage(threadId, content, options) {
       const threadRow = await loadThreadRow(threadId);
       const agent = await loadAgent(threadRow.agent_id);
       if (!agent) {
         throw new AppError("not_found", `Agent introuvable pour la conversation ${threadId}.`);
       }
+      const missionMetadata = {
+        ...(options?.missionId ? { missionId: options.missionId } : {}),
+        ...(options?.missionReference ? { missionReference: options.missionReference } : {}),
+      };
       const messageResult = await db
         .from("opencode_messages")
-        .insert({ thread_id: threadId, role: "user", content, status: "queued" })
+        .insert({
+          thread_id: threadId,
+          role: "user",
+          content,
+          status: "queued",
+          metadata: missionMetadata,
+        })
         .select("*")
         .single();
       if (messageResult.error) throw new Error(messageResult.error.message);
@@ -611,6 +628,7 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
           text: content,
           sessionId: threadRow.opencode_session_id,
           title: threadRow.title,
+          ...missionMetadata,
         },
       });
       if (commandResult.error) throw new Error(commandResult.error.message);
@@ -806,6 +824,10 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
       });
       if (command.error) throw new Error(command.error.message);
       return { decisionId: decisionRow.id };
+    },
+
+    async watchdogStalledMissions() {
+      return flagStalledMissions(db);
     },
 
     async enqueueSync() {
@@ -1153,15 +1175,40 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
 
       const ids: string[] = [];
       for (const message of input.messages) {
-        const fields = {
+        const incomingMetadata = message.metadata ?? {};
+        let fields = {
           role: message.role,
           content: message.content,
           status: message.status,
           opencode_message_id: message.opencodeMessageId ?? null,
-          metadata: message.metadata ?? {},
+          metadata: incomingMetadata,
           updated_at: now,
         };
+        if (message.status === "error" && !fields.content.trim()) {
+          const error = incomingMetadata.error;
+          const cause =
+            error &&
+            typeof error === "object" &&
+            typeof (error as { message?: unknown }).message === "string"
+              ? String((error as { message: string }).message).trim()
+              : typeof incomingMetadata.connectorNotice === "string"
+                ? incomingMetadata.connectorNotice.trim()
+                : "";
+          fields = {
+            ...fields,
+            content: cause || "Exécution interrompue : aucune sortie exploitable n'a été produite.",
+          };
+        }
         if (message.id) {
+          const prior = unwrap(
+            await db
+              .from("opencode_messages")
+              .select("metadata")
+              .eq("id", message.id)
+              .eq("thread_id", input.threadId)
+              .maybeSingle(),
+          ) as { metadata: Record<string, unknown> | null } | null;
+          fields = { ...fields, metadata: { ...(prior?.metadata ?? {}), ...incomingMetadata } };
           const updated = await db
             .from("opencode_messages")
             .update(fields)
@@ -1180,16 +1227,26 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
           const existing = unwrap(
             await db
               .from("opencode_messages")
-              .select("id, content, status")
+              .select("id, content, status, metadata")
               .eq("thread_id", input.threadId)
               .eq("opencode_message_id", message.opencodeMessageId)
               .maybeSingle(),
-          ) as { id: string; content: string; status: string } | null;
+          ) as {
+            id: string;
+            content: string;
+            status: string;
+            metadata: Record<string, unknown> | null;
+          } | null;
           if (existing) {
-            if (existing.content !== fields.content || existing.status !== fields.status) {
+            const merged = { ...(existing.metadata ?? {}), ...incomingMetadata };
+            if (
+              existing.content !== fields.content ||
+              existing.status !== fields.status ||
+              JSON.stringify(existing.metadata ?? {}) !== JSON.stringify(merged)
+            ) {
               const updated = await db
                 .from("opencode_messages")
-                .update(fields)
+                .update({ ...fields, metadata: merged })
                 .eq("id", existing.id);
               if (updated.error) throw new Error(updated.error.message);
               touched = true;
@@ -1206,6 +1263,81 @@ export function createOpenCodeStore(client: TypedSupabaseClient): OpenCodeStore 
         if (inserted.error) throw new Error(inserted.error.message);
         ids.push((inserted.data as { id: string }).id);
         touched = true;
+      }
+
+      // Réconciliation des messages laissés « streaming » ou « error » vides par une interruption
+      // du connecteur : jamais d'attente indéfinie ni d'erreur muette dans l'historique.
+      const cutoff = new Date(Date.now() - 120_000).toISOString();
+      const staleRows = await db
+        .from("opencode_messages")
+        .select("id, status, content, metadata")
+        .eq("thread_id", input.threadId)
+        .in("status", ["streaming", "error"])
+        .lt("updated_at", cutoff);
+      if (staleRows.error) throw new Error(staleRows.error.message);
+      for (const row of (staleRows.data ?? []) as Array<{
+        id: string;
+        status: string;
+        content: string;
+        metadata: Record<string, unknown> | null;
+      }>) {
+        if (row.status === "streaming" && !ids.includes(row.id)) {
+          const detail =
+            "Message laissé en cours par une interruption du connecteur : aucune réponse exploitable n'a été reçue.";
+          const update = await db
+            .from("opencode_messages")
+            .update({
+              status: "error",
+              content: detail,
+              metadata: {
+                ...(row.metadata ?? {}),
+                error: { type: "orphan_stream", message: detail },
+                synthetic: true,
+              },
+              updated_at: now,
+            })
+            .eq("id", row.id);
+          if (update.error) throw new Error(update.error.message);
+          touched = true;
+        } else if (row.status === "error" && !row.content.trim()) {
+          const error = row.metadata?.error;
+          const cause =
+            error &&
+            typeof error === "object" &&
+            typeof (error as { message?: unknown }).message === "string"
+              ? String((error as { message: string }).message).trim()
+              : "";
+          const update = await db
+            .from("opencode_messages")
+            .update({
+              content:
+                cause || "Exécution interrompue : aucune sortie exploitable n'a été produite.",
+              updated_at: now,
+            })
+            .eq("id", row.id);
+          if (update.error) throw new Error(update.error.message);
+          touched = true;
+        }
+      }
+
+      // Retour réel d'une mission dispatchée : livrable + transition légale ou blocage motivé.
+      for (const message of input.messages) {
+        const metadata = message.metadata ?? {};
+        const missionId = typeof metadata.missionId === "string" ? metadata.missionId : null;
+        if (
+          missionId &&
+          message.role === "assistant" &&
+          (message.status === "done" || message.status === "error") &&
+          message.content.trim().length > 0
+        ) {
+          await recordMissionExecutionResult(db, {
+            missionId,
+            opencodeMessageId: message.opencodeMessageId ?? null,
+            status: message.status,
+            content: message.content,
+            metadata,
+          });
+        }
       }
 
       // On ne bouscule l'horodatage de la conversation que si un message a réellement changé.

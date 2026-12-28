@@ -18,6 +18,7 @@ import {
 import { fetchMission } from "@/services/missions/api";
 import {
   deleteMissionThreadCommentAction,
+  executeMissionAction,
   postThreadCommentAction,
   reviewMissionDeliverableAction,
   submitDeliverableAction,
@@ -74,6 +75,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
           assign: setMissionAssignmentsAction.bind(null, id),
           changeStatus: changeMissionStatusAction.bind(null, id),
           remove: deleteMissionAction.bind(null, id),
+          execute: executeMissionAction.bind(null, id),
           submitDeliverable: submitDeliverableAction.bind(null, id),
           reviewDeliverable: reviewMissionDeliverableAction.bind(null, id),
           saveAsTemplate: templateFromMissionAction.bind(null, id),

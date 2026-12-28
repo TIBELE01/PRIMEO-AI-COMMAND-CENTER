@@ -44,7 +44,7 @@ export default async function RecurringPage() {
       <PageHeader
         eyebrow="Mission Control"
         title="Missions récurrentes"
-        description="Missions quotidiennes, hebdomadaires ou mensuelles : chaque occurrence est créée automatiquement selon le calendrier, avec les paramètres de son modèle."
+        description="Occurrences automatiques"
       />
       {schedules ? (
         <SchedulesBoard

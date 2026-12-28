@@ -21,6 +21,7 @@ import {
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { runAction, type ActionResult } from "@/services/api/action-result";
+import { ApiError } from "@/services/api/client";
 import * as api from "./operations-api";
 
 const invalid = (message: string): ActionResult<never> => ({ ok: false, message });
@@ -38,6 +39,22 @@ function firstIssue(error: z.ZodError): ActionResult<never> {
 function refresh(...paths: string[]) {
   revalidatePath("/missions");
   for (const path of paths) revalidatePath(path);
+}
+
+// ------------------------------------------------------------------ Exécution IA réelle
+export async function executeMissionAction(
+  missionId: string,
+): Promise<ActionResult<{ threadId: string; messageId: string }>> {
+  if (!validId(missionId)) return invalid("Mission invalide.");
+  try {
+    const { dispatch } = await api.executeMission(missionId);
+    refresh(`/missions/${missionId}`, "/missions/validation");
+    return { ok: true, data: dispatch };
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message };
+    console.error("[missions] échec du dispatch IA", error);
+    return { ok: false, message: "Impossible de lancer l'exécution IA de cette mission." };
+  }
 }
 
 // ------------------------------------------------------------------ Livrables

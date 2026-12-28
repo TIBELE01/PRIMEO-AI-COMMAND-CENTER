@@ -32,13 +32,13 @@ export function MissionSubnav({ pendingDeliveries = 0 }: { pendingDeliveries?: n
                 className={cx(
                   "inline-flex min-h-11 w-full items-center justify-center sm:min-h-9 gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition duration-200",
                   active
-                    ? "bg-[#a9ddf0] font-bold text-[#142a3e]"
-                    : "text-muted hover:bg-white/60 hover:text-ink",
+                    ? "bg-brand font-bold text-white shadow-brand"
+                    : "text-muted hover:bg-surface hover:text-ink",
                 )}
               >
                 {item.label}
                 {item.href === "/missions/validation" && pendingDeliveries > 0 ? (
-                  <Badge tone="warning">{pendingDeliveries}</Badge>
+                  <Badge tone={active ? "accent" : "warning"}>{pendingDeliveries}</Badge>
                 ) : null}
               </Link>
             </li>

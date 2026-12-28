@@ -9,6 +9,8 @@ export class OpenCodeError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly errorType?: string,
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "OpenCodeError";
@@ -17,6 +19,7 @@ export class OpenCodeError extends Error {
 
 export interface OpenCodeModelRef {
   id?: string;
+  modelID?: string;
   providerID?: string;
   variant?: string;
 }
@@ -31,6 +34,13 @@ export interface OpenCodeAgentInfo {
   model?: OpenCodeModelRef;
 }
 
+export interface OpenCodeErrorInfo {
+  type?: string;
+  message?: string;
+  status?: number;
+  retryAfterMs?: number;
+}
+
 export interface OpenCodeAssistantMessage {
   id: string;
   type: "assistant";
@@ -38,7 +48,7 @@ export interface OpenCodeAssistantMessage {
   model?: OpenCodeModelRef;
   content?: Array<{ type: string; text?: string }>;
   finish?: string;
-  error?: { type?: string; message?: string; status?: number };
+  error?: OpenCodeErrorInfo;
   time?: { created?: number; completed?: number };
 }
 
@@ -49,8 +59,91 @@ export interface OpenCodeUserMessage {
   time?: { created?: number };
 }
 
+export interface OpenCodeIdleMessage {
+  id: string;
+  type: "idle";
+  outcome?: "succeeded" | "failed" | string;
+  error?: OpenCodeErrorInfo;
+  time?: { created?: number };
+}
+
+export interface OpenCodeSyntheticMessage {
+  id: string;
+  type: "synthetic";
+  text?: string;
+  description?: string;
+  time?: { created?: number };
+}
+
 export type OpenCodeMessage =
-  OpenCodeAssistantMessage | OpenCodeUserMessage | { id: string; type: string };
+  | OpenCodeAssistantMessage
+  | OpenCodeUserMessage
+  | OpenCodeIdleMessage
+  | OpenCodeSyntheticMessage
+  | { id: string; type: string };
+
+export interface OpenCodeSessionInfo {
+  id: string;
+  parentID?: string | null;
+  agent?: string;
+  model?: OpenCodeModelRef;
+  outcome?: string | null;
+  title?: string;
+  time?: { created?: number; updated?: number; busy?: number; idle?: number | null };
+}
+
+export interface OpenCodeForm {
+  id: string;
+  sessionID?: string;
+  sessionId?: string;
+  action?: string;
+  type?: string;
+  title?: string;
+  message?: string;
+}
+
+/** Modèles gratuits du fournisseur `opencode` (coût 0, aucun DeepSeek payant), par ordre de repli. */
+export const OPENCODE_FREE_FALLBACK_MODELS: OpenCodeModelRef[] = [
+  { providerID: "opencode", modelID: "big-pickle" },
+  { providerID: "opencode", modelID: "nemotron-3.5-lightning-free" },
+  { providerID: "opencode", modelID: "flint-v1.1-free" },
+  { providerID: "opencode", modelID: "muse-ember-1.1-free" },
+  { providerID: "opencode", modelID: "hy4-flash-free" },
+  { providerID: "opencode", modelID: "iceman-free" },
+  { providerID: "opencode", modelID: "nemotron-3.5-super-vl-free" },
+  { providerID: "opencode", modelID: "mimo-v2.6-flash-free" },
+];
+
+export function freeLimitInfo(error: unknown): { retryAfterMs: number | null; message: string } | null {
+  const candidate = error as
+    | {
+        status?: number;
+        message?: string;
+        errorType?: string;
+        retryAfterMs?: number;
+        error?: OpenCodeErrorInfo;
+      }
+    | null
+    | undefined;
+  const info = candidate?.error ?? (candidate as OpenCodeErrorInfo | null | undefined);
+  const text = `${candidate?.message ?? ""} ${info?.message ?? ""}`;
+  const isFreeLimit =
+    info?.type === "provider.free-limit" ||
+    candidate?.errorType === "provider.free-limit" ||
+    info?.status === 429 ||
+    candidate?.status === 429 ||
+    /free usage limit|provider\.free-limit/i.test(text);
+  if (!isFreeLimit) return null;
+  const retry =
+    (typeof info?.retryAfterMs === "number" && info.retryAfterMs > 0 ? info.retryAfterMs : null) ??
+    (typeof candidate?.retryAfterMs === "number" && candidate.retryAfterMs > 0
+      ? candidate.retryAfterMs
+      : null);
+  return {
+    retryAfterMs: retry,
+    message: info?.message || candidate?.message || "Limite d'usage gratuite atteinte (HTTP 429).",
+  };
+}
 
 export interface OpenCodePermissionRequest {
   id: string;
@@ -78,9 +171,9 @@ export interface OpenCodeAutomationInfo {
 export type OpenCodePermissionReply = "once" | "reject";
 
 interface RequestOptions {
-  query?: Record<string, string | undefined>;
+  query?: Record<string, string | undefined> | undefined;
   body?: unknown;
-  timeoutMs?: number;
+  timeoutMs?: number | undefined;
 }
 
 export class OpenCodeClient {
@@ -134,11 +227,29 @@ export class OpenCodeClient {
       }
     }
     if (!response.ok) {
+      const body =
+        parsed && typeof parsed === "object" && parsed !== null
+          ? (parsed as Record<string, unknown>)
+          : {};
+      const nested =
+        body.error && typeof body.error === "object" && body.error !== null
+          ? (body.error as Record<string, unknown>)
+          : {};
+      const rawMessage = body.message ?? nested.message;
       const message =
-        parsed && typeof parsed === "object" && parsed !== null && "message" in parsed
-          ? String((parsed as { message: unknown }).message)
+        typeof rawMessage === "string" && rawMessage.length > 0
+          ? rawMessage
           : `HTTP ${response.status}`;
-      throw new OpenCodeError(response.status, `OpenCode : ${message}`);
+      const rawRetry = nested.retryAfterMs ?? body.retryAfterMs;
+      const retryAfterMs =
+        typeof rawRetry === "number" && Number.isFinite(rawRetry) && rawRetry > 0
+          ? rawRetry
+          : undefined;
+      const errorType =
+        typeof (nested.type ?? body.type) === "string"
+          ? String(nested.type ?? body.type)
+          : undefined;
+      throw new OpenCodeError(response.status, `OpenCode : ${message}`, errorType, retryAfterMs);
     }
     return parsed as T;
   }
@@ -169,17 +280,61 @@ export class OpenCodeClient {
     return id;
   }
 
-  async sendPrompt(sessionId: string, input: { id: string; text: string }): Promise<void> {
+  async sendPrompt(
+    sessionId: string,
+    input: { id: string; text: string; model?: OpenCodeModelRef | undefined },
+  ): Promise<void> {
+    const body: Record<string, unknown> = { id: input.id, text: input.text };
+    if (input.model) body.model = input.model;
     await this.request<unknown>("POST", `/api/session/${encodeURIComponent(sessionId)}/prompt`, {
-      body: { id: input.id, text: input.text },
+      body,
     });
   }
 
+  /**
+   * Lit les messages les plus récents (order=desc) puis les remet dans l'ordre chronologique :
+   * évite d'être aveugle quand une session dépasse la limite de lecture de l'API.
+   */
   async getMessages(sessionId: string, limit = 100): Promise<OpenCodeMessage[]> {
     const result = await this.request<{ data?: OpenCodeMessage[] }>(
       "GET",
       `/api/session/${encodeURIComponent(sessionId)}/message`,
-      { query: { limit: String(limit), order: "asc" } },
+      { query: { limit: String(limit), order: "desc" } },
+    );
+    return [...(result.data ?? [])].reverse();
+  }
+
+  async listSessions(input: { parentID?: string; limit?: number } = {}): Promise<OpenCodeSessionInfo[]> {
+    const result = await this.request<{ data?: OpenCodeSessionInfo[] }>("GET", "/api/session", {
+      query: {
+        ...this.locationQuery(),
+        ...(input.parentID ? { parentID: input.parentID } : {}),
+        ...(input.limit ? { limit: String(input.limit) } : {}),
+      },
+    });
+    return result.data ?? [];
+  }
+
+  async listForms(): Promise<OpenCodeForm[]> {
+    const result = await this.request<{ data?: OpenCodeForm[] }>("GET", "/api/form", {
+      query: this.locationQuery(),
+    });
+    return result.data ?? [];
+  }
+
+  /** Annule une form orpheline (question bloquante) en laissant un message explicite dans la session. */
+  async cancelForm(sessionId: string, formId: string, message?: string): Promise<void> {
+    await this.request<unknown>(
+      "DELETE",
+      `/api/session/${encodeURIComponent(sessionId)}/form/${encodeURIComponent(formId)}`,
+      { query: message ? { message } : undefined },
+    );
+  }
+
+  async listInbox(sessionId: string): Promise<unknown[]> {
+    const result = await this.request<{ data?: unknown[] }>(
+      "GET",
+      `/api/session/${encodeURIComponent(sessionId)}/inbox`,
     );
     return result.data ?? [];
   }

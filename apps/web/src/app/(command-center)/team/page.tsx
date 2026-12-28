@@ -5,10 +5,24 @@ import { moduleMetadata } from "@/config/modules";
 import { fetchAccess } from "@/services/access/api";
 import {
   createTeamConnectorAction,
-  refreshTeamBoardAction,
+  decideTeamPermissionAction,
+  decideTeamRequestAction,
+  interruptTeamThreadAction,
+  refreshTeamPermissionsAction,
+  refreshTeamRequestsAction,
+  refreshTeamThreadAction,
+  refreshTeamWorkspaceAction,
+  sendTeamMessageAction,
+  startTeamThreadAction,
   syncTeamNowAction,
 } from "@/services/opencode/actions";
-import { fetchTeamAgents, fetchTeamOverview, fetchTeamThreads } from "@/services/opencode/api";
+import {
+  fetchTeamAgents,
+  fetchTeamOverview,
+  fetchTeamPermissions,
+  fetchTeamRequests,
+  fetchTeamThreads,
+} from "@/services/opencode/api";
 
 export const metadata = moduleMetadata("team");
 
@@ -20,7 +34,7 @@ const optional = <T,>(label: string, promise: Promise<T>): Promise<T | null> =>
     return null;
   });
 
-/** Équipe IA : les 24 agents OpenCode, l'appairage de Primeo Link et les conversations directes. */
+/** Messagerie Fondateur ↔ Agents IA : uniquement les données réelles remontées par Primeo Link. */
 export default async function TeamPage() {
   const access = await fetchAccess().catch(() => null);
   const canRead = access?.permissions.includes("opencode.read") ?? false;
@@ -32,7 +46,7 @@ export default async function TeamPage() {
         <PageHeader
           eyebrow="AI Team"
           title="Équipe IA"
-          description="Les 24 agents OpenCode de Primeo et les conversations directes du fondateur."
+          description="Les agents OpenCode de Primeo et les conversations directes du fondateur."
         />
         <Card>
           <p className="p-5 text-sm text-muted">
@@ -44,32 +58,48 @@ export default async function TeamPage() {
     );
   }
 
-  const [overview, agents, threads] = await Promise.all([
+  const [overview, agents, threads, permissions, requests] = await Promise.all([
     optional("vue d'ensemble", fetchTeamOverview()),
     optional("agents", fetchTeamAgents()),
     optional("conversations", fetchTeamThreads()),
+    optional("permissions", fetchTeamPermissions()),
+    optional("validations", fetchTeamRequests()),
   ]);
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow="AI Team"
-        title="Équipe IA"
-        description="Le DG IA en interlocuteur principal, les 7 directions et les 16 agents opérationnels. Dialoguez directement avec chacun ; les réponses arrivent via Primeo Link, le connecteur sortant installé sur Termux."
+        title="Messagerie Fondateur ↔ Agents IA"
+        description="Dialoguez avec le DG IA, les 7 directions et les agents opérationnels. Disponibilités, réponses, permissions et validations proviennent exclusivement de Primeo Link — aucune donnée fictive."
       />
-      {overview && agents && threads ? (
+      {overview && agents && threads && permissions && requests ? (
         <TeamBoard
-          initial={{ overview, agents: agents.items, threads: threads.items }}
+          initial={{
+            overview,
+            agents: agents.items,
+            threads: threads.items,
+            permissions: permissions.items,
+            requests: requests.items,
+          }}
           canManage={canManage}
           actions={{
-            refresh: refreshTeamBoardAction,
+            refresh: refreshTeamWorkspaceAction,
+            threadDetail: refreshTeamThreadAction,
+            startThread: startTeamThreadAction,
+            sendMessage: sendTeamMessageAction,
+            interruptThread: interruptTeamThreadAction,
+            decidePermission: decideTeamPermissionAction,
+            decideRequest: decideTeamRequestAction,
+            refreshPermissions: refreshTeamPermissionsAction,
+            refreshRequests: refreshTeamRequestsAction,
             syncNow: syncTeamNowAction,
             createConnector: createTeamConnectorAction,
           }}
         />
       ) : (
         <Card>
-          <SettingsLoadError href="/team" what="L'équipe IA" />
+          <SettingsLoadError href="/team" what="La messagerie de l'équipe IA" />
         </Card>
       )}
     </div>

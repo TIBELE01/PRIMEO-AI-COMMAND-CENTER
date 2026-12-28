@@ -228,6 +228,23 @@ export const registerConnectorRoutes: ApiModule<ConnectorRoutesDependencies> = (
   );
 
   app.post(
+    "/connector/missions/watchdog",
+    {
+      onRequest: connectorAuth,
+      schema: {
+        tags,
+        security,
+        summary: "Signaler les missions en cours sans activité réelle vérifiée",
+        response: {
+          200: z.object({ ok: z.literal(true), flagged: z.number().int().nonnegative() }),
+          ...errorResponses(401, 403, 503),
+        },
+      },
+    },
+    async () => ({ ok: true as const, flagged: await requireStore().watchdogStalledMissions() }),
+  );
+
+  app.post(
     "/connector/messages",
     {
       onRequest: connectorAuth,

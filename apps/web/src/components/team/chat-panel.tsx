@@ -3,12 +3,24 @@
 import type {
   OpenCodeAgent,
   OpenCodeMessage,
+  OpenCodeOverview,
   OpenCodeThread,
   OpenCodeThreadDetail,
+  TeamRequest,
 } from "@primeo/shared";
-import { Alert, Badge, Button, EmptyState, Textarea, useToast } from "@primeo/ui";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Alert, Badge, Button, EmptyState, Icon, Textarea, useToast } from "@primeo/ui";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/services/api/action-result";
+import {
+  agentAvailability,
+  asRecord,
+  dedupeMessages,
+  deliverablePaths,
+  frDateTime,
+  messageErrorInfo,
+  readString,
+  type ConnectorRuntime,
+} from "./team-overview";
 
 export interface ChatActions {
   refresh: (threadId: string) => Promise<ActionResult<OpenCodeThreadDetail>>;
@@ -21,56 +33,71 @@ export interface ChatActions {
     id: string,
     input: { decision: "once" | "reject"; message?: string | undefined },
   ) => Promise<ActionResult<{ ok: true }>>;
+  decideRequest?: (
+    id: string,
+    input: { decision: "approved" | "refused"; comment?: string | undefined },
+  ) => Promise<ActionResult<{ ok: true; decisionId: string }>>;
 }
 
-interface MessageError {
-  message: string;
-  type: string | null;
-  status: number | null;
-  notice: string | null;
+const STATUS_BADGE: Record<
+  OpenCodeMessage["status"],
+  { label: string; tone: "warning" | "brand" | "accent" | "success" | "danger" }
+> = {
+  queued: { label: "En file d'attente", tone: "warning" },
+  sent: { label: "Transmis", tone: "brand" },
+  streaming: { label: "En cours", tone: "accent" },
+  done: { label: "Terminé", tone: "success" },
+  error: { label: "Erreur", tone: "danger" },
+};
+
+function initials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/[\s/_-]+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "IA";
+  const first = parts[0] ?? "IA";
+  const second = parts[1];
+  return (second ? `${first[0] ?? ""}${second[0] ?? ""}` : first.slice(0, 2)).toUpperCase();
 }
 
-function errorOf(message: OpenCodeMessage): MessageError | null {
-  const raw = message.metadata.error;
-  if (!raw || typeof raw !== "object") return null;
-  const record = raw as Record<string, unknown>;
-  const text =
-    typeof record.message === "string" && record.message.trim().length > 0
-      ? record.message.trim()
-      : "Erreur du fournisseur d'IA.";
-  const notice =
-    typeof message.metadata.connectorNotice === "string" ? message.metadata.connectorNotice : null;
+function fallbackConnector(online: boolean | null): ConnectorRuntime {
+  const status: ConnectorRuntime["status"] =
+    online === null ? "unknown" : online ? "online" : "offline";
   return {
-    message: text,
-    type: typeof record.type === "string" ? record.type : null,
-    status: typeof record.status === "number" ? record.status : null,
-    notice,
+    present: online !== null,
+    online,
+    stale: online !== true,
+    lastSeenAt: null,
+    host: null,
+    quotaUntil: null,
+    quotaTime: null,
+    activeSessions: [],
+    blockedForms: null,
+    status,
+    label:
+      online === null
+        ? "Primeo Link non appairé"
+        : online
+          ? "Primeo Link en ligne"
+          : "Primeo Link hors ligne",
   };
 }
 
-function friendlyError(error: MessageError): string {
-  if (error.status === 429 || (error.type ?? "").toLowerCase().includes("limit")) {
-    return "Quota du fournisseur d'IA atteint (HTTP 429). Réessayez plus tard ou choisissez un autre modèle.";
-  }
-  if (error.notice) return error.notice;
-  return error.message;
+function messageBody(message: OpenCodeMessage, hasError: boolean): string {
+  const content = message.content.trim();
+  if (content) return content;
+  if (hasError) return "Échec de la réponse — détail de l'erreur ci-dessous.";
+  if (message.status === "streaming") return "Réponse en cours…";
+  if (message.status === "queued") return "Message en attente de transmission par Primeo Link…";
+  if (message.status === "sent") return "Message transmis à l'agent…";
+  return "Aucun texte renvoyé par l'agent pour ce message.";
 }
 
-const frTime = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-
-const STATUS_LABEL: Record<OpenCodeMessage["status"], string | null> = {
-  queued: "En file d'attente — Primeo Link doit être en ligne pour transmettre le message.",
-  sent: "Transmis à OpenCode.",
-  streaming: "Réponse en cours…",
-  done: null,
-  error: "Erreur",
-};
-
 /**
- * Conversation directe fondateur ↔ agent OpenCode. Le message part dans la file Primeo Link,
+ * Conversation directe fondateur ↔ agent OpenCode. Les messages partent dans la file Primeo Link,
  * l'agent répond côté Termux, et la réponse remonte par sondage toutes les 3 secondes.
- * Les demandes de permission éventuelles n'acceptent que « Autoriser une fois » ou « Refuser ».
+ * Aucun contenu fictif : seuls les messages réellement synchronisés sont affichés.
  */
 export function ChatPanel({
   initial,
@@ -78,23 +105,33 @@ export function ChatPanel({
   canManage,
   connectorOnline,
   actions,
+  connector = null,
+  overview = null,
+  linkedRequests = [],
+  showConnectionBanner = true,
 }: {
   initial: OpenCodeThreadDetail;
   agent: OpenCodeAgent;
   canManage: boolean;
   connectorOnline: boolean | null;
   actions: ChatActions;
+  connector?: ConnectorRuntime | null;
+  overview?: OpenCodeOverview | null;
+  linkedRequests?: TeamRequest[];
+  showConnectionBanner?: boolean;
 }) {
   const { toast } = useToast();
   const [detail, setDetail] = useState(initial);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pollError, setPollError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   const [interrupting, startInterrupting] = useTransition();
   const [decidingId, setDecidingId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const refresh = actions.refresh;
   const threadId = detail.thread.id;
+  const connectorRuntime = connector ?? fallbackConnector(connectorOnline);
 
   // Sondage régulier : les réponses des agents arrivent de façon asynchrone via Primeo Link.
   useEffect(() => {
@@ -106,9 +143,20 @@ export function ChatPanel({
       inFlight = true;
       try {
         const result = await refresh(threadId);
-        if (!cancelled && result.ok) setDetail(result.data);
-      } catch {
-        // Le prochain cycle réessaiera ; pas de bruit visuel pour un incident transitoire.
+        if (!cancelled) {
+          if (result.ok) {
+            setDetail(result.data);
+            setPollError(null);
+          } else {
+            setPollError(result.message);
+          }
+        }
+      } catch (cause) {
+        if (!cancelled) {
+          setPollError(
+            `Actualisation de la conversation impossible : ${cause instanceof Error ? cause.message : String(cause)}`,
+          );
+        }
       } finally {
         inFlight = false;
       }
@@ -120,26 +168,33 @@ export function ChatPanel({
     };
   }, [refresh, threadId]);
 
-  const lastMessageContent = detail.messages.at(-1)?.content;
+  const messages = useMemo(() => dedupeMessages(detail.messages), [detail.messages]);
+  const lastMessageContent = messages.at(-1)?.content;
+  const lastSignature = `${detail.messages.length}|${detail.pendingPermissions.length}|${detail.messages.at(-1)?.updatedAt ?? ""}`;
   useEffect(() => {
     const node = bottomRef.current;
     if (node && typeof node.scrollIntoView === "function") {
       node.scrollIntoView({ block: "end" });
     }
-  }, [detail.messages.length, lastMessageContent, detail.pendingPermissions.length]);
+  }, [lastSignature, lastMessageContent]);
 
   const reload = async () => {
     const result = await refresh(threadId);
-    if (result.ok) setDetail(result.data);
+    if (result.ok) {
+      setDetail(result.data);
+      setPollError(null);
+    } else {
+      setError(result.message);
+    }
   };
 
-  const submit = () => {
-    const content = draft.trim();
+  const submit = (contentOverride?: string) => {
+    const content = (contentOverride ?? draft).trim();
     if (!content || !canManage) return;
     startSending(async () => {
       const result = await actions.send(threadId, content);
       if (result.ok) {
-        setDraft("");
+        if (!contentOverride) setDraft("");
         setError(null);
         toast({ title: "Message envoyé à l'agent", tone: "success" });
         await reload();
@@ -154,6 +209,7 @@ export function ChatPanel({
       const result = await actions.interrupt(threadId);
       if (result.ok) {
         toast({ title: "Interruption demandée", tone: "success" });
+        setError(null);
         await reload();
       } else {
         setError(result.message);
@@ -178,21 +234,100 @@ export function ChatPanel({
     })();
   };
 
-  const hasStreaming = detail.messages.some((message) => message.status === "streaming");
+  const decideRequest = (id: string, decision: "approved" | "refused") => {
+    if (!actions.decideRequest) return;
+    setDecidingId(id);
+    void (async () => {
+      const result = await actions.decideRequest!(id, { decision });
+      setDecidingId(null);
+      if (result.ok) {
+        toast({
+          title: decision === "approved" ? "Demande approuvée" : "Demande refusée",
+          tone: "success",
+        });
+        setError(null);
+        await reload();
+      } else {
+        setError(result.message);
+      }
+    })();
+  };
+
+  const availability = agentAvailability({
+    agent,
+    connector: connectorRuntime,
+    thread: detail.thread,
+    messages,
+    permissions: detail.pendingPermissions,
+  });
+
+  const hasStreaming = messages.some((message) => message.status === "streaming");
+  const sessionActive = Boolean(
+    detail.thread.opencodeSessionId &&
+    connectorRuntime.activeSessions.some((session) =>
+      session.includes(detail.thread.opencodeSessionId ?? "\u0000"),
+    ),
+  );
   const pending = detail.pendingPermissions;
+  const lastUserMessage = [...messages]
+    .reverse()
+    .find((message) => message.role === "user" && message.content.trim().length > 0);
+  const lastMessage = messages.at(-1);
+  const canRetry =
+    canManage &&
+    !sending &&
+    lastMessage?.status === "error" &&
+    Boolean(lastUserMessage?.content.trim());
+
+  const missions = overview?.snapshot.missions ?? [];
+  const findMission = (reference: string | null) => {
+    if (!reference) return null;
+    const needle = reference.toLowerCase();
+    return (
+      missions.find((mission) => mission.id.toLowerCase() === needle) ??
+      missions.find((mission) => mission.title.toLowerCase() === needle) ??
+      null
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      {connectorOnline === false ? (
-        <Alert tone="warning" title="Primeo Link est hors ligne">
-          Les messages envoyés restent en file d&apos;attente et seront transmis dès que le
-          connecteur Termux sera reconnecté.
+      {showConnectionBanner ? (
+        <>
+          {connectorRuntime.status === "offline" ? (
+            <Alert tone="warning" title="Primeo Link hors ligne">
+              {connectorRuntime.label}. Les messages envoyés restent en file d&apos;attente et
+              seront transmis dès que le connecteur Termux sera reconnecté.
+            </Alert>
+          ) : null}
+          {connectorRuntime.status === "quota" ? (
+            <Alert
+              tone="warning"
+              title={`Quota gratuit atteint jusqu'à ${connectorRuntime.quotaTime}`}
+            >
+              Le fournisseur d&apos;IA refuse temporairement de nouvelles réponses. Les messages
+              restent en file et pourront être relancés après cette heure.
+            </Alert>
+          ) : null}
+          {connectorRuntime.status === "unknown" && connectorOnline === null ? (
+            <Alert tone="info">
+              État de Primeo Link inconnu : les réponses peuvent tarder tant que le connecteur
+              n&apos;est pas synchronisé.
+            </Alert>
+          ) : null}
+        </>
+      ) : null}
+      {connectorRuntime.blockedForms !== null && connectorRuntime.blockedForms > 0 ? (
+        <Alert tone="warning" title="Formulaires bloqués auto-annulés">
+          {connectorRuntime.blockedForms} formulaire
+          {connectorRuntime.blockedForms > 1 ? "s" : ""} bloqué
+          {connectorRuntime.blockedForms > 1 ? "s" : ""} par le fournisseur et annulé
+          {connectorRuntime.blockedForms > 1 ? "s" : ""} automatiquement par Primeo Link.
         </Alert>
       ) : null}
-      {connectorOnline === null ? (
-        <Alert tone="info">
-          État de Primeo Link inconnu : les réponses peuvent tarder tant que le connecteur
-          n&apos;est pas synchronisé.
+      {pollError ? (
+        <Alert tone="danger" title="Actualisation en échec">
+          {pollError}
         </Alert>
       ) : null}
       {error ? (
@@ -202,18 +337,39 @@ export function ChatPanel({
       ) : null}
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line/70 bg-surface p-3 shadow-xs sm:p-4">
+          <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: agent.color ?? "#1f6feb" }}
-            />
-            <span className="font-medium text-ink">{agent.displayName}</span>
-            <code className="text-xs text-subtle">{agent.opencodeId}</code>
-            {agent.modelName ? <Badge tone="neutral">{agent.modelName}</Badge> : null}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm"
+              style={{ backgroundColor: agent.color || "var(--pm-brand)" }}
+            >
+              {initials(agent.displayName)}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="truncate text-sm font-bold text-ink">{agent.displayName}</span>
+                <Badge tone={availability.tone} dot>
+                  {availability.label}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-subtle">
+                <code className="rounded-md bg-surface-muted px-1.5 py-0.5">
+                  {agent.opencodeId}
+                </code>
+                {agent.modelName ? <Badge tone="neutral">{agent.modelName}</Badge> : null}
+                {detail.thread.opencodeSessionId ? (
+                  <code className="rounded-md bg-surface-muted px-1.5 py-0.5">
+                    session {detail.thread.opencodeSessionId}
+                  </code>
+                ) : null}
+              </div>
+              {availability.hint ? (
+                <p className="text-[11px] text-muted">{availability.hint}</p>
+              ) : null}
+            </div>
           </div>
-          {canManage && hasStreaming ? (
+          {canManage && (hasStreaming || sessionActive) ? (
             <Button size="sm" variant="secondary" loading={interrupting} onClick={interrupt}>
               Interrompre l&apos;agent
             </Button>
@@ -222,85 +378,141 @@ export function ChatPanel({
 
         <div
           aria-label={`Conversation avec ${agent.displayName}`}
-          className="flex max-h-[32rem] min-h-[16rem] flex-col gap-3 overflow-y-auto rounded-xl border border-line/80 bg-surface-muted/40 p-4"
+          className="flex max-h-[60vh] min-h-[18rem] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface-muted/40 p-3 shadow-xs sm:p-4"
         >
-          {detail.messages.length === 0 ? (
+          {messages.length === 0 ? (
             <EmptyState
               icon="communications"
-              title="Démarrez la conversation"
-              description={`Écrivez à ${agent.displayName} : le message est mis en file pour Primeo Link, puis transmis à OpenCode sur Termux.`}
+              title="Aucun message synchronisé"
+              description={`Aucun échange n'a encore été remonté pour cette conversation avec ${agent.displayName}. Votre premier message sera déposé dans la file Primeo Link.`}
               className="py-8"
             />
           ) : (
-            detail.messages.map((message) => {
+            messages.map((message) => {
               const isUser = message.role === "user";
-              const messageError = errorOf(message);
-              const statusLabel = STATUS_LABEL[message.status];
+              const isSystem = message.role === "system";
+              const errorInfo = messageErrorInfo(message);
+              const status = STATUS_BADGE[message.status];
+              const meta = asRecord(message.metadata);
+              const model = readString(meta.model);
+              const missionRef = readString(meta.missionId) ?? readString(meta.missionReference);
+              const mission = findMission(missionRef);
+              const paths = deliverablePaths(meta);
+
               return (
                 <div
-                  key={message.id}
-                  className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}
+                  key={message.opencodeMessageId ?? message.id}
+                  className={`flex flex-col gap-1 ${isUser ? "items-end" : isSystem ? "items-center" : "items-start"}`}
                 >
-                  <div className="flex items-center gap-2 text-[11px] text-subtle">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-subtle">
                     <span className="font-semibold text-muted">
-                      {isUser
-                        ? "Vous"
-                        : message.role === "assistant"
-                          ? agent.displayName
-                          : "Système"}
+                      {isUser ? "Vous" : isSystem ? "Système" : agent.displayName}
                     </span>
-                    <span>{frTime(message.createdAt)}</span>
+                    <time dateTime={message.createdAt}>{frDateTime(message.createdAt)}</time>
+                    <Badge tone={status.tone}>{status.label}</Badge>
                   </div>
                   <div
-                    className={`max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-4 py-2.5 text-sm leading-relaxed shadow-xs sm:max-w-[80%] ${
+                    className={`max-w-[95%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] ${
                       isUser
-                        ? "bg-brand text-on-brand"
-                        : "border border-line/80 bg-surface text-ink"
+                        ? "bg-brand text-on-brand shadow-brand"
+                        : isSystem
+                          ? "border border-line bg-surface-muted text-muted shadow-xs"
+                          : "border border-line bg-surface text-ink shadow-md"
                     }`}
                   >
-                    {message.content ? <p>{message.content}</p> : null}
-                    {message.status === "streaming" && !message.content ? (
-                      <p className="animate-pulse text-muted">…</p>
-                    ) : null}
-                    {messageError ? (
+                    <p
+                      className={
+                        isUser && message.status === "streaming" ? "animate-pulse" : undefined
+                      }
+                    >
+                      {messageBody(message, Boolean(errorInfo))}
+                    </p>
+                    {errorInfo ? (
                       <div
                         role="alert"
-                        className={
+                        className={`mt-2.5 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
                           isUser
-                            ? "mt-2 rounded-md bg-white/15 px-3 py-2 text-xs text-white"
-                            : "mt-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-ink"
-                        }
+                            ? "border-white/30 bg-white/15 text-white"
+                            : "border-danger/30 bg-danger-soft text-danger-ink"
+                        }`}
                       >
-                        <p className="font-semibold">Réponse en erreur</p>
-                        <p>{friendlyError(messageError)}</p>
-                        {messageError.type || messageError.status ? (
-                          <p className="mt-0.5 opacity-80">
-                            {[
-                              messageError.type,
-                              messageError.status ? `HTTP ${messageError.status}` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                            {messageError.message !== friendlyError(messageError)
-                              ? ` — ${messageError.message}`
-                              : ""}
+                        <p className="font-bold">
+                          Erreur
+                          {errorInfo.type || errorInfo.status
+                            ? ` · ${[
+                                errorInfo.type,
+                                errorInfo.status ? `HTTP ${errorInfo.status}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}`
+                            : ""}
+                        </p>
+                        <p className="mt-0.5 [overflow-wrap:anywhere]">{errorInfo.cause}</p>
+                        {errorInfo.notice ? (
+                          <p className="mt-0.5 [overflow-wrap:anywhere] opacity-90">
+                            {errorInfo.notice}
+                          </p>
+                        ) : null}
+                        {errorInfo.retryAt && errorInfo.retryAfterMs !== null ? (
+                          <p className="mt-1 font-semibold">
+                            Nouvelle tentative possible à {errorInfo.retryAt} (délai transmis :{" "}
+                            {Math.round(errorInfo.retryAfterMs / 1000)} s).
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {(mission || missionRef || model || paths.length > 0) && !isUser ? (
+                      <div className="mt-2.5 flex flex-col gap-1.5 border-t border-line/70 pt-2 text-[11px] text-muted">
+                        {mission ? (
+                          <p>
+                            Mission réelle :{" "}
+                            <span className="font-semibold text-ink">{mission.title}</span>
+                            {mission.status ? ` · ${mission.status}` : ""}
+                          </p>
+                        ) : missionRef ? (
+                          <p>
+                            Référence mission transmise :{" "}
+                            <code className="rounded bg-surface-muted px-1 py-0.5">
+                              {missionRef}
+                            </code>
+                          </p>
+                        ) : null}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {model ? <Badge tone="neutral">modèle : {model}</Badge> : null}
+                        </div>
+                        {paths.length > 0 ? (
+                          <p className="[overflow-wrap:anywhere]">
+                            Chemin(s) de livrable présent(s) dans les métadonnées :{" "}
+                            {paths.map((path) => (
+                              <code
+                                key={path}
+                                className="mr-1.5 rounded bg-surface-muted px-1 py-0.5 text-ink"
+                              >
+                                {path}
+                              </code>
+                            ))}
+                            <span className="text-subtle">
+                              (chemins réels, aucun téléchargement depuis cette messagerie)
+                            </span>
                           </p>
                         ) : null}
                       </div>
                     ) : null}
                   </div>
-                  {statusLabel ? (
-                    <span
-                      className={`text-[11px] ${
-                        message.status === "error"
-                          ? "text-danger-ink"
-                          : message.status === "queued"
-                            ? "text-warning-ink"
-                            : "text-subtle"
-                      }`}
-                    >
-                      {statusLabel}
-                    </span>
+                  {message.id === lastMessage?.id && canRetry && lastUserMessage ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={sending}
+                        onClick={() => submit(lastUserMessage.content.trim())}
+                      >
+                        Relancer la dernière instruction
+                      </Button>
+                      <span className="text-[11px] text-subtle">
+                        Le même texte sera de nouveau soumis à l&apos;agent.
+                      </span>
+                    </div>
                   ) : null}
                 </div>
               );
@@ -308,6 +520,94 @@ export function ChatPanel({
           )}
           <div ref={bottomRef} />
         </div>
+
+        {linkedRequests.length > 0 ? (
+          <details className="rounded-2xl border border-line bg-surface-muted/50">
+            <summary className="no-marker flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-ink">
+              <span className="inline-flex items-center gap-2">
+                <Icon name="approvals" className="h-4 w-4 text-accent-ink" />
+                Validations associées à cette conversation ({linkedRequests.length})
+              </span>
+              <Icon name="chevron-down" className="h-4 w-4 text-subtle" />
+            </summary>
+            <ul className="flex flex-col gap-2 border-t border-line/70 p-3">
+              {linkedRequests.map((request) => (
+                <li
+                  key={request.id}
+                  className="flex flex-col gap-1.5 rounded-xl border border-line/70 bg-surface p-3 text-xs shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{request.title}</span>
+                    <Badge
+                      tone={
+                        request.status === "pending"
+                          ? "warning"
+                          : request.status === "approved"
+                            ? "success"
+                            : "danger"
+                      }
+                      dot
+                    >
+                      {request.status === "pending"
+                        ? "En attente"
+                        : request.status === "approved"
+                          ? "Approuvée"
+                          : "Refusée"}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-subtle">
+                    <code className="font-mono">{request.id}</code>
+                    {request.sourceFile ? ` · ${request.sourceFile}` : ""}
+                  </p>
+                  {request.status === "pending" && canManage && actions.decideRequest ? (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        loading={decidingId === request.id}
+                        disabled={decidingId !== null}
+                        onClick={() => decideRequest(request.id, "approved")}
+                      >
+                        Approuver
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        loading={decidingId === request.id}
+                        disabled={decidingId !== null}
+                        onClick={() => decideRequest(request.id, "refused")}
+                      >
+                        Refuser
+                      </Button>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+
+        {missions.length > 0 ? (
+          <details className="rounded-2xl border border-line bg-surface-muted/50">
+            <summary className="no-marker flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-ink">
+              <span className="inline-flex items-center gap-2">
+                <Icon name="missions" className="h-4 w-4 text-brand-ink" />
+                Missions synchronisées ({missions.length})
+              </span>
+              <Icon name="chevron-down" className="h-4 w-4 text-subtle" />
+            </summary>
+            <ul className="flex flex-col gap-1.5 border-t border-line/70 p-3">
+              {missions.slice(0, 8).map((mission) => (
+                <li
+                  key={mission.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs shadow-xs"
+                >
+                  <span className="min-w-0 truncate text-ink">{mission.title}</span>
+                  {mission.status ? <Badge tone="neutral">{mission.status}</Badge> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
 
       {pending.length > 0 ? (
@@ -319,6 +619,10 @@ export function ChatPanel({
               title="Permission d'outil demandée par l'agent"
             >
               <div className="flex flex-col gap-2">
+                <p className="text-xs text-subtle">
+                  {permission.agentDisplayName ?? agent.displayName} ·{" "}
+                  {frDateTime(permission.createdAt)}
+                </p>
                 <p>
                   Action : <code className="font-mono text-xs">{permission.action}</code>
                   {permission.resources.length > 0 ? (
@@ -371,7 +675,7 @@ export function ChatPanel({
             event.preventDefault();
             submit();
           }}
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3 shadow-xs sm:p-4"
         >
           <Textarea
             id="team-message"
@@ -385,8 +689,9 @@ export function ChatPanel({
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-subtle">
-              {draft.length}/12 000 caractères · réponse affichée automatiquement (sondage toutes
-              les 3 s). Aucune exécution N1/N2 sans votre approbation.
+              {draft.length}/12 000 caractères · sondage toutes les 3 s · texte uniquement (le canal
+              /prompt ne transmet pas de pièces jointes). Aucune exécution N1/N2 sans votre
+              approbation.
             </p>
             <Button type="submit" loading={sending} disabled={draft.trim().length === 0}>
               Envoyer

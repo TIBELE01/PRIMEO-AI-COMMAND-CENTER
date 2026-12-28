@@ -436,6 +436,7 @@ export async function buildApp(
   registerMissionRoutes(typed, context, {
     createStore: dependencies.createMissionStore,
     createAgentStore: dependencies.createAgentStore,
+    opencodeStore: dependencies.opencodeStore ?? null,
   });
   registerMissionOperationsRoutes(typed, context, {
     createStore: dependencies.createMissionOperationsStore,

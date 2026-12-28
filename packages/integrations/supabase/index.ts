@@ -86,3 +86,10 @@ export {
   type ConnectorIdentity,
   type OpenCodeStore,
 } from "./opencode";
+export {
+  buildMissionBrief,
+  dispatchMissionToOpenCode,
+  flagStalledMissions,
+  recordMissionExecutionResult,
+  type MissionDispatchInput,
+} from "./mission-link";

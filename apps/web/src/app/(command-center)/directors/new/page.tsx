@@ -14,7 +14,7 @@ export default async function NewDirectorPage() {
     <PageHeader
       eyebrow="AI Directors"
       title="Nouveau directeur IA"
-      description="Un assistant en sept étapes : identité, personnalité, instructions, outils, objectifs, autonomie."
+      description="Sept étapes de configuration"
     />
   );
   if (!access?.permissions.includes("agents.manage")) {

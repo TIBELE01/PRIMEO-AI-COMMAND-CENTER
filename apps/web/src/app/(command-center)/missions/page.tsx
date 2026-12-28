@@ -83,7 +83,7 @@ export default async function MissionsPage({
       <PageHeader
         eyebrow={definition.eyebrow}
         title={definition.label}
-        description={definition.description}
+        description="Suivi et validation des missions"
         actions={
           canManage ? (
             <Link

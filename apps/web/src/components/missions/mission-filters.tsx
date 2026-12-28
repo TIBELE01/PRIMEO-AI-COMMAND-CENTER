@@ -100,7 +100,7 @@ export function MissionFilters({
           className={cx(
             "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition duration-200",
             secondaryCount > 0
-              ? "bg-[#1b3b4f] text-white hover:bg-[#2e5468]"
+              ? "bg-night-900 text-white hover:bg-brand shadow-md"
               : "border border-line bg-surface text-ink hover:bg-surface-muted",
           )}
         >
