@@ -45,9 +45,7 @@ export function Drawer({
         "fixed inset-y-0 m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none p-0 shadow-lg",
         "backdrop:bg-night-950/55 backdrop:backdrop-blur-[2px]",
         side === "left" ? "left-0 right-auto" : "right-0 left-auto",
-        tone === "night"
-          ? "bg-[linear-gradient(180deg,#0b2450_0%,#081b3b_46%,#06132b_100%)] text-white"
-          : "bg-surface text-ink",
+        tone === "night" ? "bg-[#1b3b4f] text-white" : "bg-surface text-ink",
       )}
     >
       <div className="flex h-full flex-col">
@@ -62,7 +60,7 @@ export function Drawer({
             className={cx(
               "ml-auto inline-flex h-11 w-11 items-center justify-center rounded-xl transition",
               tone === "night"
-                ? "text-blue-100/80 hover:bg-white/10 hover:text-white"
+                ? "text-[#c7d5dd] hover:bg-white/10 hover:text-white"
                 : "text-muted hover:bg-surface-muted hover:text-ink",
             )}
           >

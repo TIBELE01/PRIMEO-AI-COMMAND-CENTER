@@ -83,28 +83,22 @@ function PrimaryAgentCard({ agent, hasThread }: { agent: OpenCodeAgent; hasThrea
   return (
     <Card
       interactive
-      className="relative overflow-hidden border-0 bg-gradient-to-br from-night-950 via-night-900 to-[#0d3a9e] text-white shadow-[0_28px_60px_-28px_rgb(11_27_58/0.8)]"
+      className="relative overflow-hidden border-0 bg-gradient-to-b from-[#07273e] to-[#0a324f] text-white"
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -right-10 h-52 w-52 rounded-full bg-[#2f7bff]/50 blur-3xl"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-accent/30 blur-3xl"
-      />
+      <span aria-hidden className="hidden" />
+      <span aria-hidden className="hidden" />
       <CardBody className="relative gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
           <span
             aria-hidden
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-base font-bold text-white shadow-lg backdrop-blur"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-base font-bold text-white"
           >
             DG
           </span>
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-lg font-bold tracking-tight text-white">{agent.displayName}</h3>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/20 ring-inset">
+              <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                 Interlocuteur principal
               </span>
               {hasThread ? (
@@ -439,7 +433,7 @@ export function TeamBoard({
               <span className="flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-brand"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink"
                 >
                   <Icon name="communications" className="h-5 w-5" />
                 </span>

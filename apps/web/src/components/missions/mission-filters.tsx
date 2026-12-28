@@ -100,8 +100,8 @@ export function MissionFilters({
           className={cx(
             "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition duration-200",
             secondaryCount > 0
-              ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
-              : "border border-line/80 bg-surface text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/60",
+              ? "bg-[#1b3b4f] text-white hover:bg-[#2e5468]"
+              : "border border-line bg-surface text-ink hover:bg-surface-muted",
           )}
         >
           <Icon name="settings" className="h-4 w-4" />

@@ -61,9 +61,8 @@
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.03), 0 2px 8px rgb(16 40 100 / 0.05);
   --shadow-md: 0 8px 18px -8px rgb(16 40 100 / 0.1), 0 18px 38px -16px rgb(16 40 100 / 0.14);
   --shadow-lg: 0 16px 30px -14px rgb(16 40 100 / 0.12), 0 38px 72px -24px rgb(16 40 100 / 0.22);
-  --shadow-card: 0 1px 2px rgb(16 40 100 / 0.03), 0 18px 44px -28px rgb(16 40 100 / 0.34);
-  --shadow-card-hover:
-    0 10px 24px -14px rgb(16 40 100 / 0.16), 0 36px 70px -30px rgb(16 40 100 / 0.36);
+  --shadow-card: 0 1px 3px rgb(23 56 75 / 0.04), 0 8px 22px -10px rgb(23 56 75 / 0.09);
+  --shadow-card-hover: 0 4px 12px rgb(23 56 75 / 0.06), 0 18px 38px -18px rgb(23 56 75 / 0.16);
   --shadow-brand: 0 14px 28px -14px rgb(0 85 255 / 0.7);
   --shadow-sidebar: 0 36px 90px -36px rgb(5 16 48 / 0.75);
   --shadow-float: 0 28px 56px -20px rgb(15 40 100 / 0.42);
@@ -107,34 +106,37 @@
 
 :root {
   color-scheme: light;
-  --pm-canvas: #f2f5fa;
+  /* Palette mesurée sur les maquettes « Inventory Management » et « Personal Finance » :
+     fond gris-bleu uni #EEF4F8, encre bleu pétrole #17384B, textes secondaires #5C6F7C,
+     tuiles menthe #DCEFE7 / icônes #2F6B4F, tuiles alerte rose #F8DDDD. */
+  --pm-canvas: #eef4f8;
   --pm-surface: #ffffff;
-  --pm-surface-muted: #f7f9fd;
-  --pm-line: #e7ecf4;
-  --pm-line-strong: #d5ddea;
-  --pm-ink: #0f172a;
-  --pm-muted: #475569;
-  --pm-subtle: #5d6b82;
+  --pm-surface-muted: #e9eff4;
+  --pm-line: #dce4ea;
+  --pm-line-strong: #c6d4dd;
+  --pm-ink: #17384b;
+  --pm-muted: #556773;
+  --pm-subtle: #5a6d7b;
   --pm-brand: #0055ff;
   --pm-brand-hover: #0047d6;
-  --pm-brand-soft: #edf3ff;
+  --pm-brand-soft: #e3eeff;
   --pm-brand-ink: #0046c7;
   --pm-on-brand: #ffffff;
   --pm-accent: #ff6600;
-  --pm-accent-soft: #fff4ec;
+  --pm-accent-soft: #fff0e5;
   --pm-accent-ink: #a84300;
-  --pm-success: #00a352;
-  --pm-success-soft: #e8f8ef;
-  --pm-success-ink: #0a7a42;
+  --pm-success: #2f6b4f;
+  --pm-success-soft: #dcefe7;
+  --pm-success-ink: #2f6b4f;
   --pm-warning: #e07f1a;
-  --pm-warning-soft: #fdf7ee;
+  --pm-warning-soft: #fdf3e4;
   --pm-warning-ink: #8d4511;
   --pm-danger: #d41313;
-  --pm-danger-soft: #fef2f2;
+  --pm-danger-soft: #f8dddd;
   --pm-danger-ink: #b11010;
-  --pm-violet: #7c3aed;
-  --pm-violet-soft: #f3edff;
-  --pm-violet-ink: #5b21b6;
+  --pm-violet: #4a6fe3;
+  --pm-violet-soft: #eef2fd;
+  --pm-violet-ink: #3451b8;
   --pm-focus: #0055ff;
 }
 
@@ -217,32 +219,21 @@
   body {
     background-color: var(--pm-canvas);
     color: var(--pm-ink);
-    /* Fond « fintech » : voile bleu très clair, halos lavande et cyan comme sur les maquettes. */
-    background-image:
-      radial-gradient(1100px 620px at 0% -12%, rgb(166 199 255 / 0.72) 0%, transparent 60%),
-      radial-gradient(920px 560px at 100% -4%, rgb(205 197 255 / 0.58) 0%, transparent 58%),
-      radial-gradient(960px 700px at 58% 112%, rgb(180 228 255 / 0.58) 0%, transparent 62%),
-      linear-gradient(160deg, #eef3ff 0%, #e7edfa 46%, #eef4fe 100%);
-    background-attachment: fixed;
+    /* Fond gris-bleu uni #EEF4F8, strictement aligné sur la maquette « Inventory Management ». */
+    background-image: none;
     min-height: 100dvh;
   }
 
-  /* Mode sombre : dégradés profonds bleu nuit / cyan, proches des maquettes de référence. */
+  /* Mode sombre : bleu nuit uni, sans halos décoratifs. */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) body {
-      background-image:
-        radial-gradient(1000px 520px at 8% -10%, rgb(37 99 235 / 0.3), transparent 60%),
-        radial-gradient(900px 500px at 100% 0%, rgb(6 182 212 / 0.16), transparent 58%),
-        radial-gradient(900px 620px at 78% 108%, rgb(99 102 241 / 0.18), transparent 62%),
-        linear-gradient(165deg, #050c1c 0%, #071733 48%, #050d1f 100%);
+      background-color: var(--pm-canvas);
+      background-image: none;
     }
   }
   :root[data-theme="dark"] body {
-    background-image:
-      radial-gradient(1000px 520px at 8% -10%, rgb(37 99 235 / 0.3), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgb(6 182 212 / 0.16), transparent 58%),
-      radial-gradient(900px 620px at 78% 108%, rgb(99 102 241 / 0.18), transparent 62%),
-      linear-gradient(165deg, #050c1c 0%, #071733 48%, #050d1f 100%);
+    background-color: var(--pm-canvas);
+    background-image: none;
   }
 
   /* Chiffres alignés dans les tableaux et indicateurs. */

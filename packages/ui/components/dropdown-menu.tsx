@@ -39,12 +39,15 @@ export function DropdownMenu({
   label,
   trigger,
   align = "end",
+  menuClassName,
   children,
 }: {
   /** Libellé du menu, annoncé par les lecteurs d'écran. */
   label: string;
   trigger: (props: MenuTriggerProps) => ReactNode;
   align?: "start" | "end";
+  /** Largeur ou position complémentaire du panneau (défaut : w-64). */
+  menuClassName?: string;
   children: ReactNode;
 }) {
   const baseId = useId();
@@ -128,7 +131,8 @@ export function DropdownMenu({
           hidden={!open}
           onKeyDown={onMenuKeyDown}
           className={cx(
-            "absolute z-30 mt-2 w-64 rounded-lg border border-line bg-surface p-1.5 shadow-lg",
+            "absolute z-40 mt-2 rounded-2xl border border-line bg-surface p-1.5 shadow-lg",
+            menuClassName ?? "w-64",
             align === "end" ? "right-0" : "left-0",
           )}
         >
@@ -140,7 +144,7 @@ export function DropdownMenu({
 }
 
 const itemClasses =
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink outline-none transition " +
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink outline-none transition " +
   "hover:bg-surface-muted focus:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Élément d'action. Se referme après le clic. */

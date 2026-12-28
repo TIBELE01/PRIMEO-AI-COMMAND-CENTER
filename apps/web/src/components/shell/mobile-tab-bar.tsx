@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { isActivePath } from "@/config/modules";
-import { SidebarNav } from "./sidebar-nav";
+import { SidebarIdentity, SidebarLogout, SidebarNav } from "./sidebar-nav";
+import type { ShellUser } from "./user-menu";
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Accueil", icon: "dashboard" },
@@ -16,27 +17,26 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 /**
- * Barre d'onglets mobile flottante : les 4 destinations les plus utilisées + « Plus » qui ouvre
- * la navigation complète (toutes les destinations restent accessibles). L'onglet actif est en
- * pilule dégradée bleue, comme les onglets du tableau de bord de référence.
+ * Barre d'onglets mobile compacte : les 4 destinations les plus utilisées + « Plus » qui ouvre
+ * la navigation complète (toutes les destinations restent accessibles). Onglet actif en pilule
+ * cyan pâle (#A9DDF0, texte bleu nuit) comme les onglets « Inflow » de la maquette 2.
  */
-export function MobileTabBar() {
+export function MobileTabBar({ user }: { user: ShellUser }) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   const tabClass = (active: boolean) =>
-    `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] px-0.5 py-1.5 text-center text-[10px] leading-tight font-semibold tracking-tight transition duration-200 ${
-      active
-        ? "bg-gradient-to-b from-[#0055ff] to-[#2b73ff] text-white shadow-brand ring-1 ring-white/20 ring-inset"
-        : "text-subtle hover:bg-surface-muted hover:text-ink"
+    `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-center text-[10px] leading-tight font-semibold tracking-tight transition duration-200 ${
+      active ? "bg-[#a9ddf0] text-[#142a3e]" : "text-muted hover:bg-surface-muted hover:text-ink"
     }`;
 
   return (
     <>
       <nav
         aria-label="Navigation mobile"
-        className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-30 px-3 lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] z-30 px-3 lg:hidden"
       >
-        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[1.9rem] border border-white/70 bg-surface/88 p-1.5 shadow-float backdrop-blur-2xl">
+        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[1.6rem] bg-surface p-1.5 shadow-float ring-1 ring-line/60">
           {TABS.map((tab) => {
             const active = isActivePath(pathname, tab.href);
             return (
@@ -66,13 +66,27 @@ export function MobileTabBar() {
           </li>
         </ul>
       </nav>
-      <Drawer open={open} onClose={() => setOpen(false)} title="Navigation" tone="night">
+      <Drawer open={open} onClose={close} title="Navigation" tone="night">
         {open ? (
-          <div className="flex min-h-full flex-col gap-4 pb-5">
-            <div className="px-5 pt-1 pb-1">
-              <BrandMark tone="inverse" />
+          <div className="flex min-h-full flex-col">
+            <SidebarIdentity user={user} />
+            <div className="flex-1">
+              <SidebarNav onNavigate={close} />
             </div>
-            <SidebarNav onNavigate={() => setOpen(false)} />
+            <div className="border-t border-white/[0.08] px-3 pt-2">
+              <Link
+                href="/settings"
+                onClick={close}
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-[#c7d5dd] hover:bg-white/[0.07] hover:text-white"
+              >
+                <Icon name="settings" className="h-[18px] w-[18px] text-[#9fb3bf]" />
+                Paramètres
+              </Link>
+            </div>
+            <SidebarLogout />
+            <div className="flex justify-center pb-4 opacity-80">
+              <BrandMark tone="inverse" showProduct={false} />
+            </div>
           </div>
         ) : null}
       </Drawer>

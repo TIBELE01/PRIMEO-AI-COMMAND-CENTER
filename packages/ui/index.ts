@@ -13,11 +13,16 @@ export {
 } from "./components/button";
 export { CARD_LIFT, Card, CardBody, CardFooter, CardHeader } from "./components/card";
 export {
+  AreaChart,
   BarMeter,
   ChartLegend,
+  ColumnChart,
   DonutChart,
+  DualLineChart,
+  compactAxisValue,
   type ChartLegendItem,
   type ChartSegment,
+  type LineSeries,
 } from "./components/charts";
 export { Checkbox, type CheckboxProps } from "./components/checkbox";
 export {

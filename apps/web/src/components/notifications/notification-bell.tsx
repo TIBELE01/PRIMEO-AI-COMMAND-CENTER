@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useNotificationsState } from "./notifications-provider";
 import { UnreadBadge } from "./unread-badge";
 
-/** Cloche de la barre supérieure : accès au centre de notifications avec indicateur de non-lues. */
+/** Cloche outline simple (sans bulle blanche, façon maquette) vers le centre de notifications. */
 export function NotificationBell() {
   const { unreadCount } = useNotificationsState();
   const pathname = usePathname();
@@ -19,10 +19,10 @@ export function NotificationBell() {
       href="/notifications"
       aria-label={label}
       aria-current={pathname === "/notifications" ? "page" : undefined}
-      className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-line/60 bg-surface/80 text-muted shadow-xs backdrop-blur transition hover:border-brand/30 hover:text-brand-ink hover:shadow-card"
+      className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-muted"
     >
-      <Icon name="bell" className="h-5 w-5" />
-      <UnreadBadge className="absolute -top-0.5 -right-0.5" />
+      <Icon name="bell" className="h-[21px] w-[21px]" />
+      <UnreadBadge className="absolute top-1.5 right-1" />
     </Link>
   );
 }

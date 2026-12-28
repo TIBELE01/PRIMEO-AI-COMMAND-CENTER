@@ -8,11 +8,11 @@ export function ApiStatus({ health }: { health: ApiHealth }) {
     <div
       data-testid="api-status"
       data-state={online ? "online" : "offline"}
-      className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3.5"
+      className="flex items-center gap-3 rounded-2xl bg-surface-muted/60 p-3.5"
     >
       <span
         aria-hidden
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success-ink ring-1 ring-success/20 ring-inset"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-ink"
       >
         <Icon name="activity" className="h-5 w-5" />
       </span>

@@ -9,7 +9,10 @@ import { visibleSections, type SettingsSection } from "./sections";
 export function SettingsNav({ sections = visibleSections([]) }: { sections?: SettingsSection[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Sections des paramètres" className="flex flex-wrap gap-1.5">
+    <nav
+      aria-label="Sections des paramètres"
+      className="flex flex-wrap gap-1.5 rounded-full bg-surface-muted p-1 sm:inline-flex sm:w-fit"
+    >
       {sections.map((item) => {
         const active = pathname === item.href;
         return (
@@ -18,10 +21,10 @@ export function SettingsNav({ sections = visibleSections([]) }: { sections?: Set
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-[13px] font-medium transition",
+              "inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:min-h-9",
               active
-                ? "border-transparent bg-gradient-to-r from-[#0055ff] to-[#2f7bff] font-semibold text-white shadow-brand"
-                : "border-line/70 bg-surface text-muted shadow-xs hover:border-brand/30 hover:text-brand-ink",
+                ? "bg-[#a9ddf0] font-bold text-[#142a3e]"
+                : "text-muted hover:bg-white/60 hover:text-ink",
             )}
           >
             {item.label}

@@ -18,31 +18,32 @@ type MetricTone = "neutral" | "brand" | "accent" | "warning" | "success" | "viol
 
 const metricTones: Record<MetricTone, { tile: string; wash: string }> = {
   neutral: {
-    tile: "bg-surface-muted text-muted ring-line",
-    wash: "bg-surface-muted/70",
+    tile: "bg-surface-muted text-[#1b3b4f]",
+    wash: "bg-surface-muted/60",
   },
   brand: {
-    tile: "bg-brand-soft text-brand-ink ring-brand/15",
-    wash: "bg-brand-soft/50",
+    tile: "bg-brand-soft text-brand-ink",
+    wash: "bg-surface-muted/45",
   },
   accent: {
-    tile: "bg-accent-soft text-accent-ink ring-accent/20",
-    wash: "bg-accent-soft/50",
+    tile: "bg-accent-soft text-accent-ink",
+    wash: "bg-surface-muted/45",
   },
   warning: {
-    tile: "bg-warning-soft text-warning-ink ring-warning/20",
-    wash: "bg-warning-soft/50",
+    tile: "bg-warning-soft text-warning-ink",
+    wash: "bg-surface-muted/45",
   },
   success: {
-    tile: "bg-success-soft text-success-ink ring-success/20",
-    wash: "bg-success-soft/50",
+    tile: "bg-success-soft text-success-ink",
+    wash: "bg-surface-muted/45",
   },
   violet: {
-    tile: "bg-violet-soft text-violet-ink ring-violet/20",
-    wash: "bg-violet-soft/50",
+    tile: "bg-violet-soft text-violet-ink",
+    wash: "bg-surface-muted/45",
   },
 };
 
+/** Tuile façon « Over View » : icône pastel arrondie à gauche, gros chiffre à droite, libellé en casse normale. */
 function Metric({
   label,
   value,
@@ -60,30 +61,28 @@ function Metric({
   return (
     <div
       className={cx(
-        "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[1.4rem] border border-line/30 p-3.5",
+        "flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl p-3",
         palette.wash,
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[10.5px] font-bold tracking-[0.11em] text-subtle uppercase">
-          {label}
+      {icon ? (
+        <span
+          aria-hidden
+          className={cx(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5",
+            palette.tile,
+          )}
+        >
+          <Icon name={icon} />
         </span>
-        {icon ? (
-          <span
-            aria-hidden
-            className={cx(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:h-4 [&>svg]:w-4",
-              palette.tile,
-            )}
-          >
-            <Icon name={icon} />
-          </span>
-        ) : null}
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="tabular truncate text-[22px] leading-none font-bold tracking-[-0.03em] text-ink">
+          {value}
+        </span>
+        <span className="mt-1 truncate text-xs font-medium text-muted">{label}</span>
+        {hint ? <span className="mt-0.5 truncate text-[10.5px] text-subtle">{hint}</span> : null}
       </div>
-      <span className="tabular truncate text-[27px] leading-none font-bold tracking-[-0.03em] text-ink">
-        {value}
-      </span>
-      {hint ? <span className="truncate text-[11px] text-subtle">{hint}</span> : null}
     </div>
   );
 }
@@ -110,7 +109,6 @@ export function TeamOverview({
   return (
     <Card aria-label="Équipe IA — Primeo Link">
       <CardHeader
-        eyebrow="AI Team"
         title="Équipe IA OpenCode"
         description="DG IA, 7 directions et agents opérationnels — conversations et validations via Primeo Link."
         actions={
@@ -191,7 +189,7 @@ export function TeamOverview({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
-                <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
+                <h3 className="text-xs font-bold text-ink">
                   Automatisations ({snapshot.automations.length})
                 </h3>
                 {snapshot.automations.length === 0 ? (
@@ -215,9 +213,7 @@ export function TeamOverview({
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
-                  Serveurs MCP ({snapshot.mcp.length})
-                </h3>
+                <h3 className="text-xs font-bold text-ink">Serveurs MCP ({snapshot.mcp.length})</h3>
                 {snapshot.mcp.length === 0 ? (
                   <p className="text-xs text-subtle">Aucun serveur MCP synchronisé.</p>
                 ) : (
@@ -235,9 +231,7 @@ export function TeamOverview({
             </div>
             {snapshot.reports.recent.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <h3 className="text-xs font-bold tracking-wide text-ink uppercase">
-                  Rapports récents
-                </h3>
+                <h3 className="text-xs font-bold text-ink">Rapports récents</h3>
                 <ul className="flex flex-col gap-1.5">
                   {snapshot.reports.recent.slice(0, 5).map((report) => (
                     <li

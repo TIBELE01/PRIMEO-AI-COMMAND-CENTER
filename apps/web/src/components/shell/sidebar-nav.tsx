@@ -1,33 +1,29 @@
 "use client";
 
-import { cx, Icon } from "@primeo/ui";
+import { Avatar, cx, Icon } from "@primeo/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId } from "react";
+import { signOutAction } from "@/services/auth/actions";
 import { UnreadBadge } from "@/components/notifications/unread-badge";
 import { isActivePath, modulesByGroup } from "@/config/modules";
+import { ROLE_LABELS, type ShellUser } from "./user-menu";
 
 /**
- * Navigation principale (panneau bleu nuit) : modules regroupés, page courante en pilule
- * dégradée bleue avec `aria-current`. Le groupe « Administration » est poussé en bas.
+ * Navigation principale calquée sur la sidebar de « Inventory Management » :
+ * fond bleu pétrole uni (#1B3B4F), icônes à gauche, texte clair (#C7D5DD), élément actif
+ * sur fond uni #2E5468 aux angles de 8 px (ni dégradé ni halo lumineux). Les 18 modules
+ * restent répartis dans leurs 4 groupes métier.
  */
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname() ?? "/";
   const groups = modulesByGroup();
-  const baseId = useId();
 
   return (
-    <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3.5 px-3 pb-3">
-      {groups.map(({ group, label, modules }, index) => (
-        <div key={group} className={cx("flex flex-col", index === groups.length - 1 && "mt-auto")}>
-          <p
-            id={`${baseId}-${group}`}
-            className="flex items-center gap-2 px-3 pt-1 pb-1.5 text-[9.5px] font-bold tracking-[0.2em] text-blue-200/40 uppercase"
-          >
-            <span>{label}</span>
-            <span aria-hidden className="h-px flex-1 bg-white/[0.07]" />
-          </p>
-          <ul aria-labelledby={`${baseId}-${group}`} className="flex flex-col gap-1">
+    <nav aria-label="Navigation principale" className="flex flex-col gap-2.5 px-3 pb-3">
+      {groups.map(({ group, label, modules }) => (
+        <div key={group} className="flex flex-col">
+          <p className="px-3 pt-2 pb-1 text-[11px] font-medium text-[#9fb3bf]">{label}</p>
+          <ul aria-label={label} className="flex flex-col gap-0.5">
             {modules.map((module) => {
               const active = isActivePath(pathname, module.href);
               return (
@@ -37,30 +33,24 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                     {...(onNavigate ? { onClick: onNavigate } : {})}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "group relative flex min-h-10 items-center gap-2.5 rounded-2xl px-2.5 py-1.5 text-[13px] font-medium transition duration-200",
+                      "group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors duration-150",
                       active
-                        ? "bg-gradient-to-r from-[#2563ff] via-[#1d6bff] to-[#4b90ff] font-semibold text-white shadow-[0_14px_28px_-14px_rgb(37_99_255/0.95)] ring-1 ring-white/15 ring-inset"
-                        : "text-blue-100/70 hover:bg-white/[0.08] hover:text-white",
+                        ? "bg-[#2e5468] font-semibold text-white"
+                        : "font-medium text-[#c7d5dd] hover:bg-white/[0.07] hover:text-white",
                     )}
                   >
-                    <span
-                      aria-hidden
+                    <Icon
+                      name={module.icon}
                       className={cx(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.85rem] transition duration-200",
-                        active
-                          ? "bg-white/20 text-white shadow-xs"
-                          : "bg-white/[0.05] text-blue-200/65 group-hover:scale-105 group-hover:bg-white/10 group-hover:text-white",
+                        "h-[18px] w-[18px] shrink-0",
+                        active ? "text-white" : "text-[#9fb3bf] group-hover:text-white",
                       )}
-                    >
-                      <Icon name={module.icon} className="h-[17px] w-[17px]" />
-                    </span>
+                    />
                     <span className="truncate">{module.label}</span>
-                    {module.id === "notifications" ? <UnreadBadge className="ml-auto" /> : null}
-                    {active ? (
-                      <span
-                        aria-hidden
-                        className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-white/90 shadow-[0_0_10px_rgb(255_255_255/0.9)]"
-                      />
+                    {module.id === "notifications" ? (
+                      <span className="ml-auto flex shrink-0 items-center">
+                        <UnreadBadge />
+                      </span>
                     ) : null}
                   </Link>
                 </li>
@@ -70,5 +60,41 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ))}
     </nav>
+  );
+}
+
+/** Bloc identité statique (en-tête des tiroirs mobiles, où un menu déroulant serait rogné). */
+export function SidebarIdentity({ user }: { user: ShellUser }) {
+  return (
+    <div className="flex flex-col items-center px-5 pt-1 pb-4 text-center">
+      <Avatar
+        name={user.fullName}
+        size="lg"
+        className="bg-[#2e5468] text-white ring-2 ring-white/15"
+      />
+      <p className="mt-2.5 max-w-full truncate text-sm font-bold text-white">{user.fullName}</p>
+      <p className="max-w-full truncate text-xs text-[#9fb3bf]">{user.email}</p>
+      <p className="mt-0.5 text-[11px] font-medium text-[#c7d5dd]">
+        {ROLE_LABELS[user.role] ?? user.role}
+      </p>
+    </div>
+  );
+}
+
+/** Bouton « Déconnexion » seul tout en bas de la sidebar, comme sur la maquette. */
+export function SidebarLogout() {
+  return (
+    <form action={signOutAction} className="px-3 pt-2 pb-4">
+      <button
+        type="submit"
+        className="group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-[#c7d5dd] transition-colors hover:bg-white/[0.07] hover:text-white"
+      >
+        <Icon
+          name="logout"
+          className="h-[18px] w-[18px] shrink-0 text-[#9fb3bf] group-hover:text-white"
+        />
+        <span>Déconnexion</span>
+      </button>
+    </form>
   );
 }

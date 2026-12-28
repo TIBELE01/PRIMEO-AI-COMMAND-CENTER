@@ -13,27 +13,25 @@ export interface StatTrend {
 
 export type StatTone = "brand" | "accent" | "success" | "warning" | "danger" | "neutral";
 
-/** Tuiles d'icônes pastel, esprit tableau de bord clair et aéré (référence « Over View »). */
+/**
+ * Tuiles d'icônes pastel mesurées sur la maquette « Inventory Management » :
+ * menthe (#DCEFE7 / #2F6B4F) pour les indicateurs nominaux, gris-bleu (#E9EFF4 / #1B3B4F)
+ * pour les compteurs neutres, rose (#F8DDDD) pour les alertes.
+ */
 const iconTones: Record<StatTone, string> = {
-  brand: "bg-brand-soft text-brand-ink ring-brand/15",
-  accent: "bg-accent-soft text-accent-ink ring-accent/20",
-  success: "bg-success-soft text-success-ink ring-success/20",
-  warning: "bg-warning-soft text-warning-ink ring-warning/20",
-  danger: "bg-danger-soft text-danger-ink ring-danger/20",
-  neutral: "bg-surface-muted text-muted ring-line",
+  brand: "bg-success-soft text-success-ink",
+  success: "bg-success-soft text-success-ink",
+  accent: "bg-surface-muted text-ink",
+  neutral: "bg-surface-muted text-ink",
+  warning: "bg-warning-soft text-warning-ink",
+  danger: "bg-danger-soft text-danger-ink",
 };
 
-/** Halo très discret qui réchauffe la carte sans nuire à la lisibilité. */
-const washes: Record<StatTone, string> = {
-  brand: "bg-brand/15",
-  accent: "bg-accent/15",
-  success: "bg-success/15",
-  warning: "bg-warning/15",
-  danger: "bg-danger/15",
-  neutral: "bg-subtle/10",
-};
-
-/** Indicateur clé : tuile d'icône pastel, valeur affirmée, intitulé et variation compacte. */
+/**
+ * Indicateur clé « Over View » : tuile d'icône carrée arrondie à gauche, gros chiffre gras
+ * et libellé dessous à droite. La 4e carte d'alerte peut prendre un fond rosé très léger
+ * (#FDF6F6) comme « Out of Stock » sur la maquette.
+ */
 export function StatCard({
   label,
   value,
@@ -63,39 +61,33 @@ export function StatCard({
   return (
     <div
       className={cx(
-        "group relative flex min-w-0 flex-col items-start gap-3 overflow-hidden rounded-[1.65rem] border border-line/40 bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:gap-4 sm:p-5",
+        "group relative flex min-w-0 flex-row items-center gap-3 overflow-hidden rounded-[1.25rem] p-4 shadow-card sm:gap-3.5 sm:p-4.5",
+        tone === "danger" ? "bg-[#fdf6f6]" : "bg-surface",
         CARD_LIFT,
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cx(
-          "pointer-events-none absolute -top-10 -right-8 h-28 w-28 rounded-full opacity-60 blur-2xl transition duration-300 group-hover:opacity-100",
-          washes[tone],
-        )}
-      />
       {icon ? (
         <span
           aria-hidden
           className={cx(
-            "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset [&>svg]:h-5 [&>svg]:w-5 sm:h-13 sm:w-13 sm:[&>svg]:h-6 sm:[&>svg]:w-6",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 [&>svg]:h-5 [&>svg]:w-5 sm:[&>svg]:h-6 sm:[&>svg]:w-6",
             iconTones[tone],
           )}
         >
           {icon}
         </span>
       ) : null}
-      <div className="relative flex min-w-0 flex-1 flex-col gap-1">
-        <p className="tabular text-[28px] leading-none font-bold tracking-[-0.04em] text-ink sm:text-[30px]">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="tabular text-[24px] leading-none font-bold tracking-[-0.03em] text-ink sm:text-[28px]">
           {value}
         </p>
-        <p className="text-[12.5px] leading-snug font-semibold text-muted">{label}</p>
+        <p className="mt-1.5 text-xs leading-snug font-medium text-muted sm:text-[13px]">{label}</p>
         {trend ? (
-          <p className="mt-0.5">
+          <p className="mt-1.5">
             <span
               className={cx(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold",
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] leading-tight font-semibold",
                 sentimentClass,
               )}
             >
@@ -113,7 +105,7 @@ export function StatCard({
             </span>
           </p>
         ) : null}
-        {hint ? <p className="truncate text-[11.5px] leading-snug text-subtle">{hint}</p> : null}
+        {hint ? <p className="mt-1 truncate text-[11px] leading-snug text-subtle">{hint}</p> : null}
       </div>
     </div>
   );

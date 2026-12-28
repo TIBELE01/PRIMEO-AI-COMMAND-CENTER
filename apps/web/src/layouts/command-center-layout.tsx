@@ -1,4 +1,4 @@
-import { Avatar, ToastProvider } from "@primeo/ui";
+import { Icon, ToastProvider } from "@primeo/ui";
 import type { Preferences } from "@primeo/shared";
 import type { ReactNode } from "react";
 import { PreferencesProvider } from "@/components/preferences-provider";
@@ -8,23 +8,17 @@ import { NotificationsProvider } from "@/components/notifications/notifications-
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { MobileTabBar } from "@/components/shell/mobile-tab-bar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
-import { SidebarNav } from "@/components/shell/sidebar-nav";
-import { TopbarBreadcrumb } from "@/components/shell/topbar-breadcrumb";
+import { SidebarLogout, SidebarNav } from "@/components/shell/sidebar-nav";
 import { UserMenu, type ShellUser } from "@/components/shell/user-menu";
 import { pollNotificationsAction } from "@/services/notifications/actions";
 
-const ROLE_LABELS: Record<string, string> = {
-  executive: "Président-directeur général",
-  administrator: "Administrateur",
-  observer: "Observateur",
-};
-
 /**
- * Coquille de l'espace authentifié — « Premium Executive Dashboard ».
- *  - Grand écran : panneau latéral bleu nuit flottant (marque, 18 modules, profil en pied) +
- *    barre supérieure translucide (fil d'Ariane, thème, notifications, compte).
- *  - Mobile : barre supérieure compacte et barre d'onglets flottante en bas
- *    (Accueil, Missions, Validations, Équipe, Plus) qui ouvre le tiroir de navigation complet.
+ * Coquille de l'espace authentifié, alignée sur la maquette « Inventory Management » :
+ *  - Grand écran : sidebar bleu pétrole uni (#1B3B4F) pleine hauteur collée au bord gauche
+ *    (profil en tête, 18 modules au centre, « Déconnexion » seule en pied) ; barre supérieure
+ *    sobre « Bonjour {Prénom} ! » + recherche pilule blanche + switch lune navy + cloche outline.
+ *  - Mobile : barre supérieure compacte et barre d'onglets en bas (Accueil, Missions,
+ *    Validations, Équipe, Plus) ouvrant le tiroir de navigation complet.
  */
 export function CommandCenterLayout({
   user,
@@ -38,6 +32,8 @@ export function CommandCenterLayout({
   unreadCount: number | null;
   children: ReactNode;
 }) {
+  const firstName = user.fullName.trim().split(/\s+/)[0] || user.fullName;
+
   return (
     <ToastProvider>
       <PreferencesProvider preferences={preferences}>
@@ -52,88 +48,77 @@ export function CommandCenterLayout({
           >
             Aller au contenu principal
           </a>
-          <div className="lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
-            <aside className="sticky top-0 hidden h-dvh p-3 lg:block">
-              <div className="relative flex h-full flex-col overflow-hidden rounded-[2.25rem] bg-[linear-gradient(168deg,#0a224e_0%,#081c40_42%,#05122c_100%)] text-white shadow-sidebar ring-1 ring-white/10">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -top-20 -left-16 h-56 w-56 rounded-full bg-[#2f7bff]/45 blur-3xl"
-                />
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute top-1/3 -right-20 h-48 w-48 rounded-full bg-[#22d3ee]/18 blur-3xl"
-                />
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-accent/15 blur-3xl"
-                />
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute top-0 right-8 left-8 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
-                />
+          <div className="lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+            <aside className="sticky top-0 z-30 hidden h-dvh flex-col bg-[#1b3b4f] text-white lg:flex">
+              <div className="relative z-30 shrink-0 px-3 pt-5 pb-2">
+                <UserMenu user={user} appearance="sidebar" />
+              </div>
 
-                <div className="relative px-5 pt-6 pb-4">
-                  <BrandMark tone="inverse" />
-                </div>
+              <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
+                <SidebarNav />
+              </div>
 
-                <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
-                  <SidebarNav />
+              <div className="shrink-0 border-t border-white/[0.08]">
+                <div className="flex items-center justify-center px-4 pt-2.5 pb-1 opacity-85">
+                  <BrandMark tone="inverse" showProduct={false} />
                 </div>
-
-                <div className="relative p-3 pt-2">
-                  <div className="flex items-center gap-3 rounded-[1.4rem] border border-white/10 bg-white/[0.07] p-3 backdrop-blur">
-                    <span className="relative shrink-0">
-                      <Avatar
-                        name={user.fullName}
-                        className="ring-2 ring-white/25 ring-offset-2 ring-offset-[#081c40]"
-                      />
-                      <span
-                        aria-hidden
-                        className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-[#081c40]"
-                      />
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <p className="truncate text-[13px] font-semibold text-white">
-                        {user.fullName}
-                      </p>
-                      <p className="truncate text-[11px] text-blue-200/65">
-                        {ROLE_LABELS[user.role] ?? user.role}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <SidebarLogout />
               </div>
             </aside>
 
             <div className="flex min-h-dvh min-w-0 flex-col">
-              <header className="sticky top-0 z-20 bg-canvas/70 backdrop-blur-xl">
-                <div className="flex h-16 items-center justify-between gap-3 px-3 sm:px-6 lg:px-9">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <MobileNav />
-                    <div className="lg:hidden">
-                      <BrandMark showProduct={false} />
-                    </div>
-                    <div className="hidden rounded-full border border-white/70 bg-surface/75 px-4 py-1.5 shadow-xs backdrop-blur lg:block">
-                      <TopbarBreadcrumb />
-                    </div>
+              <header className="sticky top-0 z-20 bg-canvas">
+                <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                    <MobileNav user={user} />
+                    <p className="min-w-0 truncate text-[19px] font-bold tracking-[-0.02em] text-ink sm:text-[21px]">
+                      Bonjour {firstName} !
+                    </p>
+                    <form
+                      action="/missions"
+                      method="get"
+                      role="search"
+                      aria-label="Rechercher une mission"
+                      className="ml-auto hidden h-10 w-48 shrink-0 items-center rounded-full bg-surface pr-1.5 pl-4 shadow-card md:flex lg:ml-6 lg:w-56 xl:w-64"
+                    >
+                      <label htmlFor="topbar-mission-search" className="sr-only">
+                        Rechercher une mission
+                      </label>
+                      <input
+                        id="topbar-mission-search"
+                        type="search"
+                        name="q"
+                        placeholder="Rechercher"
+                        className="min-w-0 flex-1 bg-transparent text-[13px] text-ink placeholder:text-subtle focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        aria-label="Lancer la recherche"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-muted hover:text-ink"
+                      >
+                        <Icon name="search" className="h-4 w-4" />
+                      </button>
+                    </form>
                   </div>
-                  <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                     <ThemeToggle />
                     <NotificationBell />
-                    <UserMenu user={user} />
+                    <div className="lg:hidden">
+                      <UserMenu user={user} />
+                    </div>
                   </div>
                 </div>
               </header>
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="flex-1 px-3 pt-3 pb-32 outline-none sm:px-6 sm:pt-5 lg:px-9 lg:pt-6 lg:pb-14"
+                className="flex-1 px-3 pt-2 pb-32 outline-none sm:px-6 sm:pt-4 lg:px-8 lg:pt-4 lg:pb-12"
               >
-                <div className="mx-auto w-full max-w-[90rem]">{children}</div>
+                <div className="mx-auto w-full max-w-[92rem]">{children}</div>
               </main>
             </div>
           </div>
-          <MobileTabBar />
+          <MobileTabBar user={user} />
         </NotificationsProvider>
       </PreferencesProvider>
     </ToastProvider>

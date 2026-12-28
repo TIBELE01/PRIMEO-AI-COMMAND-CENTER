@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { signOutAction } from "@/services/auth/actions";
 
-const ROLE_LABELS: Record<string, string> = {
+export const ROLE_LABELS: Record<string, string> = {
   executive: "Président-directeur général",
   administrator: "Administrateur",
   observer: "Observateur",
@@ -24,24 +24,51 @@ export interface ShellUser {
   role: string;
 }
 
-/** Menu de l'utilisateur connecté : identité, paramètres et déconnexion. */
-export function UserMenu({ user }: { user: ShellUser }) {
+/**
+ * Menu de l'utilisateur connecté : identité, paramètres, design system et déconnexion.
+ * - `appearance="sidebar"` : bloc centré avatar + nom + email en tête de sidebar (#1B3B4F),
+ *   fidèle à la maquette « Inventory Management ».
+ * - `appearance="topbar"` : avatar seul discret (utilisé sur mobile).
+ */
+export function UserMenu({
+  user,
+  appearance = "topbar",
+}: {
+  user: ShellUser;
+  appearance?: "topbar" | "sidebar";
+}) {
   return (
     <DropdownMenu
       label="Menu utilisateur"
-      trigger={(props) => (
-        <button
-          {...props}
-          className="flex items-center gap-2.5 rounded-full border border-line/60 bg-surface/80 py-1 pr-2 pl-1 shadow-xs backdrop-blur transition hover:border-brand/30 hover:shadow-card sm:pr-3"
-        >
-          <Avatar name={user.fullName} />
-          {/* Le nom reste lu par les lecteurs d'écran sur mobile : il donne son nom accessible au bouton. */}
-          <span className="sr-only max-w-40 truncate text-sm font-medium text-ink sm:not-sr-only">
-            {user.fullName}
-          </span>
-          <Icon name="chevron-down" className="hidden h-4 w-4 text-subtle sm:block" />
-        </button>
-      )}
+      align="start"
+      menuClassName={appearance === "sidebar" ? "w-56" : "w-64"}
+      trigger={(props) =>
+        appearance === "sidebar" ? (
+          <button
+            {...props}
+            className="flex w-full flex-col items-center rounded-xl px-3 py-2.5 text-center transition-colors hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-white/60"
+          >
+            <Avatar
+              name={user.fullName}
+              size="lg"
+              className="bg-[#2e5468] text-white ring-2 ring-white/15"
+            />
+            <span className="mt-2.5 max-w-full truncate text-sm font-bold text-white">
+              {user.fullName}
+            </span>
+            <span className="max-w-full truncate text-xs text-[#9fb3bf]">{user.email}</span>
+          </button>
+        ) : (
+          <button
+            {...props}
+            aria-label={`Compte de ${user.fullName}`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-surface-muted"
+          >
+            <Avatar name={user.fullName} size="sm" />
+            <span className="sr-only">{user.fullName}</span>
+          </button>
+        )
+      }
     >
       <MenuLabel>
         <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>

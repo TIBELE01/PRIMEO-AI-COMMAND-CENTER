@@ -3,13 +3,13 @@ import type { Tone } from "../design-system/tokens";
 import { cx } from "../utilities";
 
 const tones: Record<Tone, string> = {
-  neutral: "bg-surface-muted text-muted ring-line-strong",
-  brand: "bg-brand-soft text-brand-ink ring-brand/25",
-  accent: "bg-accent-soft text-accent-ink ring-accent/30",
-  success: "bg-success-soft text-success-ink ring-success/30",
-  warning: "bg-warning-soft text-warning-ink ring-warning/30",
-  danger: "bg-danger-soft text-danger-ink ring-danger/30",
-  violet: "bg-violet-soft text-violet-ink ring-violet/30",
+  neutral: "bg-surface-muted text-muted",
+  brand: "bg-brand-soft text-brand-ink",
+  accent: "bg-accent-soft text-accent-ink",
+  success: "bg-success-soft text-success-ink",
+  warning: "bg-warning-soft text-warning-ink",
+  danger: "bg-danger-soft text-danger-ink",
+  violet: "bg-violet-soft text-violet-ink",
 };
 
 const dots: Record<Tone, string> = {
@@ -35,7 +35,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] leading-5 font-semibold whitespace-nowrap ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap",
         tones[tone],
       )}
     >

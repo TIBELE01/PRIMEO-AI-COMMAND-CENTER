@@ -5,13 +5,12 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand hover:shadow-card-hover hover:brightness-110",
+  primary: "bg-brand text-white shadow-xs hover:bg-brand-hover",
   secondary:
-    "border border-line/50 bg-surface text-ink shadow-card hover:border-brand/25 hover:bg-brand-soft/50",
-  ghost: "text-muted hover:bg-brand-soft/70 hover:text-brand-ink",
+    "border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted",
+  ghost: "text-muted hover:bg-surface-muted hover:text-ink",
   // Rouge constant (#D41313) : contraste suffisant avec le texte blanc, en clair comme en sombre.
-  danger: "bg-gradient-to-r from-[#e11d48] to-[#d41313] text-white hover:brightness-110",
+  danger: "bg-[#d41313] text-white hover:bg-[#b11010]",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -25,7 +24,7 @@ export function buttonClasses(
   options: { variant?: ButtonVariant; size?: ButtonSize; className?: string | undefined } = {},
 ) {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap",
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap",
     "transition duration-200 ease-premium active:translate-y-px",
     "disabled:pointer-events-none disabled:opacity-55",
     variants[options.variant ?? "primary"],

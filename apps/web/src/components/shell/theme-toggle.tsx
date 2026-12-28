@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon, useToast } from "@primeo/ui";
+import { cx, Icon, useToast } from "@primeo/ui";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { usePreferences } from "@/components/preferences-provider";
 import { savePreferencesAction } from "@/services/profile/actions";
@@ -12,16 +12,15 @@ function effectiveTheme(choice: string): "light" | "dark" {
 }
 
 /**
- * Bascule rapide clair / sombre dans la barre supérieure. Le choix est appliqué aussitôt,
- * puis enregistré dans les préférences (il suit la personne sur ses appareils).
- * Le réglage « Automatique » reste disponible dans Paramètres › Affichage.
+ * Switch pilule bleu nuit façon « Inventory Management » (piste #1B3B4F, icône lune/soleil
+ * outline dans un curseur arrondi), dans la barre supérieure. Le choix est appliqué aussitôt
+ * puis enregistré dans les préférences ; « Automatique » reste dans Paramètres › Affichage.
  */
 export function ThemeToggle() {
   const { theme } = usePreferences();
   const { toast } = useToast();
   const [override, setOverride] = useState<"light" | "dark" | null>(null);
   const [, startTransition] = useTransition();
-  // Avant l'hydratation, on ne connaît pas le thème du système : l'icône reste neutre côté serveur.
   const mounted = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -41,15 +40,28 @@ export function ThemeToggle() {
     });
   }
 
+  const isDark = current === "dark";
+
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDark}
       onClick={toggle}
-      aria-label={current === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
-      title={current === "dark" ? "Mode clair" : "Mode sombre"}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line/60 bg-surface/80 text-muted shadow-xs backdrop-blur transition hover:border-brand/30 hover:text-brand-ink hover:shadow-card"
+      aria-label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}
+      title={isDark ? "Mode clair" : "Mode sombre"}
+      className="inline-flex h-11 w-[62px] shrink-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <Icon name={current === "dark" ? "sun" : "moon"} className="h-5 w-5" />
+      <span className="flex h-8 w-full items-center rounded-full bg-[#1b3b4f] px-1 shadow-xs">
+        <span
+          className={cx(
+            "flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white transition-transform duration-200",
+            isDark ? "translate-x-[26px]" : "translate-x-0",
+          )}
+        >
+          <Icon name={isDark ? "moon" : "sun"} className="h-3.5 w-3.5" />
+        </span>
+      </span>
     </button>
   );
 }

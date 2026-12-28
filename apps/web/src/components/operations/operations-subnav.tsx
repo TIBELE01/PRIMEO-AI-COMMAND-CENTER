@@ -19,11 +19,8 @@ const ITEMS = [
 export function OperationsSubnav() {
   const pathname = usePathname() ?? "";
   return (
-    <nav
-      aria-label="Espaces du module Opérations"
-      className="no-scrollbar -mx-1 overflow-x-auto px-1"
-    >
-      <ul className="flex w-max min-w-full gap-1 rounded-2xl border border-line/60 bg-surface p-1.5 shadow-card">
+    <nav aria-label="Espaces du module Opérations" className="no-scrollbar overflow-x-auto py-0.5">
+      <ul className="flex w-max min-w-full items-center gap-1 rounded-full bg-surface-muted p-1">
         {ITEMS.map((item) => {
           const active =
             "exact" in item && item.exact
@@ -38,10 +35,10 @@ export function OperationsSubnav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition duration-200",
+                  "inline-flex min-h-11 w-full items-center justify-center sm:min-h-9 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition duration-200",
                   active
-                    ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] font-semibold text-white shadow-brand"
-                    : "text-muted hover:bg-brand-soft/70 hover:text-brand-ink",
+                    ? "bg-[#a9ddf0] font-bold text-[#142a3e]"
+                    : "text-muted hover:bg-white/60 hover:text-ink",
                 )}
               >
                 {item.label}

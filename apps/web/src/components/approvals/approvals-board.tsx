@@ -222,11 +222,11 @@ function ApprovalCard({
   const accent =
     approval.status === "pending"
       ? approval.urgency === "critical"
-        ? "bg-gradient-to-r from-[#d41313] to-[#fb7185]"
+        ? "bg-[#d41313]"
         : approval.urgency === "high"
-          ? "bg-gradient-to-r from-[#e07f1a] to-[#fbbf24]"
-          : "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]"
-      : "bg-gradient-to-r from-[#94a3b8] to-[#cbd5e1]";
+          ? "bg-[#e07f1a]"
+          : "bg-[#2e4e62]"
+      : "bg-[#cbd5e1]";
 
   return (
     <Card className="relative overflow-hidden">

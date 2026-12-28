@@ -57,12 +57,12 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
+      <div className="no-scrollbar overflow-x-auto py-0.5">
         <div
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="flex w-max min-w-full gap-1 rounded-[1.4rem] border border-line/40 bg-surface/85 p-1.5 shadow-card backdrop-blur"
+          className="flex w-max min-w-full items-center gap-1 rounded-full bg-surface-muted p-1"
         >
           {items.map((item) => {
             const isSelected = item.id === selected;
@@ -81,11 +81,11 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
                 disabled={item.disabled}
                 onClick={() => select(item.id)}
                 className={cx(
-                  "inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition duration-200",
+                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition duration-200 sm:min-h-9",
                   "disabled:cursor-not-allowed disabled:opacity-50",
                   isSelected
-                    ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] font-semibold text-white shadow-brand"
-                    : "text-muted hover:bg-brand-soft/70 hover:text-brand-ink",
+                    ? "bg-[#a9ddf0] text-[#142a3e]"
+                    : "text-muted hover:bg-white/50 hover:text-ink",
                 )}
               >
                 {item.label}
@@ -93,7 +93,7 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
                   <span
                     className={cx(
                       "tabular rounded-full px-1.5 text-[11px] font-semibold",
-                      isSelected ? "bg-white/20 text-white" : "bg-surface-muted text-muted",
+                      isSelected ? "bg-[#142a3e]/10 text-[#142a3e]" : "bg-surface text-muted",
                     )}
                   >
                     {item.count}

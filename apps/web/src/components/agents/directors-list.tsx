@@ -286,8 +286,8 @@ export function DirectorsList({
             className={cx(
               "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition duration-200",
               secondaryCount > 0
-                ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
-                : "border border-line/80 bg-surface text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/60",
+                ? "bg-[#1b3b4f] text-white hover:bg-[#2e5468]"
+                : "border border-line bg-surface text-ink hover:bg-surface-muted",
             )}
           >
             <Icon name="settings" className="h-4 w-4" />
@@ -308,7 +308,7 @@ export function DirectorsList({
           <div
             role="group"
             aria-label="Type d'agent"
-            className="flex gap-1 rounded-2xl bg-surface-muted p-1"
+            className="flex gap-1 rounded-full bg-surface-muted p-1"
           >
             {(["director", "specialist", "all"] as const).map((option) => (
               <button
@@ -317,10 +317,10 @@ export function DirectorsList({
                 aria-pressed={kind === option}
                 onClick={() => setKind(option)}
                 className={cx(
-                  "min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition duration-200",
+                  "min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold transition duration-200 sm:min-h-9",
                   kind === option
-                    ? "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
-                    : "text-muted hover:bg-surface hover:text-ink hover:shadow-xs",
+                    ? "bg-[#a9ddf0] text-[#142a3e]"
+                    : "text-muted hover:bg-white/60 hover:text-ink",
                 )}
               >
                 {option === "all" ? "Tous" : option === "director" ? "Directeurs" : "Sous-agents"}

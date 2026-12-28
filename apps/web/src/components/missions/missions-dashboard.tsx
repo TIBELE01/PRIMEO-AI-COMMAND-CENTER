@@ -28,40 +28,40 @@ import { MissionPager } from "./mission-pager";
 type TileTone = "brand" | "accent" | "neutral" | "success" | "violet";
 
 const tileIconTones: Record<TileTone, string> = {
-  brand: "bg-brand-soft text-brand-ink ring-brand/15",
-  accent: "bg-accent-soft text-accent-ink ring-accent/20",
-  neutral: "bg-surface-muted text-muted ring-line",
-  success: "bg-success-soft text-success-ink ring-success/20",
-  violet: "bg-violet-soft text-violet-ink ring-violet/20",
+  brand: "bg-success-soft text-success-ink",
+  accent: "bg-brand-soft text-brand-ink",
+  neutral: "bg-surface-muted text-[#1b3b4f]",
+  success: "bg-success-soft text-success-ink",
+  violet: "bg-violet-soft text-violet-ink",
 };
 
 const tileBarTones: Record<TileTone, string> = {
-  brand: "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]",
-  accent: "bg-gradient-to-r from-[#ff6600] to-[#ff9a4d]",
-  neutral: "bg-gradient-to-r from-[#64748b] to-[#a3b1c6]",
-  success: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
-  violet: "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa]",
+  brand: "bg-[#2e4e62]",
+  accent: "bg-[#26c6da]",
+  neutral: "bg-[#93a9bf]",
+  success: "bg-[#2f6b4f]",
+  violet: "bg-[#4a6fe3]",
 };
 
 const tileGlows: Record<TileTone, string> = {
-  brand: "bg-brand/10",
-  accent: "bg-accent/10",
-  neutral: "bg-subtle/10",
-  success: "bg-success/10",
-  violet: "bg-violet/10",
+  brand: "hidden",
+  accent: "hidden",
+  neutral: "hidden",
+  success: "hidden",
+  violet: "hidden",
 };
 
 /** Bandeau supérieur des cartes mission, coloré selon le statut. */
 const STATUS_STRIPE: Record<string, string> = {
-  draft: "bg-gradient-to-r from-[#94a3b8] to-[#cbd5e1]",
-  pending: "bg-gradient-to-r from-[#ff8533] to-[#ffb37a]",
-  in_progress: "bg-gradient-to-r from-[#0055ff] to-[#5b9bff]",
-  awaiting_approval: "bg-gradient-to-r from-[#e07f1a] to-[#fbbf24]",
-  validated: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
-  blocked: "bg-gradient-to-r from-[#d41313] to-[#fb7185]",
-  completed: "bg-gradient-to-r from-[#00a352] to-[#34d399]",
-  failed: "bg-gradient-to-r from-[#d41313] to-[#fb7185]",
-  cancelled: "bg-gradient-to-r from-[#64748b] to-[#94a3b8]",
+  draft: "bg-[#cbd5e1]",
+  pending: "bg-[#e28c7b]",
+  in_progress: "bg-[#2e4e62]",
+  awaiting_approval: "bg-[#26c6da]",
+  validated: "bg-[#2f6b4f]",
+  blocked: "bg-[#d41313]",
+  completed: "bg-[#1597b8]",
+  failed: "bg-[#d41313]",
+  cancelled: "bg-[#94a3b8]",
 };
 
 /** Tableau de bord des missions : synthèse par statut, recherche, filtres, cartes et pagination. */
@@ -209,10 +209,10 @@ export function MissionsDashboard({
                   href={hrefFor(tile.target)}
                   aria-current={active ? "true" : undefined}
                   className={cx(
-                    "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[1.75rem] border p-4 shadow-card transition duration-200",
+                    "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[1.25rem] p-4 shadow-card transition duration-200",
                     active
-                      ? "border-brand/40 bg-gradient-to-br from-brand-soft via-surface to-surface ring-2 ring-brand/15"
-                      : "border-line/35 bg-surface hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card-hover",
+                      ? "bg-surface ring-2 ring-[#2e5468]"
+                      : "bg-surface hover:-translate-y-0.5 hover:shadow-card-hover",
                   )}
                 >
                   <span
@@ -226,7 +226,7 @@ export function MissionsDashboard({
                     <span
                       aria-hidden
                       className={cx(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset [&>svg]:h-5 [&>svg]:w-5",
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5",
                         tileIconTones[tile.tone],
                       )}
                     >
@@ -248,9 +248,7 @@ export function MissionsDashboard({
                     <span className="tabular text-[30px] leading-none font-bold tracking-tight text-ink">
                       {tile.count}
                     </span>
-                    <span className="mt-1.5 text-[11.5px] font-semibold tracking-[0.1em] text-muted uppercase">
-                      {tile.label}
-                    </span>
+                    <span className="mt-1.5 text-xs font-medium text-muted">{tile.label}</span>
                   </div>
                   <span
                     aria-hidden
@@ -278,7 +276,7 @@ export function MissionsDashboard({
                     className={cx(
                       "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition",
                       active
-                        ? "border-brand bg-brand text-white shadow-brand"
+                        ? "border-[#a9ddf0] bg-[#a9ddf0] text-[#142a3e]"
                         : tile.urgent
                           ? "border-warning/30 bg-warning-soft text-warning-ink hover:border-warning/60"
                           : "border-line/70 bg-surface text-muted hover:border-brand/30 hover:text-brand-ink",
@@ -288,7 +286,7 @@ export function MissionsDashboard({
                       aria-hidden
                       className={cx(
                         "h-1.5 w-1.5 rounded-full",
-                        active ? "bg-white" : tile.urgent ? "bg-warning" : "bg-brand/70",
+                        active ? "bg-[#142a3e]" : tile.urgent ? "bg-warning" : "bg-brand/70",
                       )}
                     />
                     {tile.label}
@@ -439,7 +437,7 @@ function MissionCard({
             tone={overdue ? "danger" : mission.progress >= 100 ? "success" : "brand"}
           />
           <span className="inline-flex items-center justify-end">
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-ink transition group-hover:bg-gradient-to-r group-hover:from-[#0055ff] group-hover:to-[#2f7bff] group-hover:text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-ink transition group-hover:bg-[#1b3b4f] group-hover:text-white">
               Ouvrir la mission
               <Icon name="chevron-right" className="h-3.5 w-3.5" />
             </span>
