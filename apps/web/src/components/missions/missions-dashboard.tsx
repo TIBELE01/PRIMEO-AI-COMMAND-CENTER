@@ -209,10 +209,10 @@ export function MissionsDashboard({
                   href={hrefFor(tile.target)}
                   aria-current={active ? "true" : undefined}
                   className={cx(
-                    "group relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 shadow-card transition duration-200",
+                    "group relative flex h-full flex-col gap-3 overflow-hidden rounded-[1.75rem] border p-4 shadow-card transition duration-200",
                     active
                       ? "border-brand/40 bg-gradient-to-br from-brand-soft via-surface to-surface ring-2 ring-brand/15"
-                      : "border-line/60 bg-surface hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card-hover",
+                      : "border-line/35 bg-surface hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card-hover",
                   )}
                 >
                   <span
@@ -358,7 +358,7 @@ function MissionCard({
     <li className="h-full">
       <article
         className={cx(
-          "group relative flex h-full flex-col gap-3.5 overflow-hidden rounded-3xl border border-line/60 bg-surface p-5 shadow-card focus-within:ring-2 focus-within:ring-brand/35 sm:p-5",
+          "group relative flex h-full flex-col gap-3.5 overflow-hidden rounded-[1.75rem] border border-line/35 bg-surface p-5 shadow-card focus-within:ring-2 focus-within:ring-brand/35 sm:p-5",
           CARD_LIFT,
         )}
       >
@@ -417,7 +417,7 @@ function MissionCard({
               <span
                 key={assignee.agentId}
                 title={`${assignee.displayName} — ${MISSION_ROLE_LABELS[assignee.role]}`}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/60 bg-surface py-0.5 pr-2.5 pl-0.5 text-xs text-ink shadow-xs"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/35 bg-surface py-0.5 pr-2.5 pl-0.5 text-xs text-ink shadow-xs"
               >
                 <Avatar name={assignee.displayName} size="sm" className="h-6 w-6 text-[10px]" />
                 <span className="truncate font-medium">{assignee.displayName}</span>

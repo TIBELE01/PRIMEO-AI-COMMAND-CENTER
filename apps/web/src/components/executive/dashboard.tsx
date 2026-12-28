@@ -42,19 +42,32 @@ export interface DashboardActions {
 
 type Entry = DashboardLayout["widgets"][number];
 
-/** Ordre par défaut : l'essentiel d'abord (alertes et validations), puis l'activité, puis le détail. */
+/**
+ * Ordre par défaut : priorités du jour, budget et KPI, puis l'activité, les publications et
+ * enfin le bandeau de sécurité pleine largeur.
+ */
 const DEFAULT_ORDER: DashboardWidgetId[] = [
   "alerts",
   "approvals",
+  "budget",
+  "kpis",
   "missions",
   "directions",
-  "kpis",
   "reports",
   "meetings",
-  "budget",
   "safeguards",
 ];
-const FULL_BY_DEFAULT = new Set<DashboardWidgetId>(["directions", "missions"]);
+const FULL_BY_DEFAULT = new Set<DashboardWidgetId>(["directions", "missions", "safeguards"]);
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const heroDate = (iso: string) =>
+  capitalize(
+    new Date(iso).toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }),
+  );
 
 /** Fusionne la mise en page enregistrée avec le catalogue : un widget ajouté plus tard apparaît, un widget inconnu disparaît. */
 export function resolveLayout(saved: DashboardLayout | null): Entry[] {
@@ -71,14 +84,205 @@ export function resolveLayout(saved: DashboardLayout | null): Entry[] {
   return entries;
 }
 
+/** Cockpit d'accueil : salutation, date, état du système et raccourcis cliquables. */
+function CockpitHero({
+  overview,
+  firstName,
+}: {
+  overview: ExecutiveOverview;
+  firstName?: string | undefined;
+}) {
+  const shortcuts: Array<{
+    href: string;
+    label: string;
+    detail: string;
+    icon: IconName;
+    dot: string;
+  }> = [];
+  if (overview.approvals) {
+    const pending = overview.approvals.pending;
+    shortcuts.push({
+      href: "/approvals",
+      label: "Validations",
+      detail: pending > 0 ? `${pending} en attente` : "à jour",
+      icon: "approvals",
+      dot: pending > 0 ? "bg-orange-300" : "bg-emerald-300",
+    });
+  }
+  if (overview.missions) {
+    shortcuts.push({
+      href: "/missions",
+      label: "Missions",
+      detail: `${overview.missions.inProgress.length} en cours`,
+      icon: "missions",
+      dot: "bg-cyan-300",
+    });
+  }
+  if (overview.alerts) {
+    const critical = overview.alerts.critical;
+    shortcuts.push({
+      href: "/alerts",
+      label: "Alertes",
+      detail:
+        critical > 0
+          ? `${critical} critique(s)`
+          : overview.alerts.active > 0
+            ? `${overview.alerts.active} active(s)`
+            : "aucune",
+      icon: "alert",
+      dot:
+        critical > 0
+          ? "bg-rose-400"
+          : overview.alerts.active > 0
+            ? "bg-amber-300"
+            : "bg-emerald-300",
+    });
+  }
+  const halted = overview.safeguards?.systemHalted === true;
+  const statusLabel = overview.safeguards
+    ? halted
+      ? "Arrêt d'urgence actif"
+      : "Système opérationnel"
+    : "Cockpit exécutif";
+  const statusDot = halted ? "bg-rose-400" : overview.safeguards ? "bg-emerald-400" : "bg-cyan-300";
+
+  return (
+    <section
+      aria-label="Cockpit"
+      className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(118deg,#06142f_0%,#0a2454_46%,#0f3a9c_100%)] px-5 pt-5 pb-16 text-white shadow-[0_38px_90px_-42px_rgb(6_24_70/0.95)] ring-1 ring-white/10 sm:rounded-[2.25rem] sm:px-7 sm:pt-7 sm:pb-20 lg:px-9 lg:pt-8"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgb(255 255 255) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255) 1px, transparent 1px)",
+          backgroundSize: "42px 42px",
+          maskImage: "radial-gradient(70% 90% at 80% 20%, black, transparent)",
+          WebkitMaskImage: "radial-gradient(70% 90% at 80% 20%, black, transparent)",
+        }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-24 right-1/4 h-64 w-64 rounded-full bg-[#2f7bff]/45 blur-3xl"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl"
+      />
+      <svg
+        aria-hidden
+        viewBox="0 0 480 480"
+        className="pointer-events-none absolute -top-32 -right-28 h-[24rem] w-[24rem] opacity-90 sm:-top-24 sm:-right-14 sm:h-[34rem] sm:w-[34rem]"
+      >
+        <circle cx="240" cy="240" r="228" fill="none" stroke="white" strokeOpacity="0.07" />
+        <circle cx="240" cy="240" r="180" fill="none" stroke="white" strokeOpacity="0.1" />
+        <circle
+          cx="240"
+          cy="240"
+          r="130"
+          fill="none"
+          stroke="#22d3ee"
+          strokeOpacity="0.45"
+          strokeWidth="2"
+          strokeDasharray="2 11"
+          strokeLinecap="round"
+        />
+        <path
+          d="M64 352 A 228 228 0 0 1 420 138"
+          fill="none"
+          stroke="#22d3ee"
+          strokeOpacity="0.55"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M256 462 A 228 228 0 0 0 466 264"
+          fill="none"
+          stroke="#ff8533"
+          strokeOpacity="0.5"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <div className="relative flex flex-col gap-5 sm:gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[10px] font-bold tracking-[0.16em] text-blue-50/90 uppercase backdrop-blur">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+              Centre de commandement
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-blue-100/75 capitalize backdrop-blur">
+              {heroDate(overview.generatedAt)}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", statusDot)} />
+            {statusLabel}
+          </span>
+        </div>
+
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h1 className="text-[28px] leading-[1.05] font-bold tracking-[-0.04em] text-white sm:text-[38px] lg:text-[42px]">
+            Bonjour{firstName ? ` ${firstName}` : ""}.
+          </h1>
+          <p className="max-w-xl text-[13px] leading-relaxed text-blue-100/75 sm:text-sm">
+            Votre entreprise sous contrôle : priorités, activité des directions et signaux
+            importants réunis en un coup d&apos;œil.
+          </p>
+        </div>
+
+        {shortcuts.length > 0 ? (
+          <div className="grid grid-cols-3 gap-2 sm:max-w-2xl sm:gap-3">
+            {shortcuts.map((shortcut) => (
+              <Link
+                key={shortcut.href}
+                href={shortcut.href}
+                className="group flex min-w-0 flex-col gap-2 rounded-[1.35rem] border border-white/10 bg-white/[0.075] p-3 backdrop-blur-md transition duration-200 ease-premium hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.13] sm:flex-row sm:items-center sm:gap-3 sm:px-3.5 sm:py-3"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] bg-white/10 text-white ring-1 ring-white/10 ring-inset [&>svg]:h-[18px] [&>svg]:w-[18px]"
+                >
+                  <Icon name={shortcut.icon} />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1.5 text-[9.5px] font-bold tracking-[0.14em] text-blue-100/65 uppercase">
+                    <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", shortcut.dot)} />
+                    {shortcut.label}
+                  </span>
+                  <span
+                    className="truncate text-[12px] leading-snug font-semibold text-white sm:text-[13px]"
+                    title={shortcut.detail}
+                  >
+                    {shortcut.detail}
+                  </span>
+                </span>
+                <Icon
+                  name="chevron-right"
+                  className="ml-auto hidden h-4 w-4 shrink-0 text-white/45 transition group-hover:translate-x-0.5 group-hover:text-white sm:block"
+                />
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function ExecutiveDashboard({
   initial,
   layout: savedLayout,
   actions,
+  firstName,
 }: {
   initial: ExecutiveOverview;
   layout: DashboardLayout | null;
   actions: DashboardActions;
+  /** Prénom de la personne connectée, utilisé par le cockpit d'accueil. */
+  firstName?: string | undefined;
 }) {
   const { toast } = useToast();
   const [overview, setOverview] = useState(initial);
@@ -208,14 +412,12 @@ export function ExecutiveDashboard({
 
   return (
     <div className="flex flex-col gap-4">
+      <CockpitHero overview={overview} firstName={firstName} />
       {summaryTiles.length > 0 ? (
-        <section aria-label="Vue d'ensemble" className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 px-1">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
-            <h2 className="text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
-              Vue d&apos;ensemble
-            </h2>
-          </div>
+        <section
+          aria-label="Vue d'ensemble"
+          className="relative z-10 -mt-11 flex flex-col gap-2.5 sm:-mt-14"
+        >
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
             {summaryTiles.map((tile, index) => (
               <StatCard
@@ -518,7 +720,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                 return (
                   <li
                     key={d.id}
-                    className="flex flex-col gap-2.5 rounded-2xl border border-line/60 bg-surface-muted/50 p-3.5 transition duration-200 ease-premium hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    className="flex flex-col gap-2.5 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3.5 transition duration-200 ease-premium hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -580,7 +782,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       return (
         <Panel title="Missions" href="/missions">
           <div className="grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-start">
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-line/60 bg-surface-muted/50 p-3.5 sm:flex-row">
+            <div className="flex flex-col items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3.5 sm:flex-row">
               <DonutChart
                 segments={segments}
                 size={124}
@@ -618,7 +820,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                   {m.inProgress.map((mission) => (
                     <li
                       key={mission.id}
-                      className="rounded-2xl border border-line/60 bg-surface-muted/40 p-3 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
+                      className="rounded-[1.35rem] border border-line/30 bg-surface-muted/65 p-3 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
                     >
                       <Link
                         href={`/missions/${mission.reference}`}
@@ -631,7 +833,8 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                           {mission.overdue ? <Badge tone="danger">En retard</Badge> : null}
                         </span>
                         <span className="text-[11px] text-subtle">
-                          {mission.lead ?? "Sans responsable"} · {mission.status} · échéance{" "}
+                          {mission.lead ?? "Sans responsable"} ·{" "}
+                          {missionStatusMeta(mission.status).label} · échéance{" "}
                           {dateTime(mission.dueAt)}
                         </span>
                         <ProgressBar
@@ -656,7 +859,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       return (
         <Panel title="Demandes de validation" href="/approvals">
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="flex items-center gap-2.5 rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+            <div className="flex items-center gap-2.5 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
               <span
                 aria-hidden
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink ring-1 ring-accent/20 ring-inset"
@@ -668,7 +871,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                 <p className="mt-1 truncate text-[11px] font-medium text-muted">en attente</p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+            <div className="flex items-center gap-2.5 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
               <span
                 aria-hidden
                 className={cx(
@@ -695,7 +898,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
               {a.items.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-xl border border-line/50 bg-surface px-3 py-2.5 text-sm shadow-xs transition hover:border-brand/25"
+                  className="rounded-[1.15rem] border border-line/30 bg-surface-muted/65 px-3 py-2.5 text-sm transition hover:border-brand/25 hover:bg-surface"
                 >
                   <Link
                     href="/approvals"
@@ -726,7 +929,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       return (
         <Panel title="Alertes" href="/alerts">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3 rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+            <div className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
               <DonutChart
                 segments={segments}
                 size={92}
@@ -758,7 +961,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
               {a.items.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-xl border border-line/50 bg-surface px-3 py-2.5 text-sm shadow-xs transition hover:border-brand/25"
+                  className="rounded-[1.15rem] border border-line/30 bg-surface-muted/65 px-3 py-2.5 text-sm transition hover:border-brand/25 hover:bg-surface"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={severityTone(item.severity)} dot>
@@ -801,7 +1004,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                 <li key={item.id}>
                   <Link
                     href="/reports"
-                    className="flex items-center gap-3 rounded-2xl border border-line/50 bg-surface-muted/40 p-2.5 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
+                    className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/65 p-2.5 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
                   >
                     <span
                       aria-hidden
@@ -841,7 +1044,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       return (
         <Panel title="Indicateurs clés" href="/performance">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3 rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+            <div className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
               <DonutChart
                 segments={segments}
                 size={92}
@@ -879,7 +1082,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                 return (
                   <li
                     key={kpi.id}
-                    className="flex items-center gap-3 rounded-2xl border border-line/60 bg-surface-muted/40 p-2.5"
+                    className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/65 p-2.5"
                   >
                     <ProgressRing
                       value={progress ?? 0}
@@ -952,13 +1155,13 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+              <div className="rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
                 <p className="tabular text-xl leading-none font-bold text-ink">
                   {s.activeKillSwitches}
                 </p>
                 <p className="mt-1 text-[11px] font-medium text-muted">arrêt(s) d&apos;urgence</p>
               </div>
-              <div className="rounded-2xl border border-line/60 bg-surface-muted/50 p-3">
+              <div className="rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3">
                 <p className="tabular text-xl leading-none font-bold text-ink">
                   {s.securityEvents24h}
                 </p>
@@ -976,7 +1179,33 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
       if (!b) return null;
       return (
         <Panel title="Budget d'IA du mois" href="/operations" linkLabel="Détail" night>
-          <div className="flex flex-col gap-4">
+          <svg
+            aria-hidden
+            viewBox="0 0 420 260"
+            className="pointer-events-none absolute -top-8 -right-10 h-56 w-80 opacity-70 sm:-top-6 sm:right-0 sm:h-64 sm:w-96"
+          >
+            <circle cx="320" cy="130" r="116" fill="none" stroke="white" strokeOpacity="0.06" />
+            <circle
+              cx="320"
+              cy="130"
+              r="86"
+              fill="none"
+              stroke="#22d3ee"
+              strokeOpacity="0.28"
+              strokeWidth="1.5"
+              strokeDasharray="2 9"
+              strokeLinecap="round"
+            />
+            <path
+              d="M226 198 A 116 116 0 0 1 418 96"
+              fill="none"
+              stroke="#22d3ee"
+              strokeOpacity="0.45"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <div className="relative flex flex-col gap-4">
             <div className="flex items-center gap-4">
               {b.percent !== null ? (
                 <ProgressRing
@@ -1006,7 +1235,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
             {b.percent !== null ? (
               <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#22d3ee] to-[#3b82f6]"
+                  className="h-full rounded-full bg-gradient-to-r from-[#22d3ee] to-[#3b82f6] shadow-[0_0_16px_rgb(34_211_238/0.55)]"
                   style={{ width: `${Math.min(100, Math.max(0, b.percent))}%` }}
                 />
               </div>
@@ -1045,7 +1274,7 @@ function Widget({ id, overview }: { id: DashboardWidgetId; overview: ExecutiveOv
                 <li key={item.id}>
                   <Link
                     href={`/meetings/${item.id}`}
-                    className="flex items-center gap-3 rounded-2xl border border-line/50 bg-surface-muted/40 p-2.5 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
+                    className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/65 p-2.5 transition hover:border-brand/25 hover:bg-surface hover:shadow-card"
                   >
                     <span
                       aria-hidden

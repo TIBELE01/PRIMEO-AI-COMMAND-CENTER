@@ -258,7 +258,7 @@ export function DirectorsList({
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-line/60 bg-surface p-3 shadow-card sm:p-4">
+      <div className="flex flex-col gap-3 rounded-[1.75rem] border border-line/35 bg-surface p-3 shadow-card sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[12rem] flex-1">
             <label htmlFor={searchId} className="sr-only">
@@ -540,7 +540,7 @@ function AgentCard({
         </div>
 
         {open ? (
-          <div className="flex flex-col gap-3 rounded-2xl border border-line/60 bg-surface-muted/70 p-3.5">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line/35 bg-surface-muted/70 p-3.5">
             <dl className="grid grid-cols-2 gap-3">
               {stats.map((stat) => (
                 <div key={stat.label}>
@@ -568,7 +568,7 @@ function AgentCard({
           </div>
         ) : null}
 
-        <footer className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-3">
+        <footer className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line/35 pt-3">
           <Link
             href={`/directors/${agent.id}`}
             className={buttonClasses({ variant: "secondary", size: "sm" })}

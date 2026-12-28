@@ -1,4 +1,4 @@
-import { Badge } from "@primeo/ui";
+import { Badge, Icon } from "@primeo/ui";
 import type { ApiHealth } from "@/services/api-client";
 
 /** Affiche l'état réel de la connexion entre l'interface et l'API. */
@@ -8,11 +8,17 @@ export function ApiStatus({ health }: { health: ApiHealth }) {
     <div
       data-testid="api-status"
       data-state={online ? "online" : "offline"}
-      className="flex items-center justify-between gap-3 px-5 py-4"
+      className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3.5"
     >
-      <div className="flex flex-col">
-        <span className="text-sm font-medium text-ink">API du Command Center</span>
-        <span className="text-xs text-subtle">
+      <span
+        aria-hidden
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success-ink ring-1 ring-success/20 ring-inset"
+      >
+        <Icon name="activity" className="h-5 w-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[13px] font-bold text-ink">API du Command Center</span>
+        <span className="truncate text-[11px] text-subtle">
           {online ? `Environnement : ${health.data.environment}` : "Aucune réponse de l'API"}
         </span>
       </div>

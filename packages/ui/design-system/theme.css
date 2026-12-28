@@ -58,15 +58,15 @@
 
   /* --- Ombres (douces, teintées bleu nuit, façon tableau de bord premium) --- */
   --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 2px 6px rgb(16 40 100 / 0.05);
-  --shadow-md: 0 6px 14px -4px rgb(16 40 100 / 0.09), 0 14px 32px -12px rgb(16 40 100 / 0.14);
-  --shadow-lg: 0 12px 24px -10px rgb(16 40 100 / 0.12), 0 32px 64px -20px rgb(16 40 100 / 0.22);
-  --shadow-card: 0 1px 2px rgb(16 40 100 / 0.04), 0 14px 34px -22px rgb(16 40 100 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.03), 0 2px 8px rgb(16 40 100 / 0.05);
+  --shadow-md: 0 8px 18px -8px rgb(16 40 100 / 0.1), 0 18px 38px -16px rgb(16 40 100 / 0.14);
+  --shadow-lg: 0 16px 30px -14px rgb(16 40 100 / 0.12), 0 38px 72px -24px rgb(16 40 100 / 0.22);
+  --shadow-card: 0 1px 2px rgb(16 40 100 / 0.03), 0 18px 44px -28px rgb(16 40 100 / 0.34);
   --shadow-card-hover:
-    0 6px 16px -8px rgb(16 40 100 / 0.12), 0 30px 60px -26px rgb(16 40 100 / 0.34);
-  --shadow-brand: 0 12px 26px -12px rgb(0 85 255 / 0.65);
-  --shadow-sidebar: 0 30px 80px -32px rgb(5 16 48 / 0.7);
-  --shadow-float: 0 24px 48px -18px rgb(15 40 100 / 0.4);
+    0 10px 24px -14px rgb(16 40 100 / 0.16), 0 36px 70px -30px rgb(16 40 100 / 0.36);
+  --shadow-brand: 0 14px 28px -14px rgb(0 85 255 / 0.7);
+  --shadow-sidebar: 0 36px 90px -36px rgb(5 16 48 / 0.75);
+  --shadow-float: 0 28px 56px -20px rgb(15 40 100 / 0.42);
 
   /* --- Animation ------------------------------------------------------------ */
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
@@ -219,10 +219,10 @@
     color: var(--pm-ink);
     /* Fond « fintech » : voile bleu très clair, halos lavande et cyan comme sur les maquettes. */
     background-image:
-      radial-gradient(1200px 640px at 6% -12%, rgb(186 214 255 / 0.75) 0%, transparent 62%),
-      radial-gradient(900px 520px at 98% -6%, rgb(214 208 255 / 0.6) 0%, transparent 58%),
-      radial-gradient(900px 620px at 55% 112%, rgb(196 232 255 / 0.55) 0%, transparent 60%),
-      linear-gradient(165deg, #eef4fd 0%, #e9eff9 48%, #eef3fb 100%);
+      radial-gradient(1100px 620px at 0% -12%, rgb(166 199 255 / 0.72) 0%, transparent 60%),
+      radial-gradient(920px 560px at 100% -4%, rgb(205 197 255 / 0.58) 0%, transparent 58%),
+      radial-gradient(960px 700px at 58% 112%, rgb(180 228 255 / 0.58) 0%, transparent 62%),
+      linear-gradient(160deg, #eef3ff 0%, #e7edfa 46%, #eef4fe 100%);
     background-attachment: fixed;
     min-height: 100dvh;
   }

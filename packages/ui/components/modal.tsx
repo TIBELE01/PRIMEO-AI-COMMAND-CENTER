@@ -46,7 +46,7 @@ export function Modal({
         if (event.target === dialogRef.current) onClose();
       }}
       className={cx(
-        "m-auto w-[calc(100%-2rem)] rounded-xl border border-line bg-surface p-0 text-ink shadow-lg",
+        "m-auto w-[calc(100%-2rem)] rounded-[1.75rem] border border-line/50 bg-surface p-0 text-ink shadow-lg",
         "backdrop:bg-night-950/55 backdrop:backdrop-blur-[2px]",
         size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-lg",
       )}
@@ -87,7 +87,7 @@ export function Modal({
           <div className="h-5" />
         )}
         {footer ? (
-          <footer className="flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-line bg-surface-muted px-6 py-4">
+          <footer className="flex flex-wrap justify-end gap-2 rounded-b-[1.75rem] border-t border-line/50 bg-surface-muted/70 px-6 py-4">
             {footer}
           </footer>
         ) : null}

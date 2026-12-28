@@ -8,14 +8,14 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     "bg-gradient-to-r from-[#0055ff] to-[#2f7bff] text-white shadow-brand hover:shadow-card-hover hover:brightness-110",
   secondary:
-    "border border-line/80 bg-surface text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/60",
+    "border border-line/50 bg-surface text-ink shadow-card hover:border-brand/25 hover:bg-brand-soft/50",
   ghost: "text-muted hover:bg-brand-soft/70 hover:text-brand-ink",
   // Rouge constant (#D41313) : contraste suffisant avec le texte blanc, en clair comme en sombre.
   danger: "bg-gradient-to-r from-[#e11d48] to-[#d41313] text-white hover:brightness-110",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-10 px-3.5 text-[13px] sm:h-9",
+  sm: "h-11 px-4 text-[13px] sm:h-10",
   md: "h-11 px-5 text-sm",
   lg: "h-12 px-6 text-base",
 };

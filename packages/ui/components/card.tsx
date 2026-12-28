@@ -18,7 +18,7 @@ export function Card({
     <section
       {...props}
       className={cx(
-        "flex flex-col rounded-3xl border border-line/60 bg-surface shadow-card",
+        "flex flex-col rounded-[1.75rem] border border-line/40 bg-surface shadow-card",
         interactive && CARD_LIFT,
         className,
       )}
@@ -38,15 +38,15 @@ export function CardHeader({
   eyebrow?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line/50 px-5 py-4 sm:px-6 sm:py-5">
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line/40 px-5 py-4 sm:px-6 sm:py-5">
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow ? (
-          <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-brand-ink uppercase">
+          <p className="inline-flex w-fit items-center gap-1.5 text-[10px] font-bold tracking-[0.17em] text-brand-ink uppercase">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="text-base font-bold tracking-tight text-ink">{title}</h2>
+        <h2 className="text-[17px] leading-snug font-bold tracking-[-0.02em] text-ink">{title}</h2>
         {description ? (
           <p className="text-[13px] leading-relaxed text-muted">{description}</p>
         ) : null}
@@ -67,7 +67,7 @@ export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElemen
     <div
       {...props}
       className={cx(
-        "flex flex-wrap items-center justify-end gap-2 rounded-b-3xl border-t border-line/50 bg-surface-muted/70 px-5 py-3 sm:px-6",
+        "flex flex-wrap items-center justify-end gap-2 rounded-b-[1.75rem] border-t border-line/40 bg-surface-muted/60 px-5 py-3 sm:px-6",
         className,
       )}
     />

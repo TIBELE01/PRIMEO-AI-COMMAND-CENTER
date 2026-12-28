@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cx } from "../utilities";
 
 const toneColors = {
@@ -42,6 +42,7 @@ export function ProgressRing({
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const dash = (clamped / 100) * circumference;
+  const gradientId = `pm-ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <div
       role="progressbar"
@@ -53,12 +54,20 @@ export function ProgressRing({
       style={{ width: size, height: size }}
     >
       <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90">
+        {variant === "onDark" ? (
+          <defs>
+            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={tone === "danger" ? "#fb7185" : "#67e8f9"} />
+              <stop offset="100%" stopColor={tone === "danger" ? "#e11d48" : "#3b82f6"} />
+            </linearGradient>
+          </defs>
+        ) : null}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={variant === "onDark" ? "rgb(255 255 255 / 0.14)" : "var(--pm-line)"}
+          stroke={variant === "onDark" ? "rgb(255 255 255 / 0.14)" : "var(--pm-surface-muted)"}
           strokeWidth={stroke}
         />
         <circle
@@ -66,7 +75,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={toneColors[tone]}
+          stroke={variant === "onDark" ? `url(#${gradientId})` : toneColors[tone]}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${dash} ${circumference}`}

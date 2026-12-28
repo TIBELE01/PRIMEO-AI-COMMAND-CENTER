@@ -1,4 +1,4 @@
-import { Alert, Badge, Card, CardHeader, PageHeader } from "@primeo/ui";
+import { Alert, Badge, Card, CardHeader, Icon, PageHeader } from "@primeo/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiStatus } from "@/components/api-status";
@@ -47,15 +47,11 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        eyebrow="Executive Dashboard"
-        title={`Bonjour${firstName ? ` ${firstName}` : ""}.`}
-        description="La situation de Primeo : activité des directions, missions, validations, alertes, rapports et indicateurs. Personnalisez l'ordre et la taille des blocs."
-      />
       {overview ? (
         <ExecutiveDashboard
           initial={overview}
           layout={layout}
+          firstName={firstName}
           actions={{
             refresh: refreshOverviewAction,
             saveLayout: saveDashboardLayoutAction,
@@ -63,31 +59,45 @@ export default async function HomePage() {
           }}
         />
       ) : (
-        <Alert tone="warning" title="Tableau de bord momentanément indisponible">
-          Le service ne répond pas.{" "}
-          <Link className="underline" href="/">
-            Réessayer
-          </Link>
-        </Alert>
+        <>
+          <PageHeader
+            eyebrow="Executive Dashboard"
+            title={`Bonjour${firstName ? ` ${firstName}` : ""}.`}
+            description="La situation de Primeo : activité des directions, missions, validations, alertes, rapports et indicateurs."
+          />
+          <Alert tone="warning" title="Tableau de bord momentanément indisponible">
+            Le service ne répond pas.{" "}
+            <Link className="underline" href="/">
+              Réessayer
+            </Link>
+          </Alert>
+        </>
       )}
 
       {teamOverview ? <TeamOverview overview={teamOverview} compact /> : null}
 
-      <Card aria-label="État du système">
+      <Card aria-label="État du système" className="overflow-hidden">
         <CardHeader
+          eyebrow="Santé de la plateforme"
           title="État du système"
           description="Vérifié à chaque affichage de cette page."
         />
-        <div className="divide-y divide-line">
+        <div className="grid gap-2.5 p-4 pt-0 sm:grid-cols-2 sm:p-5 sm:pt-0">
           <ApiStatus health={health} />
           <div
             data-testid="api-auth-status"
             data-state={apiUser ? "authenticated" : "unauthenticated"}
-            className="flex items-center justify-between gap-3 px-5 py-4"
+            className="flex items-center gap-3 rounded-[1.35rem] border border-line/30 bg-surface-muted/70 p-3.5"
           >
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-ink">Session sécurisée</span>
-              <span className="text-xs text-subtle">
+            <span
+              aria-hidden
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink ring-1 ring-brand/15 ring-inset"
+            >
+              <Icon name="check" className="h-5 w-5" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-[13px] font-bold text-ink">Session sécurisée</span>
+              <span className="truncate text-[11px] text-subtle">
                 Jeton vérifié par l’API, profil lu sous RLS
               </span>
             </div>

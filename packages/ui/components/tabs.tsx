@@ -62,7 +62,7 @@ export function Tabs({ label, items, value, defaultValue, onValueChange }: TabsP
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="flex w-max min-w-full gap-1 rounded-2xl border border-line/60 bg-surface p-1.5 shadow-card"
+          className="flex w-max min-w-full gap-1 rounded-[1.4rem] border border-line/40 bg-surface/85 p-1.5 shadow-card backdrop-blur"
         >
           {items.map((item) => {
             const isSelected = item.id === selected;

@@ -24,9 +24,9 @@ export function MobileTabBar() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const tabClass = (active: boolean) =>
-    `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] px-0.5 py-1.5 text-center text-[9.5px] leading-tight font-semibold tracking-tight transition duration-200 ${
+    `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] px-0.5 py-1.5 text-center text-[10px] leading-tight font-semibold tracking-tight transition duration-200 ${
       active
-        ? "bg-gradient-to-b from-[#0055ff] to-[#2f7bff] text-white shadow-brand"
+        ? "bg-gradient-to-b from-[#0055ff] to-[#2b73ff] text-white shadow-brand ring-1 ring-white/20 ring-inset"
         : "text-subtle hover:bg-surface-muted hover:text-ink"
     }`;
 
@@ -36,7 +36,7 @@ export function MobileTabBar() {
         aria-label="Navigation mobile"
         className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-30 px-3 lg:hidden"
       >
-        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[1.75rem] border border-white/70 bg-surface/90 p-1.5 shadow-float backdrop-blur-xl">
+        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[1.9rem] border border-white/70 bg-surface/88 p-1.5 shadow-float backdrop-blur-2xl">
           {TABS.map((tab) => {
             const active = isActivePath(pathname, tab.href);
             return (

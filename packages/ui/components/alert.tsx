@@ -5,11 +5,11 @@ import { cx } from "../utilities";
 type AlertTone = Exclude<Tone, "neutral" | "accent" | "violet"> | "info";
 
 const tones: Record<AlertTone, string> = {
-  info: "border-brand/25 bg-gradient-to-r from-brand-soft to-surface text-ink",
-  brand: "border-brand/25 bg-gradient-to-r from-brand-soft to-surface text-ink",
-  success: "border-success/30 bg-gradient-to-r from-success-soft to-surface text-ink",
-  warning: "border-warning/30 bg-gradient-to-r from-warning-soft to-surface text-ink",
-  danger: "border-danger/30 bg-gradient-to-r from-danger-soft to-surface text-ink",
+  info: "border-brand/15 bg-brand-soft/70 text-ink",
+  brand: "border-brand/15 bg-brand-soft/70 text-ink",
+  success: "border-success/20 bg-success-soft/70 text-ink",
+  warning: "border-warning/20 bg-warning-soft/80 text-ink",
+  danger: "border-danger/20 bg-danger-soft/80 text-ink",
 };
 
 const bars: Record<AlertTone, string> = {

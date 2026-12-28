@@ -25,24 +25,24 @@ export function EmptyState({
 }) {
   const Heading = `h${headingLevel}` as const;
   const tones = {
-    neutral:
-      "bg-gradient-to-br from-[#64748b] to-[#a3b1c6] text-white shadow-[0_12px_24px_-12px_rgb(100_116_139/0.55)]",
-    brand:
-      "bg-gradient-to-br from-[#0055ff] to-[#4f8cff] text-white shadow-[0_12px_24px_-12px_rgb(0_85_255/0.7)]",
-    danger:
-      "bg-gradient-to-br from-[#d41313] to-[#fb7185] text-white shadow-[0_12px_24px_-12px_rgb(212_19_19/0.6)]",
+    neutral: "bg-surface-muted text-muted ring-line",
+    brand: "bg-brand-soft text-brand-ink ring-brand/15",
+    danger: "bg-danger-soft text-danger-ink ring-danger/20",
   } as const;
 
   return (
-    <div className={cx("flex flex-col items-center gap-3 px-5 py-9 text-center", className)}>
+    <div className={cx("flex flex-col items-center gap-3 px-5 py-10 text-center", className)}>
       <span
         aria-hidden
-        className={cx("flex h-14 w-14 items-center justify-center rounded-2xl", tones[tone])}
+        className={cx(
+          "flex h-16 w-16 items-center justify-center rounded-[1.4rem] ring-1 ring-inset",
+          tones[tone],
+        )}
       >
-        <Icon name={icon} className="h-6 w-6" />
+        <Icon name={icon} className="h-7 w-7" />
       </span>
       <div className="flex max-w-sm flex-col gap-1">
-        <Heading className="text-[15px] font-semibold tracking-tight text-ink">{title}</Heading>
+        <Heading className="text-base font-bold tracking-tight text-ink">{title}</Heading>
         {description ? (
           <p className="text-[13px] leading-relaxed text-muted">{description}</p>
         ) : null}

@@ -45,7 +45,9 @@ export function Drawer({
         "fixed inset-y-0 m-0 h-dvh max-h-none w-[min(20rem,85vw)] max-w-none p-0 shadow-lg",
         "backdrop:bg-night-950/55 backdrop:backdrop-blur-[2px]",
         side === "left" ? "left-0 right-auto" : "right-0 left-auto",
-        tone === "night" ? "bg-night-900 text-white" : "bg-surface text-ink",
+        tone === "night"
+          ? "bg-[linear-gradient(180deg,#0b2450_0%,#081b3b_46%,#06132b_100%)] text-white"
+          : "bg-surface text-ink",
       )}
     >
       <div className="flex h-full flex-col">

@@ -26,13 +26,13 @@ export function PageHeader({
     >
       <div className="flex min-w-0 flex-col gap-1.5">
         {eyebrow ? (
-          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand/15 bg-brand-soft px-2.5 py-0.5 text-[10px] font-bold tracking-[0.16em] text-brand-ink uppercase">
+          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/70 bg-surface/70 px-3 py-1 text-[10px] font-bold tracking-[0.17em] text-brand-ink uppercase shadow-xs backdrop-blur">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
             {eyebrow}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.03em] text-ink sm:text-[32px]">
+          <h1 className="text-[27px] leading-[1.08] font-bold tracking-[-0.04em] text-ink sm:text-[34px]">
             {title}
           </h1>
           {description ? (

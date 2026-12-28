@@ -52,13 +52,13 @@ export function DonutChart({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--pm-line)"
+          stroke="var(--pm-surface-muted)"
           strokeWidth={stroke}
         />
         {total > 0
           ? visible.map((segment) => {
               const dash = (segment.value / total) * circumference;
-              const gap = visible.length > 1 ? Math.min(5, dash / 3) : 0;
+              const gap = visible.length > 1 ? Math.min(8, dash / 3) : 0;
               const length = Math.max(0.01, dash - gap);
               const circle = (
                 <circle
@@ -69,6 +69,7 @@ export function DonutChart({
                   fill="none"
                   stroke={segment.color}
                   strokeWidth={stroke}
+                  strokeLinecap="round"
                   strokeDasharray={`${length} ${circumference - length}`}
                   strokeDashoffset={-offset}
                 />
