@@ -76,6 +76,10 @@ const LEGAL_TRANSITIONS: Record<string, string[]> = {
   blocked: ["in_progress", "awaiting_approval"],
 };
 
+/** Phrases annonçant un retour différé : ce n'est pas encore la synthèse finale de la mission. */
+const PENDING_SYNTHESIS =
+  /j'attends (?:sa|leur|votre) réponse|en attente (?:de|du|des) (?:sa|leur|votre|retour|résultat)|je vous rends|je reviens vers vous|dès (?:le|leur|son) retour|une fois (?:les|le|la|leur)[^.]{0,80}(?:terminé|terminés|terminée)/i;
+
 /**
  * Enregistre le retour réel d'une mission exécutée via Primeo Link.
  * Idempotent par `opencodeMessageId` présent dans `mission_events.note`.
@@ -130,6 +134,9 @@ export async function recordMissionExecutionResult(
     // Une seule conclusion par cycle d'exécution : évite les livrables dupliqués et les
     // transitions qui ne seraient pas légales au regard de la machine d'états.
     if (!LEGAL_TRANSITIONS[mission.status]?.includes(to)) return false;
+
+    // Un message annonçant le retour différé d'un sous-agent n'est pas une conclusion vérifiée.
+    if (input.status === "done" && PENDING_SYNTHESIS.test(input.content)) return false;
 
     if (input.status === "done") {
       const versionResult = await db

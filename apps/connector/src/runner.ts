@@ -57,7 +57,7 @@ const FINAL_FINISHES = new Set(["stop", "length", "error", "content-filter", "un
 export const PROTECTED_OPENCODE_SESSION_ID = "ses_d69fff54affebOMAsphA9f34jh";
 const MAX_FREE_LIMIT_RETRIES = 2;
 const WAITING_FOR_SUBAGENT =
-  /j'attends (?:sa|leur|votre) réponse|en attente de (?:sa|leur) réponse/i;
+  /j'attends (?:sa|leur|votre) réponse|en attente (?:de|du|des) (?:sa|leur|votre|retour|résultat)|je vous rends|je reviens vers vous|dès (?:le|leur|son) retour|une fois (?:les|le|la|leur)[^.]{0,80}(?:terminé|terminés|terminée)/i;
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
