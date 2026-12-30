@@ -87,11 +87,40 @@ function fallbackConnector(online: boolean | null): ConnectorRuntime {
 function messageBody(message: OpenCodeMessage, hasError: boolean): string {
   const content = message.content.trim();
   if (content) return content;
-  if (hasError) return "Échec de la réponse — détail de l'erreur ci-dessous.";
+  if (hasError) return "Échec de la réponse — détail dans « Détails techniques ».";
   if (message.status === "streaming") return "Réponse en cours…";
   if (message.status === "queued") return "Message en attente de transmission par Primeo Link…";
   if (message.status === "sent") return "Message transmis à l'agent…";
   return "Aucun texte renvoyé par l'agent pour ce message.";
+}
+
+const TECHNICAL_LINE_RE =
+  /^\s*(?:[-*]\s*)?(?:\$|>|```|\{|\[|\/|https?:\/\/|\bnode\s|\bffmpeg\s|\bffprobe\s|\bpg\b|\bsql\b|\bHTTP\s?\d{3}\b|\bchemins?\b|\b(?:sha256|stack trace|exception|traceback|session\s|msg_|ses_|https?:\/\/|\.mp4\b|\.json\b|\.sql\b|\.log\b|\.tsx?\b|\.mjs\b))/i;
+
+/** Niveau 1 : résumé court, naturel et orienté résultats pour le Fondateur. */
+export function founderSummary(raw: string): { summary: string; technical: boolean } {
+  const text = raw.trim();
+  if (!text) return { summary: text, technical: false };
+  const lines = text.split(/\r?\n/);
+  let technical = false;
+  const natural: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (TECHNICAL_LINE_RE.test(trimmed)) {
+      technical = true;
+      continue;
+    }
+    natural.push(trimmed);
+  }
+  const joined = natural.join(" ");
+  const max = 320;
+  const truncated = joined.length > max;
+  const summary = truncated ? `${joined.slice(0, max).replace(/\s+\S*$/, "")}…` : joined;
+  if (summary) return { summary, technical: technical || truncated || natural.length < lines.filter((l) => l.trim()).length };
+  // Message purement technique : premier libellé court, sans inventer de contenu.
+  const first = text.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? text;
+  return { summary: first.length > 140 ? `${first.slice(0, 140)}…` : first, technical: true };
 }
 
 /**
@@ -398,6 +427,13 @@ export function ChatPanel({
               const missionRef = readString(meta.missionId) ?? readString(meta.missionReference);
               const mission = findMission(missionRef);
               const paths = deliverablePaths(meta);
+              const body = messageBody(message, Boolean(errorInfo));
+              const split = isUser ? { summary: body, technical: false } : founderSummary(body);
+              const hasTechnicalDetails =
+                !isUser &&
+                (split.technical ||
+                  Boolean(errorInfo) ||
+                  Boolean(mission || missionRef || model || paths.length > 0));
 
               return (
                 <div
@@ -410,6 +446,7 @@ export function ChatPanel({
                     </span>
                     <time dateTime={message.createdAt}>{frDateTime(message.createdAt)}</time>
                     <Badge tone={status.tone}>{status.label}</Badge>
+                    {errorInfo && !isUser ? <Badge tone="danger">Échec · détails ci-dessous</Badge> : null}
                   </div>
                   <div
                     className={`max-w-[95%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] ${
@@ -425,78 +462,98 @@ export function ChatPanel({
                         isUser && message.status === "streaming" ? "animate-pulse" : undefined
                       }
                     >
-                      {messageBody(message, Boolean(errorInfo))}
+                      {split.summary}
                     </p>
-                    {errorInfo ? (
-                      <div
-                        role="alert"
-                        className={`mt-2.5 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
-                          isUser
-                            ? "border-white/30 bg-white/15 text-white"
-                            : "border-danger/30 bg-danger-soft text-danger-ink"
-                        }`}
-                      >
-                        <p className="font-bold">
-                          Erreur
-                          {errorInfo.type || errorInfo.status
-                            ? ` · ${[
-                                errorInfo.type,
-                                errorInfo.status ? `HTTP ${errorInfo.status}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}`
-                            : ""}
-                        </p>
-                        <p className="mt-0.5 [overflow-wrap:anywhere]">{errorInfo.cause}</p>
-                        {errorInfo.notice ? (
-                          <p className="mt-0.5 [overflow-wrap:anywhere] opacity-90">
-                            {errorInfo.notice}
-                          </p>
-                        ) : null}
-                        {errorInfo.retryAt && errorInfo.retryAfterMs !== null ? (
-                          <p className="mt-1 font-semibold">
-                            Nouvelle tentative possible à {errorInfo.retryAt} (délai transmis :{" "}
-                            {Math.round(errorInfo.retryAfterMs / 1000)} s).
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {(mission || missionRef || model || paths.length > 0) && !isUser ? (
-                      <div className="mt-2.5 flex flex-col gap-1.5 border-t border-line/70 pt-2 text-[11px] text-muted">
-                        {mission ? (
-                          <p>
-                            Mission réelle :{" "}
-                            <span className="font-semibold text-ink">{mission.title}</span>
-                            {mission.status ? ` · ${mission.status}` : ""}
-                          </p>
-                        ) : missionRef ? (
-                          <p>
-                            Référence mission transmise :{" "}
-                            <code className="rounded bg-surface-muted px-1 py-0.5">
-                              {missionRef}
-                            </code>
-                          </p>
-                        ) : null}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {model ? <Badge tone="neutral">modèle : {model}</Badge> : null}
-                        </div>
-                        {paths.length > 0 ? (
-                          <p className="[overflow-wrap:anywhere]">
-                            Chemin(s) de livrable présent(s) dans les métadonnées :{" "}
-                            {paths.map((path) => (
-                              <code
-                                key={path}
-                                className="mr-1.5 rounded bg-surface-muted px-1 py-0.5 text-ink"
-                              >
-                                {path}
+                    {hasTechnicalDetails ? (
+                      <details className="group mt-2.5 rounded-xl border border-line/70 bg-surface-muted/60 text-xs text-muted">
+                        <summary className="no-marker flex min-h-9 cursor-pointer items-center justify-between gap-2 px-3 py-1.5 font-semibold text-ink">
+                          <span className="inline-flex items-center gap-2">
+                            <Icon name="chevron-right" className="h-3.5 w-3.5 transition group-open:rotate-90" />
+                            Détails techniques
+                          </span>
+                          {errorInfo ? <Badge tone="danger">erreur</Badge> : null}
+                        </summary>
+                        <div className="flex flex-col gap-2 border-t border-line/70 px-3 py-2.5">
+                          {split.technical && message.content.trim() ? (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[10px] font-bold tracking-wider uppercase">
+                                Réponse complète (logs, commandes, chemins)
+                              </span>
+                              <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2 font-mono text-[11px] text-ink">
+                                {message.content.trim()}
+                              </pre>
+                            </div>
+                          ) : null}
+                          {errorInfo ? (
+                            <div
+                              role="alert"
+                              className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 leading-relaxed text-danger-ink"
+                            >
+                              <p className="font-bold">
+                                Erreur
+                                {errorInfo.type || errorInfo.status
+                                  ? ` · ${[
+                                      errorInfo.type,
+                                      errorInfo.status ? `HTTP ${errorInfo.status}` : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}`
+                                  : ""}
+                              </p>
+                              <p className="mt-0.5 [overflow-wrap:anywhere]">{errorInfo.cause}</p>
+                              {errorInfo.notice ? (
+                                <p className="mt-0.5 [overflow-wrap:anywhere] opacity-90">
+                                  {errorInfo.notice}
+                                </p>
+                              ) : null}
+                              {errorInfo.retryAt && errorInfo.retryAfterMs !== null ? (
+                                <p className="mt-1 font-semibold">
+                                  Nouvelle tentative possible à {errorInfo.retryAt} (délai transmis :{" "}
+                                  {Math.round(errorInfo.retryAfterMs / 1000)} s).
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {mission ? (
+                            <p>
+                              Mission réelle :{" "}
+                              <span className="font-semibold text-ink">{mission.title}</span>
+                              {mission.status ? ` · ${mission.status}` : ""}
+                            </p>
+                          ) : missionRef ? (
+                            <p>
+                              Référence mission transmise :{" "}
+                              <code className="rounded bg-surface px-1 py-0.5 text-ink">
+                                {missionRef}
                               </code>
-                            ))}
-                            <span className="text-subtle">
-                              (chemins réels, aucun téléchargement depuis cette messagerie)
-                            </span>
-                          </p>
-                        ) : null}
-                      </div>
+                            </p>
+                          ) : null}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {model ? <Badge tone="neutral">modèle : {model}</Badge> : null}
+                            {detail.thread.opencodeSessionId ? (
+                              <code className="rounded bg-surface px-1.5 py-0.5 text-[10px] text-ink">
+                                session {detail.thread.opencodeSessionId}
+                              </code>
+                            ) : null}
+                          </div>
+                          {paths.length > 0 ? (
+                            <p className="[overflow-wrap:anywhere]">
+                              Chemin(s) de livrable présent(s) dans les métadonnées :{" "}
+                              {paths.map((path) => (
+                                <code
+                                  key={path}
+                                  className="mr-1.5 rounded bg-surface px-1 py-0.5 text-ink"
+                                >
+                                  {path}
+                                </code>
+                              ))}
+                              <span className="text-subtle">
+                                (chemins réels, aucun téléchargement depuis cette messagerie)
+                              </span>
+                            </p>
+                          ) : null}
+                        </div>
+                      </details>
                     ) : null}
                   </div>
                   {message.id === lastMessage?.id && canRetry && lastUserMessage ? (

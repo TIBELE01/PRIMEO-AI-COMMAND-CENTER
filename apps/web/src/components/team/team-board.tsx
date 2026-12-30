@@ -187,13 +187,22 @@ function PrimaryAgentCard({ agent, hasThread }: { agent: OpenCodeAgent; hasThrea
             </div>
           </div>
         </div>
-        <Link
-          href={`/team/${agent.id}`}
-          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-sm font-semibold text-brand-ink shadow-md transition hover:bg-surface-muted active:translate-y-px sm:w-auto"
-        >
-          Dialoguer avec le DG IA
-          <Icon name="chevron-right" className="h-4 w-4" />
-        </Link>
+        <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+          <Link
+            href={`/team/${agent.id}`}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-xs font-bold tracking-wide text-brand-ink uppercase shadow-md transition hover:bg-surface-muted active:translate-y-px"
+          >
+            <Icon name="communications" className="h-4 w-4" />
+            Messagerie
+          </Link>
+          <Link
+            href="/team/hierarchie/directions"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/15 px-5 text-xs font-bold tracking-wide text-on-brand uppercase transition hover:bg-white/25"
+          >
+            <Icon name="team" className="h-4 w-4" />
+            Équipe
+          </Link>
+        </div>
       </CardBody>
     </Card>
   );
@@ -294,17 +303,20 @@ function DirectionCard({
           </details>
         ) : null}
 
-        <div className="mt-auto pt-1">
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
           <Link
             href={`/team/${agent.id}`}
-            className={buttonClasses({
-              size: "sm",
-              variant: "secondary",
-              className: "w-full",
-            })}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-brand/30 bg-brand-soft px-2 text-[11px] font-bold tracking-wide text-brand-ink uppercase transition hover:border-brand hover:bg-brand hover:text-on-brand"
           >
-            Ouvrir la conversation
-            <Icon name="chevron-right" className="h-4 w-4" />
+            <Icon name="communications" className="h-3.5 w-3.5" />
+            Messagerie
+          </Link>
+          <Link
+            href={`/team/hierarchie/directions/${agent.id}`}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-[11px] font-bold tracking-wide text-accent-ink uppercase transition hover:border-accent hover:bg-accent hover:text-on-brand"
+          >
+            <Icon name="team" className="h-3.5 w-3.5" />
+            Équipe
           </Link>
         </div>
       </article>
@@ -945,12 +957,6 @@ export function TeamBoard({
                 <Alert tone="danger" title="Conversation indisponible">
                   {threadError}
                 </Alert>
-              ) : threadLoading && !threadDetail ? (
-                <Card>
-                  <p className="p-5 text-sm text-muted">
-                    Chargement de la conversation avec {activeAgent.displayName}…
-                  </p>
-                </Card>
               ) : activeThread && threadDetail && threadDetail.thread.id === activeThread.id ? (
                 <ChatPanel
                   key={threadDetail.thread.id}
@@ -967,7 +973,9 @@ export function TeamBoard({
               ) : activeThread ? (
                 <Card>
                   <p className="p-5 text-sm text-muted">
-                    Conversation non chargée pour {activeAgent.displayName}.
+                    {threadLoading
+                      ? `Chargement de la conversation avec ${activeAgent.displayName}…`
+                      : `Conversation en cours de synchronisation pour ${activeAgent.displayName}…`}
                   </p>
                 </Card>
               ) : (
@@ -985,6 +993,37 @@ export function TeamBoard({
 
       {tab === "directory" ? (
         <div className="flex flex-col gap-5">
+          <Card className="border-brand/20 bg-brand-soft/60">
+            <CardBody className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  aria-hidden
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand"
+                >
+                  <Icon name="team" className="h-5 w-5" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[10px] font-bold tracking-[0.14em] text-brand-ink uppercase">
+                    Parcours hiérarchique
+                  </span>
+                  <h2 className="text-[15px] font-bold tracking-tight text-ink">
+                    Fondateur → DG IA → 7 directions → agents opérationnels
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Progression par cartes « Messagerie » et « Équipe », fil d&apos;Ariane et
+                    données réelles synchronisées.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/team/hierarchie"
+                className={buttonClasses({ size: "sm", variant: "primary", className: "shrink-0" })}
+              >
+                Ouvrir le parcours
+                <Icon name="chevron-right" className="h-4 w-4" />
+              </Link>
+            </CardBody>
+          </Card>
           <TeamOverview overview={overview} />
           {canManage ? (
             <Card aria-label="Appairage Primeo Link">

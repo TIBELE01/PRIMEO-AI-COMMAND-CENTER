@@ -494,6 +494,22 @@ export async function buildApp(
   });
   registerVoiceRoutes(typed, context, {
     voice: dependencies.voice,
+    resolveVoice: async () => {
+      if (dependencies.voice !== undefined) return dependencies.voice;
+      if (env.ELEVENLABS_API_KEY) {
+        return createElevenLabsClient({
+          apiKey: env.ELEVENLABS_API_KEY,
+          voiceId: env.ELEVENLABS_VOICE_ID,
+        });
+      }
+      const vault = dependencies.secretVault();
+      const apiKey = vault
+        ? await vault.reveal({ integration: "elevenlabs", name: "api_key" })
+        : null;
+      return apiKey
+        ? createElevenLabsClient({ apiKey, voiceId: env.ELEVENLABS_VOICE_ID })
+        : null;
+    },
     defaultVoiceId: env.ELEVENLABS_VOICE_ID,
   });
   registerOpenCodeRoutes(typed, context, { store: opencodeStore });

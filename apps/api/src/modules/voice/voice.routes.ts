@@ -18,6 +18,9 @@ const audioStream = z.string().describe("Audio MP3 (`audio/mpeg`) de la lecture 
 /** `null` quand la clé ElevenLabs n'est pas configurée : la voix est alors désactivée. */
 export type VoiceServiceProvider = VoiceService | null;
 
+/** Résolution dynamique (coffre chiffré) : aucune clé n'est figée au démarrage ni stockée en clair. */
+export type VoiceResolver = () => Promise<VoiceService | null>;
+
 /** Un enregistrement de 10 Mo en base64 pèse ~13,4 Mo : marge pour le JSON. */
 const BODY_LIMIT = Math.ceil((MAX_VOICE_AUDIO_BYTES * 4) / 3) + 4096;
 
@@ -47,18 +50,22 @@ function toAppError(error: unknown): unknown {
 /** Voix : transcription des messages vocaux du PDG et lecture à voix haute des réponses (ElevenLabs). */
 export const registerVoiceRoutes: ApiModule<{
   voice: VoiceServiceProvider;
+  resolveVoice?: VoiceResolver;
   defaultVoiceId: string;
-}> = (app, { requireUser, requirePermission }, { voice, defaultVoiceId }) => {
+}> = (app, { requireUser, requirePermission }, { voice, resolveVoice, defaultVoiceId }) => {
   const security = [{ bearerAuth: [] }];
   const tags = ["Voix"];
-  const service = (): VoiceService => {
-    if (!voice) {
+  const activeVoice = async (): Promise<VoiceService | null> =>
+    resolveVoice ? resolveVoice() : voice;
+  const service = async (): Promise<VoiceService> => {
+    const resolved = await activeVoice();
+    if (!resolved) {
       throw new AppError("dependency_unavailable", "ElevenLabs n'est pas configuré.", {
         userMessage:
-          "La voix n'est pas activée : ajoutez la clé ELEVENLABS_API_KEY dans la configuration du serveur.",
+          "La voix n'est pas activée : enregistrez la clé API ElevenLabs dans Paramètres → Voix & Studio (coffre chiffré).",
       });
     }
-    return voice;
+    return resolved;
   };
 
   app.get(
@@ -75,7 +82,7 @@ export const registerVoiceRoutes: ApiModule<{
       },
     },
     async () => ({
-      enabled: voice !== null,
+      enabled: (await activeVoice()) !== null,
       maxAudioBytes: MAX_VOICE_AUDIO_BYTES,
       maxSpeechChars: MAX_SPEECH_CHARS,
     }),
@@ -90,14 +97,14 @@ export const registerVoiceRoutes: ApiModule<{
         tags,
         summary: "Transcrire un message vocal",
         description:
-          "Reçoit un enregistrement (base64, 10 Mo maximum) et renvoie son texte, à relire puis envoyer comme message. 503 si la voix n'est pas configurée.",
+          "Reçoit un enregistrement (base64, 10 Mo maximum) et renvoie son texte, à relire puis envoyer comme message. 503 si la clé ElevenLabs n'est pas configurée dans le coffre sécurisé.",
         security,
         body: transcribeInputSchema,
         response: { 200: transcriptionSchema, ...privateErrorResponses(400, 413, 503) },
       },
     },
     async (request) => {
-      const voiceService = service();
+      const voiceService = await service();
       const data = Buffer.from(request.body.audioBase64, "base64");
       if (data.byteLength === 0) {
         throw new AppError("validation_error", "Audio vide.", {
@@ -135,7 +142,7 @@ export const registerVoiceRoutes: ApiModule<{
       },
     },
     async (request, reply) => {
-      const voiceService = service();
+      const voiceService = await service();
       try {
         const speech = await voiceService.synthesize(request.body.text, {
           voiceId: request.body.voiceId ?? defaultVoiceId,

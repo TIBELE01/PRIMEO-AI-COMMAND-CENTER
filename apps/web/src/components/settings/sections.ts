@@ -15,6 +15,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { href: "/settings/security", label: "Sécurité" },
   { href: "/settings/access", label: "Accès", permission: "users.read" },
   { href: "/settings/configuration", label: "Configuration", permission: "settings.read" },
+  { href: "/settings/voice", label: "Voix & Studio", permission: "secrets.manage" },
 ];
 
 /** Sections visibles pour un jeu de permissions (la base applique de toute façon les droits). */

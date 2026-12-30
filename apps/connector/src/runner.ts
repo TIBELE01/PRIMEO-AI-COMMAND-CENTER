@@ -10,6 +10,7 @@ import {
   freeLimitInfo,
   OPENCODE_FREE_FALLBACK_MODELS,
   OpenCodeError,
+  type OpenCodeErrorInfo,
   type OpenCodeAssistantMessage,
   type OpenCodeClient,
   type OpenCodeForm,
@@ -20,6 +21,14 @@ import {
   type OpenCodePermissionRequest,
   type OpenCodeSessionInfo,
 } from "./opencode-client";
+import {
+  classifyProviderError,
+  ModelRotation,
+  modelKey,
+  type ErrorLike,
+  type ProviderCategory,
+  type RotationStatus,
+} from "./model-rotation";
 import { mapOpenCodeAgents, scanWorkspace, writeDecisionFile } from "./workspace";
 
 export interface ConnectorLogger {
@@ -43,6 +52,7 @@ export interface ConnectorRunnerOptions {
   permissionSeconds?: number;
   trackerPollMs?: number;
   trackerTimeoutMs?: number;
+  rotation?: ModelRotation;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -184,6 +194,7 @@ export class ConnectorRunner {
   private readonly permissionMs: number;
   private readonly trackerPollMs: number;
   private readonly trackerTimeoutMs: number;
+  readonly rotation: ModelRotation;
 
   constructor(private readonly options: ConnectorRunnerOptions) {
     this.logger = options.logger;
@@ -194,6 +205,17 @@ export class ConnectorRunner {
     this.permissionMs = (options.permissionSeconds ?? 10) * 1000;
     this.trackerPollMs = options.trackerPollMs ?? 2000;
     this.trackerTimeoutMs = options.trackerTimeoutMs ?? 15 * 60_000;
+    this.rotation = options.rotation ?? new ModelRotation({
+      enabled: process.env.PRIMEO_DEEPSEEK_ENABLED !== "false",
+      providerID: process.env.PRIMEO_DEEPSEEK_PROVIDER || "deepseek",
+      modelID: process.env.PRIMEO_DEEPSEEK_MODEL || "deepseek-flash",
+      complexModelID: process.env.PRIMEO_DEEPSEEK_COMPLEX_MODEL || "deepseek-v4-pro",
+      costAlertUsd: Number(process.env.PRIMEO_SPEND_ALERT_USD || 5),
+    });
+  }
+
+  rotationStatus(): RotationStatus {
+    return this.rotation.status();
   }
 
   start(): void {
@@ -237,6 +259,7 @@ export class ConnectorRunner {
             (form) => (form.sessionID ?? form.sessionId) !== PROTECTED_OPENCODE_SESSION_ID,
           ).length,
           ...(this.lastQuotaUntil ? { quotaUntil: this.lastQuotaUntil } : {}),
+          modelRotation: this.rotationSummary(),
         },
       });
     } catch (error) {
@@ -329,7 +352,11 @@ export class ConnectorRunner {
       typeof payload.title === "string" && payload.title.trim().length > 0
         ? payload.title.trim()
         : "Conversation PRIMEO";
-    const model = modelRefOf(payload.model);
+    const requested = modelRefOf(payload.model);
+    const choice = requested
+      ? { model: requested, provider: requested.providerID === "deepseek" ? ("deepseek" as const) : ("opencode" as const), tier: "primary" as const, reason: "modèle explicitement demandé" }
+      : this.rotation.select({ agentId: agentOpenCodeId });
+    const model = choice.model;
     const missionMetadata: Record<string, unknown> = {
       ...(typeof payload.missionId === "string" ? { missionId: payload.missionId } : {}),
       ...(typeof payload.missionReference === "string"
@@ -345,13 +372,24 @@ export class ConnectorRunner {
       await this.options.opencode.sendPrompt(sessionId, {
         id: promptId,
         text,
-        model: model ?? undefined,
+        model,
       });
+      this.rotation.recordSuccess(model, {}, { threadId });
     } catch (error) {
+      const failure = this.rotation.recordError(model, error as ErrorLike, { threadId });
+      this.logger.warn(
+        { threadId, model: modelKey(model), category: failure.category, reason: failure.reason },
+        `Rotation IA : ${failure.category} sur ${modelKey(model)}.`,
+      );
       const quota = freeLimitInfo(error);
-      if (!quota) throw error;
-      this.rememberQuota(quota.retryAfterMs);
-      const fallback = await this.sendWithFreeFallback(sessionId, promptId, text, quota, model);
+      if (quota) this.rememberQuota(quota.retryAfterMs);
+      const fallback = await this.sendWithRotationFallback(
+        sessionId,
+        promptId,
+        text,
+        [modelKey(model)],
+        threadId,
+      );
       if (fallback) {
         this.startTracker(
           threadId,
@@ -368,14 +406,21 @@ export class ConnectorRunner {
           promptMessageId: fallback.promptId,
           accepted: true,
           fallbackModel: fallback.model,
+          rotationCategory: failure.category,
           cancelledForms,
         };
       }
-      await this.pushQuotaError(threadId, sessionId, quota, missionMetadata);
+      const notice = this.describeFailure(failure.category, failure.reason);
+      await this.pushQuotaError(threadId, sessionId, quota ?? { retryAfterMs: failure.cooldownMs, message: notice }, missionMetadata);
       await this.pushUserStatus(threadId, userMessageId, text, "error", {
         ...missionMetadata,
-        error: quota,
-        connectorNotice: "Limite gratuite atteinte : l'envoi n'a pas pu aboutir.",
+        error: {
+          type: failure.category,
+          status: error instanceof OpenCodeError ? error.status : null,
+          message: failure.reason,
+          retryAfterMs: failure.cooldownMs,
+        },
+        connectorNotice: notice,
       });
       throw error;
     }
@@ -393,9 +438,45 @@ export class ConnectorRunner {
     return { sessionId, promptMessageId: promptId, accepted: true, cancelledForms };
   }
 
+  private rotationSummary(): Record<string, unknown> {
+    const status = this.rotation.status();
+    return {
+      activeProvider: status.activeProvider,
+      activeModel: status.activeModel,
+      deepseekAvailable: status.deepseek.available,
+      deepseekReason: status.deepseek.reason,
+      deepseekCooldownRemainingMs: status.deepseek.cooldownRemainingMs,
+      estimatedCostUsd: status.totals.estimatedCostUsd,
+      calls: status.totals.calls,
+      fallbackCalls: status.totals.fallbackCalls,
+      alerts: status.alerts.slice(-3),
+    };
+  }
+
   private rememberQuota(retryAfterMs: number | null): void {
     if (retryAfterMs && retryAfterMs > 0) {
       this.lastQuotaUntil = new Date(Date.now() + retryAfterMs).toISOString();
+    }
+  }
+
+  private describeFailure(category: ProviderCategory, reason: string): string {
+    switch (category) {
+      case "authentication":
+        return "Authentification DeepSeek refusée (clé API invalide ou révoquée) : bascule sur les modèles gratuits.";
+      case "insufficient_credits":
+        return "Solde DeepSeek insuffisant : bascule sur les modèles gratuits.";
+      case "quota_exceeded":
+        return "Quota du fournisseur atteint : bascule sur les modèles gratuits.";
+      case "provider_temporary":
+        return "Fournisseur temporairement indisponible : bascule sur les modèles gratuits.";
+      case "model_unavailable":
+        return "Modèle indisponible : bascule sur un autre modèle.";
+      case "network":
+        return "Erreur réseau vers le fournisseur : bascule sur un autre modèle.";
+      case "free_limit":
+        return "Limite d'usage gratuite atteinte : bascule sur un autre modèle gratuit.";
+      default:
+        return `Erreur du fournisseur (${reason.slice(0, 160)}) : bascule sur un autre modèle.`;
     }
   }
 
@@ -430,38 +511,45 @@ export class ConnectorRunner {
     return orphans.length;
   }
 
-  /** Bascule immédiate sur un autre modèle gratuit du fournisseur `opencode` (0 FCFA). */
-  private async sendWithFreeFallback(
+  /**
+   * Bascule contrôlée vers un autre modèle (DeepSeek -> gratuits OpenCode, ou gratuit -> gratuit).
+   * Chaque échec est classé avant toute nouvelle tentative ; au maximum 2 relances.
+   */
+  private async sendWithRotationFallback(
     sessionId: string,
     basePromptId: string,
     text: string,
-    quota: { retryAfterMs: number | null; message: string },
-    failedModel: OpenCodeModelRef | null,
+    exclude: string[],
+    threadId: string,
   ): Promise<{ promptId: string; model: OpenCodeModelRef } | null> {
-    const failedId = failedModel?.modelID ?? "opencode/mimo-v2.6-flash-free";
-    const candidates = OPENCODE_FREE_FALLBACK_MODELS.filter(
-      (candidate) => candidate.modelID && `opencode/${candidate.modelID}` !== failedId,
-    );
-    let lastQuota = quota;
-    for (
-      let attempt = 0;
-      attempt < MAX_FREE_LIMIT_RETRIES && attempt < candidates.length;
-      attempt += 1
-    ) {
-      const model = candidates[attempt]!;
-      if (attempt > 0 && lastQuota.retryAfterMs) {
+    let lastRetryAfterMs: number | null = null;
+    for (let attempt = 0; attempt < MAX_FREE_LIMIT_RETRIES; attempt += 1) {
+      const choice = this.rotation.select({ excludeModel: exclude[exclude.length - 1] });
+      if (exclude.includes(modelKey(choice.model))) {
+        const nextFree = OPENCODE_FREE_FALLBACK_MODELS.find(
+          (candidate) => !exclude.includes(modelKey(candidate)),
+        );
+        if (!nextFree) return null;
+        choice.model = nextFree;
+      }
+      const model = choice.model;
+      exclude.push(modelKey(model));
+      if (attempt > 0 && lastRetryAfterMs) {
         // Backoff borné : ne jamais bloquer une commande pendant ~65 min d'un coup.
-        await this.sleep(Math.min(Math.max(lastQuota.retryAfterMs, 3_000), 45_000));
+        await this.sleep(Math.min(Math.max(lastRetryAfterMs, 3_000), 45_000));
       }
       const promptId = `${basePromptId}_fb${attempt + 1}`;
       try {
         await this.options.opencode.sendPrompt(sessionId, { id: promptId, text, model });
+        this.rotation.recordSuccess(model, {}, { threadId });
         return { promptId, model };
       } catch (error) {
-        const next = freeLimitInfo(error);
-        if (!next) throw error;
-        lastQuota = next;
-        this.rememberQuota(next.retryAfterMs);
+        const failure = this.rotation.recordError(model, error as ErrorLike, { threadId });
+        lastRetryAfterMs = freeLimitInfo(error)?.retryAfterMs ?? failure.cooldownMs;
+        this.logger.warn(
+          { threadId, model: modelKey(model), category: failure.category },
+          "Relance en repli refusée.",
+        );
       }
     }
     return null;
@@ -706,18 +794,27 @@ export class ConnectorRunner {
           (latestIdle?.error ? freeLimitInfo({ error: latestIdle.error }) : null);
         const hasSuccessText = assistants.some((message) => assistantTextOf(message).length > 0);
 
-        // Limite gratuite (429) : bascule bornée sur un autre modèle gratuit, sans boucle serrée.
-        if (quota && !hasSuccessText && !chainPending) {
-          this.rememberQuota(quota.retryAfterMs);
+        // Erreur fournisseur / limite gratuite : bascule bornée et classée, sans boucle serrée.
+        const observedError = latest?.error ?? latestIdle?.error ?? null;
+        const errorCategory = observedError
+          ? classifyProviderError({ error: observedError as OpenCodeErrorInfo })
+          : null;
+        if (observedError && activeModel) {
+          this.rotation.recordError(activeModel, { error: observedError as OpenCodeErrorInfo }, { threadId });
+        }
+        const retryable =
+          quota !== null ||
+          errorCategory === "provider_temporary" ||
+          errorCategory === "network" ||
+          errorCategory === "model_unavailable";
+        if (retryable && !hasSuccessText && !chainPending) {
+          if (quota) this.rememberQuota(quota.retryAfterMs);
           if (retries < MAX_FREE_LIMIT_RETRIES && Date.now() >= nextRetryAt) {
             retries += 1;
-            const candidates = OPENCODE_FREE_FALLBACK_MODELS.filter(
-              (candidate) =>
-                candidate.modelID &&
-                `opencode/${candidate.modelID}` !== activeModel?.modelID &&
-                `opencode/${candidate.modelID}` !== activeModel?.id,
-            );
-            const fallback = candidates[(retries - 1) % Math.max(candidates.length, 1)];
+            const choice = this.rotation.select({
+              excludeModel: activeModel ? modelKey(activeModel) : undefined,
+            });
+            const fallback = choice.model;
             const retryPromptId = `${activePromptId}_r${retries}`;
             try {
               await this.options.opencode.sendPrompt(sessionId, {
@@ -725,13 +822,14 @@ export class ConnectorRunner {
                 text: activeText,
                 model: fallback,
               });
+              this.rotation.recordSuccess(fallback, {}, { threadId });
               activePromptId = retryPromptId;
-              activeModel = fallback ?? null;
+              activeModel = fallback;
               lastSignature = "";
               inactiveStreak = 0;
               this.logger.info(
-                { sessionId, retry: retries, model: fallback?.modelID },
-                "Relance automatique sur un modèle gratuit après HTTP 429.",
+                { sessionId, retry: retries, model: fallback.modelID, category: errorCategory },
+                "Relance automatique sur un autre modèle après erreur fournisseur.",
               );
               await this.sleep(this.trackerPollMs);
               continue;
@@ -745,7 +843,12 @@ export class ConnectorRunner {
                 nextRetryAt = Date.now() + 10_000;
               }
               if (retries >= MAX_FREE_LIMIT_RETRIES) {
-                await this.pushQuotaError(threadId, sessionId, quota, extraMetadata);
+                await this.pushQuotaError(
+                  threadId,
+                  sessionId,
+                  quota ?? { retryAfterMs: 30_000, message: this.describeFailure(errorCategory ?? "unknown", "") },
+                  extraMetadata,
+                );
                 await finish("error");
                 return;
               }
@@ -755,7 +858,12 @@ export class ConnectorRunner {
           }
           if (retries >= MAX_FREE_LIMIT_RETRIES && !quotaAnnounced) {
             quotaAnnounced = true;
-            await this.pushQuotaError(threadId, sessionId, quota, extraMetadata);
+            await this.pushQuotaError(
+              threadId,
+              sessionId,
+              quota ?? { retryAfterMs: 30_000, message: this.describeFailure(errorCategory ?? "unknown", "") },
+              extraMetadata,
+            );
             await finish("error");
             return;
           }
@@ -1216,10 +1324,16 @@ function modelRefOf(value: unknown): OpenCodeModelRef | null {
   const record = value as Record<string, unknown>;
   const providerID = typeof record.providerID === "string" ? record.providerID : "opencode";
   const modelID = typeof record.modelID === "string" ? record.modelID : null;
-  if (!modelID || providerID !== "opencode") return null;
-  // Seuls les modèles gratuits du fournisseur opencode sont autorisés (budget 0 FCFA).
-  const allowed = new Set(OPENCODE_FREE_FALLBACK_MODELS.map((model) => model.modelID));
-  return allowed.has(modelID) ? { providerID, modelID } : null;
+  if (!modelID) return null;
+  // DeepSeek API (décision volontaire du Fondateur) et repli gratuit `opencode`.
+  if (providerID === "deepseek" && /^[a-z0-9._-]{2,80}$/.test(modelID)) {
+    return { providerID, modelID };
+  }
+  if (providerID === "opencode") {
+    const allowed = new Set(OPENCODE_FREE_FALLBACK_MODELS.map((model) => model.modelID));
+    return allowed.has(modelID) ? { providerID, modelID } : null;
+  }
+  return null;
 }
 
 export function describeError(error: unknown): string {
