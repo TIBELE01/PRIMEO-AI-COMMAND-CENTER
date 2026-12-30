@@ -223,8 +223,8 @@ describe("espace de travail primeo-ai-team — lecture seule et écriture gouver
   });
 });
 
-describe("agents OpenCode — périmètre des 25 agents PRIMEO", () => {
-  it("ne garde que DG IA, 7 directions et 17 opérationnels (hors cachés et internes)", () => {
+describe("agents OpenCode — périmètre des 26 agents PRIMEO", () => {
+  it("ne garde que DG IA, 7 directions et 18 opérationnels (hors cachés et internes)", () => {
     const raw = [
       { id: "build", name: "build", description: "Outil interne" },
       { id: "explore", name: "explore", description: "Outil interne" },
@@ -236,17 +236,17 @@ describe("agents OpenCode — périmètre des 25 agents PRIMEO", () => {
         name: `dir-${i + 1}`,
         description: `Directeur test ${i + 1} — description`,
       })),
-      ...Array.from({ length: 17 }, (_, i) => ({
+      ...Array.from({ length: 18 }, (_, i) => ({
         id: `operationnel/agent-${String(i + 1).padStart(2, "0")}`,
         name: `agent-${i + 1}`,
         description: `Agent opérationnel ${i + 1} — description`,
       })),
     ];
     const mapped = mapOpenCodeAgents(raw);
-    expect(mapped).toHaveLength(25);
+    expect(mapped).toHaveLength(26);
     expect(mapped.filter((agent) => agent.role === "dg")).toHaveLength(1);
     expect(mapped.filter((agent) => agent.role === "direction")).toHaveLength(7);
-    expect(mapped.filter((agent) => agent.role === "operationnel")).toHaveLength(17);
+    expect(mapped.filter((agent) => agent.role === "operationnel")).toHaveLength(18);
 
     expect(mapped[0]).toMatchObject({
       opencodeId: "dg-ia",
@@ -265,7 +265,7 @@ describe("agents OpenCode — périmètre des 25 agents PRIMEO", () => {
     expect(mapped.at(-1)).toMatchObject({
       role: "operationnel",
       direction: null,
-      sortOrder: 24,
+      sortOrder: 25,
     });
     expect(mapped.some((agent) => agent.opencodeId === "fondateur")).toBe(false);
   });
@@ -278,6 +278,7 @@ describe("agents OpenCode — périmètre des 25 agents PRIMEO", () => {
         description: "Graphiste & Motion Designer IA — sous l'autorité du directeur marketing",
       },
       { id: "operationnel/developpeur", name: "developpeur", description: "Développeur IA — CTO" },
+      { id: "operationnel/juriste-fiscaliste", name: "juriste-fiscaliste", description: "Juriste & Fiscaliste IA — DAF" },
     ]);
     const graphiste = mapped.find((a) => a.opencodeId === "operationnel/graphiste-motion-designer");
     expect(graphiste).toMatchObject({
@@ -286,6 +287,11 @@ describe("agents OpenCode — périmètre des 25 agents PRIMEO", () => {
       metadata: { department: "marketing", supervisor: "direction/marketing" },
     });
     expect(mapped.find((a) => a.opencodeId === "operationnel/developpeur")?.direction).toBe("cto");
+    expect(mapped.find((a) => a.opencodeId === "operationnel/juriste-fiscaliste")).toMatchObject({
+      role: "operationnel",
+      direction: "daf",
+      metadata: { department: "daf", supervisor: "direction/daf" },
+    });
   });
 });
 

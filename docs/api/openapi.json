@@ -53365,11 +53365,11 @@
     },
     "/opencode/agents": {
       "get": {
-        "summary": "Lister les agents OpenCode synchronisés (24 agents)",
+        "summary": "Lister les agents OpenCode synchronisés (26 agents)",
         "tags": [
           "Équipe IA"
         ],
-        "description": "DG IA, 7 directions et 16 agents opérationnels, synchronisés par Primeo Link.",
+        "description": "DG IA, 7 directions et 18 agents opérationnels, synchronisés par Primeo Link.",
         "security": [
           {
             "bearerAuth": []
@@ -55108,7 +55108,7 @@
     },
     "/connector/agents/sync": {
       "post": {
-        "summary": "Synchroniser les 24 agents OpenCode et l'instantané de primeo-ai-team",
+        "summary": "Synchroniser les 26 agents OpenCode et l'instantané de primeo-ai-team",
         "tags": [
           "Primeo Link"
         ],
@@ -57165,7 +57165,7 @@
     },
     {
       "name": "Équipe IA",
-      "description": "Équipe OpenCode (24 agents), conversation directe avec chaque agent, validations de primeo-ai-team et permissions d'outils via Primeo Link."
+      "description": "Équipe OpenCode (26 agents), conversation directe avec chaque agent, validations de primeo-ai-team et permissions d'outils via Primeo Link."
     },
     {
       "name": "Primeo Link",

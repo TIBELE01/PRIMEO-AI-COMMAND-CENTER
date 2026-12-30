@@ -22,11 +22,25 @@ describe("rotation DeepSeek -> modèles gratuits", () => {
     expect(classifyProviderError({ status: 0, message: "fetch failed ECONNREFUSED" })).toBe("network");
   });
 
-  it("priorise DeepSeek Flash puis V4 Pro pour les tâches complexes", () => {
+  it("priorise DeepSeek Flash par défaut et V4 Pro uniquement pour une tâche complexe justifiée", () => {
     const rotation = new ModelRotation({ now: () => 1_000_000 });
+    expect(rotation.status().activeModel).toBe("deepseek/deepseek-flash");
+    expect(rotation.status().activeProvider).toBe("deepseek");
+    expect(rotation.status().deepseek.available).toBe(true);
     expect(modelKey(rotation.select().model)).toBe("deepseek/deepseek-flash");
-    expect(modelKey(rotation.select({ agentId: "dg-ia" }).model)).toBe("deepseek/deepseek-v4-pro");
-    expect(modelKey(rotation.select({ agentId: "operationnel/graphiste-motion-designer" }).model)).toBe("deepseek/deepseek-flash");
+    for (const agentId of [
+      "dg-ia",
+      "direction/daf",
+      "direction/cto",
+      "direction/marketing",
+      "operationnel/comptable",
+      "operationnel/juriste-fiscaliste",
+      "operationnel/graphiste-motion-designer",
+    ]) {
+      expect(modelKey(rotation.select({ agentId }).model)).toBe("deepseek/deepseek-flash");
+    }
+    expect(modelKey(rotation.select({ agentId: "dg-ia", complex: true }).model)).toBe("deepseek/deepseek-v4-pro");
+    expect(modelKey(rotation.select({ agentId: "operationnel/comptable", complex: true }).model)).toBe("deepseek/deepseek-v4-pro");
   });
 
   it("bascule sur un modèle gratuit sur authentification refusée et revient automatiquement", () => {
@@ -113,7 +127,7 @@ describe("rotation DeepSeek -> modèles gratuits", () => {
       text: "Test de rotation réelle",
     });
 
-    expect(sent[0]).toEqual({ providerID: "deepseek", modelID: "deepseek-v4-pro" });
+    expect(sent[0]).toEqual({ providerID: "deepseek", modelID: "deepseek-flash" });
     expect(sent[1]?.providerID).toBe("opencode");
     expect(result.accepted).toBe(true);
     expect(result.rotationCategory).toBe("authentication");

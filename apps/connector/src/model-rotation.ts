@@ -188,13 +188,11 @@ export function estimateCostUsd(
   );
 }
 
-const DEFAULT_COMPLEX_AGENTS = [
-  "dg-ia",
-  "direction/cto",
-  "direction/strategie",
-  "direction/marketing",
-  "direction/daf",
-];
+// Décision fondateur M-2026-000014 : DeepSeek Flash est le modèle principal
+// du DG IA, des 7 directions, des opérationnels et des sous-agents. V4 Pro
+// n'est utilisé que pour une tâche complexe explicitement justifiée
+// (option `complex: true`), jamais par simple identité d'agent.
+const DEFAULT_COMPLEX_AGENTS: string[] = [];
 
 export class ModelRotation {
   private readonly enabled: boolean;
@@ -237,6 +235,13 @@ export class ModelRotation {
     this.burstWindowMs = options.burstWindowMs ?? 5 * 60_000;
     this.now = options.now ?? (() => Date.now());
     this.historyLimit = options.historyLimit ?? 100;
+    // État initial = modèle principal configuré (DeepSeek Flash), avant tout
+    // appel réel : aucun solde n'est simulé, la disponibilité reste « non
+    // encore testée » jusqu'à la première réponse ou erreur du fournisseur.
+    if (this.enabled) {
+      this.activeProvider = "deepseek";
+      this.activeModel = modelKey(this.deepseekFlash);
+    }
   }
 
   private freeCandidates(exclude?: string): OpenCodeModelRef[] {

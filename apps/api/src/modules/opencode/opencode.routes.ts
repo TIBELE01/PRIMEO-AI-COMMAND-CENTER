@@ -33,7 +33,7 @@ const requestParamsSchema = z.object({
 });
 
 /**
- * Équipe IA (Primeo Link) : les 24 agents OpenCode, la conversation directe du fondateur avec
+ * Équipe IA (Primeo Link) : les 26 agents OpenCode, la conversation directe du fondateur avec
  * chacun (DG IA en interlocuteur principal), les validations de primeo-ai-team et les demandes de
  * permission des outils. L'API ne parle jamais à OpenCode : elle dépose des commandes que le
  * connecteur Termux vient récupérer en HTTPS sortant.
@@ -83,9 +83,9 @@ export const registerOpenCodeRoutes: ApiModule<OpenCodeRoutesDependencies> = (
       onRequest: read,
       schema: {
         tags,
-        summary: "Lister les agents OpenCode synchronisés (24 agents)",
+        summary: "Lister les agents OpenCode synchronisés (26 agents)",
         description:
-          "DG IA, 7 directions et 16 agents opérationnels, synchronisés par Primeo Link.",
+          "DG IA, 7 directions et 18 agents opérationnels, synchronisés par Primeo Link.",
         security,
         response: { 200: opencodeAgentListSchema, ...privateErrorResponses(503) },
       },

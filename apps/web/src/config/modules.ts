@@ -119,12 +119,12 @@ export const MODULES = [
     label: "Équipe IA",
     eyebrow: "AI Team",
     description:
-      "Les 24 agents OpenCode de Primeo (DG IA, 7 directions, 16 agents opérationnels), joignables directement — le DG IA reste l'interlocuteur principal.",
+      "Les 26 agents OpenCode de Primeo (DG IA, 7 directions, 18 agents opérationnels), joignables directement — le DG IA reste l'interlocuteur principal.",
     icon: "team",
     group: "pilotage",
     status: "available",
     capabilities: [
-      "Vue d'ensemble des 24 agents, de leur rôle et de leur disponibilité",
+      "Vue d'ensemble des 26 agents, de leur rôle et de leur disponibilité",
       "Conversation directe du fondateur avec chaque agent (DG IA en premier)",
       "Validation des demandes N1/N2 et des permissions d'outils, sans réponse « always »",
       "Supervision de Primeo Link (connecteur Termux) et des missions, rapports et synthèses",

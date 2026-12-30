@@ -1,6 +1,6 @@
 # @primeo/connector — Primeo Link
 
-Connecteur **sortant** exécuté sur le Termux du fondateur. Il relie le Command Center (Render + Supabase) aux **24 agents OpenCode** locaux (`dg-ia`, 7 `direction/*`, 16 `operationnel/*`) et à l'espace de travail `~/primeo-ai-team`.
+Connecteur **sortant** exécuté sur le Termux du fondateur. Il relie le Command Center (Render + Supabase) aux **26 agents OpenCode** locaux (`dg-ia`, 7 `direction/*`, 18 `operationnel/*`) et à l'espace de travail `~/primeo-ai-team`.
 
 - **Aucune écoute réseau** : le connecteur ne fait que des appels HTTPS sortants vers `PRIMEO_API_URL` (jeton `Authorization: Bearer prl_…`).
 - **OpenCode reste local** : l'URL découverte via `opencode service status` (ou `OPENCODE_SERVER_URL`) est vérifiée en boucle locale (`127.0.0.1` / `localhost` / `::1`). Authentification HTTP Basic `opencode:<mot de passe>` (lu dans `~/.config/opencode/service.json` ou `OPENCODE_SERVER_PASSWORD`).

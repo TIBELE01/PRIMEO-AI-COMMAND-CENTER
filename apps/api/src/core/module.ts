@@ -118,7 +118,7 @@ export const API_TAGS = [
   {
     name: "Équipe IA",
     description:
-      "Équipe OpenCode (24 agents), conversation directe avec chaque agent, validations de primeo-ai-team et permissions d'outils via Primeo Link.",
+      "Équipe OpenCode (26 agents), conversation directe avec chaque agent, validations de primeo-ai-team et permissions d'outils via Primeo Link.",
   },
   {
     name: "Primeo Link",

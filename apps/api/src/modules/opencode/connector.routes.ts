@@ -163,7 +163,7 @@ export const registerConnectorRoutes: ApiModule<ConnectorRoutesDependencies> = (
       schema: {
         tags,
         security,
-        summary: "Synchroniser les 24 agents OpenCode et l'instantané de primeo-ai-team",
+        summary: "Synchroniser les 26 agents OpenCode et l'instantané de primeo-ai-team",
         body: connectorAgentsSyncSchema,
         response: { 200: syncAckSchema, ...bodyErrors() },
       },

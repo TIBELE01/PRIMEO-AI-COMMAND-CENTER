@@ -65,7 +65,7 @@ export interface WorkspaceScan {
 // ----------------------------------------------------------------------------- Agents
 const TEAM_AGENT_PATTERN = /^(dg-ia|direction\/[a-z0-9-]+|operationnel\/[a-z0-9-]+)$/;
 
-/** Les 25 agents PRIMEO : DG IA, 7 directions et 17 agents opérationnels (hors outils internes). */
+/** Les 26 agents PRIMEO : DG IA, 7 directions et 18 agents opérationnels (hors outils internes). */
 export function isTeamAgentId(id: string): boolean {
   return TEAM_AGENT_PATTERN.test(id) && id !== "fondateur";
 }
@@ -81,6 +81,7 @@ export const DIRECTION_OF_OPERATIONAL: Record<string, string> = {
   "analyste-marche": "strategie",
   "analyste-financier": "daf",
   comptable: "daf",
+  "juriste-fiscaliste": "daf",
   "analyste-marketing": "marketing",
   "community-manager": "marketing",
   "graphiste-motion-designer": "marketing",
