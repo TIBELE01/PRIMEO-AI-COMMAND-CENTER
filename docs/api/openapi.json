@@ -53042,7 +53042,7 @@
         "tags": [
           "Voix"
         ],
-        "description": "Reçoit un enregistrement (base64, 10 Mo maximum) et renvoie son texte, à relire puis envoyer comme message. 503 si la voix n'est pas configurée.",
+        "description": "Reçoit un enregistrement (base64, 10 Mo maximum) et renvoie son texte, à relire puis envoyer comme message. 503 si la clé ElevenLabs n'est pas configurée dans le coffre sécurisé.",
         "requestBody": {
           "required": true,
           "content": {
